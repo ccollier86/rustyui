@@ -85,15 +85,16 @@ impl Interaction {
             }
             None => None,
         };
-        if same.is_some_and(|c| c.window == window)
-            && !self.row_state.dirty
-            && same.is_some_and(|c| {
-                model.is_none_or(|read| c.nodes.iter().all(|n| read(n) == n.model))
-            })
-        {
-            return Ok(());
-        }
         let same_keys = same.is_some();
+        if same.is_some_and(|c| c.window == window) && !self.row_state.dirty {
+            let Some(read) = model else { return Ok(()) };
+            let c = same.unwrap();
+            if c.nodes.iter().all(|n| read(n).0 == n.model.0) {
+                self.update_row_availability(page, read);
+                return Ok(());
+            }
+        }
+        let same = self.collection.as_ref().filter(|_| same_keys);
         let keys = match same {
             Some(c) => c.keys.clone(),
             None => Collection::checked_keys(rows)?,
@@ -123,6 +124,7 @@ impl Interaction {
             let disabled = active(rules.disabled)? == Some(true);
             let node = &mut next.nodes[index];
             node.hidden = hidden;
+            node.local_disabled = disabled;
             node.disabled = disabled;
             if let Some(read) = model {
                 node.model = read(node);

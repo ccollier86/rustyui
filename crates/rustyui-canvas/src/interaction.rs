@@ -1,5 +1,6 @@
 //! Dispatch native page input against visible controls, preserving overlay ownership and focus.
 mod accessibility;
+mod availability;
 mod collection;
 mod directional;
 mod nested;
@@ -243,12 +244,7 @@ impl Interaction {
         });
         visible
             && !self.hidden_controls.contains(&i)
-            && !self.unavailable(i)
-            && !self
-                .collection
-                .as_ref()
-                .and_then(|c| c.buttons.get(i).map(|(_, n)| c.nodes[*n].disabled))
-                .unwrap_or(false)
+            && !self.disabled(i)
             && b.overlay
                 .map_or_else(|| !self.modal(page), |id| self.is_open(id))
             && b.within_tab.is_none_or(|tab| self.tab_selected(tab))

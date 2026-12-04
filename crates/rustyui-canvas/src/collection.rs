@@ -36,6 +36,7 @@ pub struct InstanceNode {
     pub selected: Option<bool>,
     /// Suppress input for a control whose compiled disabled condition is true.
     pub disabled: bool,
+    pub(crate) local_disabled: bool,
     /// Live index of the parent.
     pub parent: usize,
     /// Index into the current model slice for a repeated node.
@@ -275,6 +276,7 @@ impl Collection {
                 hidden: false,
                 selected: None,
                 disabled: false,
+                local_disabled: false,
                 row,
                 button,
             });

@@ -71,7 +71,10 @@ impl Session {
     pub fn replace(&mut self, text: &str) -> bool {
         let selection = self.selection();
         let text: String = text.chars().filter(|c| !c.is_control()).collect();
-        self.composition.clear();
+        if !self.composition.is_empty() {
+            self.line.dirty = true;
+            self.composition.clear();
+        }
         if selection.is_empty() && text.is_empty() {
             return false;
         }

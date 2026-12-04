@@ -1,6 +1,6 @@
 //! Scope repeated child identities to their full model path and expose those keys for app actions.
 use super::Interaction;
-use crate::{ChildRange, CollectionTemplate, ModelConditions, Page, RowKeys, RowRules, RowVersion};
+use crate::{ChildRange, CollectionTemplate, ModelConditions, Page, RowKeys, RowRules};
 use std::collections::HashMap;
 
 #[derive(Default)]
@@ -90,14 +90,12 @@ impl Index {
 }
 impl Interaction {
     /// Synchronize a hierarchy of borrowed keyed collections with the active native page.
-    #[allow(clippy::too_many_arguments)]
     pub fn set_nested_rows(
         &mut self,
         page: &Page<'_>,
         template: &'static CollectionTemplate,
         rows: &[RowKeys<'_>],
         rules: &RowRules,
-        _version: Option<RowVersion<'_>>,
         model: Option<&ModelConditions<'_>>,
         segments: &[ChildRange<'_>],
     ) -> Result<(), String> {

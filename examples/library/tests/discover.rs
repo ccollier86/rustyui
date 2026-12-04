@@ -116,6 +116,16 @@ fn controlled_fields_and_card_paint_share_the_model() -> Result<(), String> {
             .iter()
             .position(|n| n.button.is_some_and(|b| s.row_path(b) == Some(&[2, 7])))
             .unwrap();
+        let mut selected = Vec::new();
+        view::visit_controls(&s, |c| {
+            if c.target.key.is_some() {
+                selected.push((c.target.key, c.selected, c.enabled));
+            }
+        });
+        assert_eq!(
+            selected,
+            [(Some(7), Some(true), true), (Some(9), Some(false), false)]
+        );
         let [x, y, ..] = s.bounds(node)?;
         let pixel = |x, y| {
             p.canvas
@@ -141,6 +151,13 @@ fn controlled_fields_and_card_paint_share_the_model() -> Result<(), String> {
             AppEvent::Text(control, value).edit(view::edit),
             Some(view::Change::Query("Café".into()))
         );
+        let long = "Aurora 🌙".repeat(3000);
+        props.query = Some(&long);
+        view::paint_with_props(p, &mut s, &props)?;
+        s.compose_text("é");
+        view::paint_with_props(p, &mut s, &props)?;
+        s.insert_text("");
+        view::paint_with_props(p, &mut s, &props)?;
         s.handle_page(&view::PAGE, Input::Enter);
         assert_eq!(
             s.take_action().and_then(view::action),

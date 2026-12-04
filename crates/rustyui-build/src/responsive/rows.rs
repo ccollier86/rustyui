@@ -66,6 +66,8 @@ pub(super) fn module(
     out.push_str(&edits);
     let nested = groups.iter().any(|g| g.parent.is_some());
     let (prepare, segments) = super::hierarchy::prepare(groups);
+    let version_args = if nested { "" } else { "version," };
+    let version_name = if nested { "_version" } else { "version" };
     let method = if nested {
         "set_nested_rows"
     } else {
@@ -102,7 +104,7 @@ pub(super) fn module(
         format!("Props<'_,{types}>")
     };
     writeln!(out,"/// Synchronize using the current borrowed key sequence.\npub fn layout_with_props<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{layout_version(state,props,None)}}").unwrap();
-    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},version:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n{prepare}\n    state.{method}(&PAGE,&TEMPLATE,&[").unwrap();
+    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},{version_name}:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n{prepare}\n    state.{method}(&PAGE,&TEMPLATE,&[").unwrap();
     for (i, g) in groups.iter().enumerate() {
         let source = super::hierarchy::source(g, i);
         let key = binding::rust_name(&g.decl.key);
@@ -145,7 +147,7 @@ pub(super) fn module(
     } else {
         format!("Some(&|node:&rustyui_canvas::InstanceNode| match node.template {{{model} _=>(false,false)}})")
     };
-    writeln!(out, "    ],&RULES,version,{reader}{segments})?;\n{selection}\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; {prepare_input} draw_mounted(p,state,props)\n}}").unwrap();
+    writeln!(out, "    ],&RULES,{version_args}{reader}{segments})?;\n{selection}\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; {prepare_input} draw_mounted(p,state,props)\n}}").unwrap();
     if !groups.is_empty() && !nested {
         writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {prepare_input} draw_mounted(p,state,props)}}").unwrap();
     }

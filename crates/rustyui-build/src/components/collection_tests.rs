@@ -165,3 +165,21 @@ fn outer_row_props_keep_their_scope() {
     assert!(rust.contains("fn name(&self)") && rust.contains("fn title(&self)"));
     assert!(html.contains(">Favorites</p>") && html.contains(">North</p>"));
 }
+
+#[test]
+/// Forward the outer component's disclosure flag through a nested row while retaining a child-local flag.
+fn nested_flag_owners_are_lexical() {
+    let parts=[
+ ("folder-view","<template props='entries:rows' state='expanded=false'><section><item-view each='entries as item' key='item.id' open='{expanded}'/></section></template>"),
+ ("item-view","<template props='open:bool' state='marked=false'><article><button type='button' data-toggle='{open}'>Show folder</button><p data-if='{open}'>Folder</p><button type='button' data-toggle='{marked}'>Mark</button><p data-if='{marked}'>Marked</p></article></template>"),
+ ];
+    let (rust, html) = build(
+        "<folder-view each='folders as folder' key='folder.id' entries='{folder.items}'/>",
+        &parts,
+    )
+    .unwrap();
+    assert!(
+        rust.contains("ToggleRow{group:0,slot:0}") && rust.contains("ToggleRow{group:1,slot:1}")
+    );
+    assert!(html.contains("r0:false") && html.contains("r2/1:false"));
+}
