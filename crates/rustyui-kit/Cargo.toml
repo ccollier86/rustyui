@@ -1,0 +1,15 @@
+# Build-time component kit for native RustyUI applications.
+[package]
+name = "rustyui-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "HTML components for RustyUI native views"
+include = ["src/**", "components/**", "build.rs", "Cargo.toml"]
+[dependencies]
+rustyui-build = { path = "../rustyui-build", version = "0.1.0" }
+
+[build-dependencies]
+rustyui-build = { path = "../rustyui-build", version = "0.1.0" }

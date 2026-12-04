@@ -1,0 +1,20 @@
+# A resizable cue library whose Grid and Flexbox layout runs as native Rust.
+[package]
+name = "cue-library"
+default-run = "cue-library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+rustyui-sdl2 = { path = "../../crates/rustyui-sdl2", features = ["responsive"] }
+
+[build-dependencies]
+rustyui-kit = { path = "../../crates/rustyui-kit" }
+studio-kit = { path = "../studio-kit" }
+
+[dev-dependencies]
+sdl2 = { version = "=0.38.0", features = ["use-pkgconfig"] }

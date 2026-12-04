@@ -1,0 +1,15 @@
+# Native drawing and input, with optional responsive layout for resizable pages.
+[package]
+name = "rustyui-canvas"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+responsive = ["dep:taffy"]
+
+[dependencies]
+taffy = { version = "=0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout", "content_size"], optional = true }

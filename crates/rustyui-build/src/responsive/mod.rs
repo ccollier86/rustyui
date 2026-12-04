@@ -1,0 +1,284 @@
+//! Compile a responsive component tree into typed native constraints, paint operations and actions.
+mod emit;
+mod paint;
+mod row_actions;
+mod row_api;
+mod rows;
+pub(crate) mod style;
+mod values;
+use crate::{binding, stylesheet, Diagnostic};
+use roxmltree::Node;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
+
+pub(crate) const SHELL:&str="html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
+
+struct BoxDef {
+    offset: usize,
+    parent: usize,
+    style: String,
+    name: Option<String>,
+    background: Option<u32>,
+    label: String,
+    field: Option<String>,
+    size: u16,
+    ink: u32,
+    bold: bool,
+    control: Option<Control>,
+    group: Option<usize>,
+}
+struct Control {
+    action: String,
+    backgrounds: Vec<(&'static str, u32)>,
+}
+/// Lower one expanded responsive preview. The browser and native app consume the same resolved component CSS.
+pub(super) fn compile(
+    path: &Path,
+    source: &str,
+    title: &str,
+    size: (i32, i32),
+) -> Result<String, Diagnostic> {
+    let xml = source.replacen("<!DOCTYPE html>", "               ", 1);
+    let doc = roxmltree::Document::parse(&xml).map_err(|e| {
+        Diagnostic::new(
+            path,
+            e.pos().row as usize,
+            e.pos().col as usize,
+            e.to_string(),
+        )
+    })?;
+    let root = doc
+        .descendants()
+        .find(|n| n.has_tag_name("main"))
+        .expect("expanded page has main");
+    let err = |n: Node<'_, '_>, e: String| Diagnostic::at(path, source, n.range().start, e);
+    let sheet = doc
+        .descendants()
+        .find(|n| n.has_attribute("data-ui"))
+        .expect("expanded page has CSS");
+    let css = sheet.text().unwrap_or("");
+    let offset = sheet.first_child().map_or(0, |n| n.range().start);
+    let rules = stylesheet::parse_rules(path, source, offset, css, style::property, true)?;
+    let mut boxes = Vec::<BoxDef>::new();
+    let mut indices = BTreeMap::new();
+    let mut names = BTreeSet::new();
+    let mut groups = Vec::<rows::Group>::new();
+    for n in root.descendants().filter(Node::is_element) {
+        let tag = n.tag_name().name();
+        if !matches!(
+            tag,
+            "main"
+                | "section"
+                | "header"
+                | "footer"
+                | "article"
+                | "div"
+                | "h1"
+                | "h2"
+                | "p"
+                | "span"
+                | "button"
+        ) {
+            return Err(err(n, format!("unsupported responsive element <{tag}>")));
+        }
+        for a in n.attributes() {
+            if !(matches!(
+                a.name(),
+                "class" | "style" | "id" | "aria-label" | "data-text" | "each" | "key"
+            ) || tag == "button" && matches!(a.name(), "type" | "data-action"))
+            {
+                return Err(err(
+                    n,
+                    format!("unsupported responsive attribute '{}'", a.name()),
+                ));
+            }
+        }
+        if n.ancestors().skip(1).any(|p| p.has_tag_name("button")) && tag == "button" {
+            return Err(err(n, "buttons cannot nest".into()));
+        }
+        let mut d = style::Css::new();
+        let classes: Vec<_> = n
+            .attribute("class")
+            .unwrap_or("")
+            .split_ascii_whitespace()
+            .collect();
+        for class in &classes {
+            if !rules
+                .iter()
+                .any(|r| r.class.split(':').next() == Some(*class))
+            {
+                return Err(err(n, format!("undefined responsive class '{class}'")));
+            }
+        }
+        let mut backgrounds = Vec::new();
+        for r in &rules {
+            let (name, pseudo) = r.class.split_once(':').unwrap_or((&r.class, ""));
+            if !classes.contains(&name) {
+                continue;
+            }
+            if pseudo.is_empty() {
+                d.extend(r.properties.clone());
+                continue;
+            }
+            if tag != "button" {
+                return Err(err(n, "interactive state CSS requires a button".into()));
+            }
+            let color = r
+                .properties
+                .get("background-color")
+                .map(|s| style::color(s))
+                .transpose()
+                .map_err(|e| err(n, e))?;
+            let predicate = match pseudo {
+                "hover" => "hovered",
+                "active" => "active",
+                "focus-visible" => "focus_visible",
+                _ => return Err(err(n, format!("unsupported responsive state :{pseudo}"))),
+            };
+            if let Some(color) = color {
+                backgrounds.retain(|&(state, _)| state != predicate);
+                backgrounds.push((predicate, color));
+            }
+        }
+        if let Some(inline) = n.attribute("style") {
+            let props = stylesheet::declarations(path, inline, 0, inline, style::property)
+                .map_err(|e| err(n, e.message().into()))?;
+            if props.contains_key("background-color") {
+                backgrounds.clear();
+            }
+            d.extend(props);
+        }
+        if n != root && d.contains_key("overflow-y") {
+            return Err(err(
+                n,
+                "vertical scrolling currently belongs on the responsive <main> root".into(),
+            ));
+        }
+        let parent = n
+            .parent_element()
+            .and_then(|p| indices.get(&p.range().start).copied())
+            .unwrap_or(0);
+        let inherited = boxes.get(parent);
+        let inherited_group = inherited.and_then(|p| p.group);
+        let group = if let Some(each) = n.attribute("each") {
+            if inherited_group.is_some() {
+                return Err(err(n, "nested each blocks are unsupported".into()));
+            }
+            let decl = crate::each::Each::parse(each, n.attribute("key").unwrap_or(""))
+                .map_err(|e| err(n, e))?;
+            let index = groups.len();
+            groups.push(rows::Group {
+                decl,
+                start: boxes.len(),
+                end: boxes.len() + 1,
+            });
+            Some(index)
+        } else {
+            inherited_group
+        };
+        if let Some(index) = group {
+            groups[index].end = boxes.len() + 1;
+        }
+        let size = d
+            .get("font-size")
+            .map(|s| style::font_size(s))
+            .transpose()
+            .map_err(|e| err(n, e))?
+            .unwrap_or_else(|| inherited.map_or(16, |b| b.size));
+        let ink = d
+            .get("color")
+            .map(|s| style::color(s))
+            .transpose()
+            .map_err(|e| err(n, e))?
+            .unwrap_or_else(|| inherited.map_or(0, |b| b.ink));
+        let bold = d
+            .get("font-weight")
+            .map_or_else(|| inherited.is_some_and(|b| b.bold), |s| s == "700");
+        let label = n
+            .children()
+            .filter(|n| n.is_text())
+            .filter_map(|n| n.text())
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let field = n
+            .attribute("data-text")
+            .map(|raw| crate::each::text_field(raw, group.map(|i| &groups[i].decl)))
+            .transpose()
+            .map_err(|e| err(n, e))?;
+        if (!label.is_empty() || field.is_some()) && n.children().any(|c| c.is_element()) {
+            return Err(err(n, "put responsive text in a leaf element".into()));
+        }
+        if !label.is_empty() || field.is_some() {
+            if d.contains_key("padding") {
+                return Err(err(n, "use a wrapper to pad a single-line label".into()));
+            }
+            d.entry("height".into())
+                .or_insert_with(|| format!("{size}px"));
+        }
+        if n == root
+            && ["width", "height", "margin"]
+                .iter()
+                .any(|p| d.contains_key(*p))
+        {
+            return Err(err(
+                n,
+                "the responsive root fills its window; put explicit sizing on a child".into(),
+            ));
+        }
+        let name = n.attribute("id").map(str::to_owned);
+        if group.is_some() && name.is_some() {
+            return Err(err(
+                n,
+                "an id inside each would be duplicated; use the row key for identity".into(),
+            ));
+        }
+        if name.as_ref().is_some_and(|id| !names.insert(id.clone())) {
+            return Err(err(n, "duplicate responsive element id".into()));
+        }
+        let control = if tag == "button" {
+            if n.attribute("type") != Some("button") {
+                return Err(err(n, "use type=button for an application action".into()));
+            }
+            let action = n
+                .attribute("data-action")
+                .ok_or_else(|| err(n, "a responsive button needs data-action".into()))?;
+            Some(Control {
+                action: binding::variant(action).map_err(|e| err(n, e))?,
+                backgrounds,
+            })
+        } else {
+            None
+        };
+        let background = d
+            .get("background-color")
+            .map(|s| style::color(s))
+            .transpose()
+            .map_err(|e| err(n, e))?;
+        let native = style::native(&d).map_err(|e| err(n, e))?;
+        indices.insert(n.range().start, boxes.len());
+        boxes.push(BoxDef {
+            offset: n.range().start,
+            parent,
+            style: native,
+            name,
+            background,
+            label,
+            field,
+            size,
+            ink,
+            bold,
+            control,
+            group,
+        });
+    }
+    if groups.is_empty() {
+        Ok(emit::module(&boxes, title, size))
+    } else {
+        rows::module(&boxes, &groups, title, size)
+            .map_err(|(i, message)| Diagnostic::at(path, source, boxes[i].offset, message))
+    }
+}

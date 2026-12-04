@@ -1,0 +1,83 @@
+<!-- Studio settings and live transport preferences for the current Rust session. -->
+<main data-viewport="1280x720" title="Signal Desk — Settings" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;padding:24rem 56rem;gap:24rem;background-color:#141613}
+    .toolbar {display:flex;height:42rem;align-items:center;justify-content:space-between}
+    .intro {display:flex;flex-direction:column;height:140rem;justify-content:center;gap:16rem}
+    .footer {display:flex;height:96rem;align-items:center;justify-content:space-between}
+    .reading {display:flex;flex-direction:column;flex:1;height:57rem;gap:12rem}
+    .brand {flex:1;font-size:24rem;font-weight:700;color:#f0f1e9}
+    .rule {height:1rem;background-color:#363b32}
+    .heading {font-size:64rem;font-weight:700;color:#f2f2e8}
+    .subtitle {font-size:20rem;color:#afb4a6}
+    .cards {height:178rem;display:flex;gap:48rem}
+    .card {display:flex;flex-direction:column;flex:1;padding:22rem 26rem 27rem;justify-content:space-between;background-color:#252824}
+    .label {font-size:26rem;font-weight:700;color:#eff0e8}
+    .description {font-size:18rem;color:#c3cbb9}
+    .fine {font-size:17rem;color:#354530}
+    .muted {font-size:18rem;color:#afb4a6}
+    .accent {font-size:20rem;font-weight:700;color:#cafa7a}
+  </style>
+  <div class="toolbar">
+    <p class="brand">Signal Desk</p>
+    <ui-button action="back" style="width:204rem">Back to monitor</ui-button>
+  </div>
+  <i class="rule"/>
+  <div class="intro">
+    <h1 class="heading">Session settings</h1>
+    <p class="subtitle">Adjust the active session and its preview transport.</p>
+  </div>
+  <div class="cards">
+    <section class="card">
+      <h2 class="label">Playback</h2>
+      <p class="description">Control the clock and sound for this session.</p>
+      <ui-button dialog="preferences" command="show-modal" style="width:216rem">Playback controls</ui-button>
+    </section>
+    <section class="card">
+      <h2 class="label">Meter reference</h2>
+      <p class="description">Check the loudness target and stereo output scale.</p>
+      <ui-button target="reference">Open reference</ui-button>
+    </section>
+  </div>
+  <i class="rule"/>
+  <div class="footer">
+    <div class="reading">
+      <p class="muted">Transport</p>
+      <p class="accent" data-text="status">Playing</p>
+    </div>
+    <ui-button dialog="restart-confirm" command="show-modal" variant="quiet" style="width:227rem">Restart transport…</ui-button>
+  </div>
+
+  <ui-drawer id="preferences" heading="Playback controls" aria-label="Playback controls" place="right">
+    <p class="fine" style="left:24rem;top:94rem">Transport</p>
+    <p class="fine" data-text="status" style="left:24rem;top:123rem">Playing</p>
+    <ui-button action="toggle_play" label="{play_label}" style="left:24rem;top:163rem">Pause</ui-button>
+    <p class="fine" style="left:24rem;top:255rem">Preview sound</p>
+    <ui-button action="toggle_sound" label="{sound_label}" style="left:24rem;top:296rem">Enable sound</ui-button>
+    <p class="fine" style="left:24rem;top:377rem">Preview volume</p>
+    <p class="fine" data-text="volume_label" style="left:282rem;top:377rem">50%</p>
+    <ui-slider value="{volume}" aria-label="Preview volume" style="left:24rem;top:410rem;width:296rem"/>
+    <ui-button dialog="preferences" command="close" style="left:24rem;top:641rem">Done</ui-button>
+  </ui-drawer>
+
+  <ui-popover id="reference" heading="Meter reference" aria-label="Meter reference" style="left:664rem;top:237rem;width:440rem;height:269rem">
+    <ui-tabs id="meter-tabs" aria-label="Meter reference" style="left:24rem;top:97rem;width:268rem;height:40rem">
+      <ui-tab panel="loudness-panel" label="Loudness" selected="true"/>
+      <ui-tab panel="stereo-panel" label="Stereo" style="left:140rem;top:0"/>
+    </ui-tabs>
+    <ui-tab-panel id="loudness-panel" aria-label="Loudness" style="left:24rem;top:168rem;width:390rem;height:78rem">
+      <p class="fine">Integrated target     −14.0 LUFS</p>
+      <p class="fine" style="top:32rem">The chart follows the simulated program.</p>
+    </ui-tab-panel>
+    <ui-tab-panel id="stereo-panel" aria-label="Stereo" style="left:24rem;top:168rem;width:390rem;height:78rem">
+      <p class="fine">Output scale     dBFS</p>
+      <p class="fine" style="top:32rem">Each bar shows one channel's level.</p>
+    </ui-tab-panel>
+  </ui-popover>
+
+  <ui-dialog id="restart-confirm" heading="Restart transport?" aria-label="Restart transport?" place="center">
+    <p class="fine" style="left:24rem;top:87rem">Return the session playhead to the beginning.</p>
+    <ui-button dialog="restart-confirm" command="close" variant="quiet" style="left:24rem;top:145rem;width:177rem">Cancel</ui-button>
+    <ui-button dialog="restart-confirm" command="close" action="restart" style="left:233rem;top:145rem;width:199rem">Restart</ui-button>
+  </ui-dialog>
+</main>

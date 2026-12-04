@@ -1,0 +1,23 @@
+<!-- A responsive cue library with an auto-fitting CSS Grid and a Rust-owned selection. -->
+<main data-responsive="true" data-viewport="960x560" title="Cue Library" id="library" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;gap:22px;padding:28px;background-color:#181d1a;color:#eff1e8}
+    .brand {font-size:16px;font-weight:700;color:#c9eaa2}
+    .heading {font-size:46px;font-weight:700}
+    .grid {display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));grid-auto-rows:124px;gap:14px}
+    .selection {display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px;background-color:#272e29}
+    .label {width:112px;font-size:16px;color:#bdcbbf}
+    .selected {width:200px;font-size:20px;font-weight:700}
+  </style>
+  <p class="brand">Signal Desk</p>
+  <h1 class="heading">Cue library</h1>
+  <section class="grid" id="cue-grid">
+    <cue-card id="transit" action="transit" title="Midnight Transit" detail="Stereo mix · 03:42" tone="moss"/>
+    <cue-card id="still" action="still" title="Still Air" detail="Room tone · 01:08" tone="blue"/>
+    <cue-card id="return" action="return_cue" title="Long Return" detail="Field recording · 02:16" tone="plum"/>
+  </section>
+  <div id="selection" class="selection">
+    <p class="label">Selected cue</p>
+    <p id="selected-title" class="selected" data-text="selected">Midnight Transit</p>
+  </div>
+</main>

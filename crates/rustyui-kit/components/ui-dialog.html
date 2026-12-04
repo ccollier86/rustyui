@@ -1,0 +1,12 @@
+<!-- A modal surface whose caller owns its actions and content. -->
+<template props="heading:text variant?:enum(drawer) place?:enum(center,right)">
+  <style>
+    .surface {width:456rem;height:212rem;background-color:var(--dialog-bg, #e1e6d6)}
+    .drawer {width:376rem;height:720rem}
+    .title {left:24rem;top:26rem;font-size:28rem;font-weight:700;color:var(--panel-ink, #1c2619)}
+  </style>
+  <dialog class="surface {variant}" data-place="{place}">
+    <h2 class="title">{heading}</h2>
+    <slot/>
+  </dialog>
+</template>

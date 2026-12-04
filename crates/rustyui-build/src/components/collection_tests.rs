@@ -1,0 +1,133 @@
+//! Test collection scope, generated row schemas and authored diagnostic positions through the view compiler.
+use super::{compile, Sources, Theme};
+use crate::Diagnostic;
+use std::path::Path;
+
+/// Compile an in-memory responsive page through component expansion, CSS validation and Rust generation.
+fn build(body: &str, parts: &[(&str, &str)]) -> Result<(String, String), Diagnostic> {
+    let sources: Sources = parts
+        .iter()
+        .map(|(tag, html)| {
+            (
+                tag.to_string(),
+                (format!("kit/{tag}.html").into(), html.to_string()),
+            )
+        })
+        .collect();
+    let theme = Theme::parse(Path::new("theme.css"), "", true)?;
+    compile(
+        Path::new("queue.html"),
+        &format!("<main data-responsive='true' data-viewport='640x360'>\n{body}\n</main>"),
+        &sources,
+        &theme,
+        None,
+    )
+}
+
+#[test]
+/// Forward a collection through a kit and merge the fields needed at two independent sites.
+fn schema_follows_scoped_fields_and_slots() {
+    let parts=[("cue-grid", "<template props='items:rows'><div><cue-button each='items as row' key='row.id' action='pick'><span>{row.title}</span></cue-button></div></template>"),
+        ("cue-button","<template props='action:action'><button type='button' data-action='{action}'><slot/></button></template>")];
+    let body="<cue-grid items='{cues}'/><p each='cues as another' key='another.id'>{another.mix}</p><p each='extras as item' key='item.number'>{item.type}</p>";
+    let (rust, preview) = build(body, &parts).unwrap();
+    assert_eq!(rust.matches("pub trait CuesRow").count(), 1);
+    for signature in [
+        "fn mix(&self)",
+        "fn title(&self)",
+        "fn r#type(&self)",
+        "pub trait ExtrasRow",
+        "pub cues:",
+        "pub extras:",
+    ] {
+        assert!(rust.contains(signature), "{signature}");
+    }
+    assert!(preview.contains("each=\"cues as row\""));
+    assert_eq!(rust, build(body, &parts).unwrap().0);
+}
+
+#[test]
+/// Reject unknown aliases, missing keys, nested rows and conflicting row payloads before compiling generated Rust.
+fn malformed_declarations_identify_the_source() {
+    for (body,message) in [
+        ("<p each='items as item'>{item.title}</p>","requires 'key'"),
+        ("<p each='items as item' key='other.id'>{item.title}</p>","on item"),
+        ("<p each='items as item' key='item.id'>{other.title}</p>","unknown row binding"),
+        ("<p key='item.id'>One</p>","with each"),
+        ("<div each='items as item' key='item.id'><p each='other as o' key='o.id'>Two</p></div>","nested each"),
+        ("<p each='items as item' key='item.id'>{item.id}</p>","numeric"),
+        ("<p id='dup' each='items as item' key='item.id'>One</p>","duplicated"),
+        ("<p each='items as item' key='item.id'>A</p><p>{items}</p>","collection and text"),
+        ("<p each='items as item' key='item.id'>A</p><p each='items as i' key='i.uuid'>B</p>","same key field"),
+        ("<button type='button' data-action='open'>A</button><button each='items as i' key='i.id' type='button' data-action='open'>B</button>","distinct names"),
+    ]{
+        let err=build(body,&[]).unwrap_err();
+        assert_eq!(err.path(),Path::new("queue.html"));
+        assert!(err.message().contains(message),"{err}");
+    }
+    let err=build("<bad-list items='{rows}'/>",&[("bad-list","<template props='items:rows'>\n<p each='items as item' key='wrong.id'>A</p>\n</template>")]).unwrap_err();
+    assert_eq!(
+        (err.path(), err.position().0),
+        (Path::new("kit/bad-list.html"), 2)
+    );
+}
+
+#[test]
+/// Populate browser text and rows safely while producing byte-identical native Rust for every fixture.
+fn preview_samples_do_not_change_native_source() {
+    let path = Path::new("kit/queue.preview.json");
+    let theme = Theme::parse(Path::new("theme.css"), "", true).unwrap();
+    let template = r#"<main data-responsive="true" data-viewport="480x320">
+<p data-text="heading">Fallback</p>
+<section each="cues as row" key="row.id"><p>{row.title}</p></section>
+</main>"#;
+    let render = |sample: Option<&super::Samples>| {
+        compile(
+            Path::new("queue.html"),
+            template,
+            &Sources::default(),
+            &theme,
+            sample,
+        )
+    };
+    let original = render(None).unwrap().0;
+    let sample = super::Samples::parse(
+        path,
+        r#"{"heading":"Live","cues":[{"id":8,"title":"<Cloud> & Ice"},{"id":9,"title":"Field"}]}"#,
+    )
+    .unwrap();
+    let (rust, html) = render(Some(&sample)).unwrap();
+    assert_eq!(rust, original);
+    assert!(html.contains("&lt;Cloud&gt; &amp; Ice"));
+    assert_eq!(html.matches("data-preview-key=").count(), 2);
+    let blank = super::Samples::parse(path, r#"{"cues":[]}"#).unwrap();
+    let (_, html) = render(Some(&blank)).unwrap();
+    assert!(!html.contains("data-preview-key=") && html.contains("Fallback"));
+    for (json, message) in [
+        (r#"{"cuess":[]}"#, "unknown preview property"),
+        (r#"{"cues":"invalid"}"#, "requires an array"),
+        (r#"{"cues":[{"id":1}]}"#, "missing preview text"),
+        (
+            r#"{"cues":[{"id":1,"title":"One"},{"id":1,"title":"Two"}]}"#,
+            "duplicate preview key",
+        ),
+    ] {
+        let sample = super::Samples::parse(path, json).unwrap();
+        let err = render(Some(&sample)).unwrap_err();
+        assert_eq!(err.path(), path);
+        assert!(err.message().contains(message), "{err}");
+    }
+}
+
+#[test]
+/// Diagnose a nested scroll container at the authored element that owns the declaration.
+fn nested_scrolling_identifies_the_authored_element() {
+    let err = build(
+        "<p>First</p>\n<section style='overflow-y:auto'><p>Next</p></section>",
+        &[],
+    )
+    .unwrap_err();
+    assert_eq!(err.path(), Path::new("queue.html"));
+    assert_eq!(err.position().0, 3);
+    assert!(err.message().contains("responsive <main> root"), "{err}");
+}

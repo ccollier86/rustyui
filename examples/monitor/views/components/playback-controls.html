@@ -1,0 +1,19 @@
+<!-- Playback controls for the Signal Desk view. -->
+<template props="toggle_play:action restart:action toggle_sound:action play_label:text sound_label:text status:text">
+  <style>
+    .foot-label { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#afb4a6 }
+    .foot-value { font-size:24rem; color:#e9eddf }
+    .line { height:1rem; background-color:#363b32 }
+  </style>
+  <div>
+    <div class="line" style="left:56rem;top:575rem;width:1168rem"></div>
+    <p class="foot-label" style="left:56rem;top:596rem">TRANSPORT</p>
+    <ui-button action="{toggle_play}" label="{play_label}" style="left:56rem;top:626rem;width:130rem">Pause</ui-button>
+    <ui-button action="{restart}" style="left:198rem;top:626rem;width:130rem">Restart</ui-button>
+    <ui-button action="{toggle_sound}" label="{sound_label}" style="left:340rem;top:626rem;width:170rem">Enable sound</ui-button>
+    <p class="foot-label" style="left:690rem;top:596rem">SIGNAL SOURCE</p>
+    <p class="foot-value" style="left:690rem;top:633rem">Stereo synth</p>
+    <p class="foot-label" style="left:1044rem;top:596rem">TRANSPORT</p>
+    <p data-text="{status}" class="foot-value" style="left:1044rem;top:633rem">Playing</p>
+  </div>
+</template>

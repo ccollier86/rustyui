@@ -1,0 +1,79 @@
+//! Native paint operations for fixed-size screens. Hosts provide their own drawing surface.
+#![deny(missing_docs)]
+mod collection;
+mod controls;
+mod geometry;
+pub use geometry::PageGeometry;
+mod input;
+mod interaction;
+#[cfg(feature = "responsive")]
+pub mod layout;
+mod page;
+mod range;
+pub use collection::{Activation, CollectionReflow, CollectionTemplate, InstanceNode, RowKeys};
+pub use controls::{Button, Controls, Popover};
+pub use input::Input;
+pub use interaction::Interaction;
+pub use page::{Behavior, Command, Page, Tab};
+pub use range::Range;
+
+/// Macro support for consumers that rename or indirectly import the canvas crate.
+#[doc(hidden)]
+pub extern crate self as __runtime;
+
+/// Import all native views compiled by rustyui_build::Views, using their directory hierarchy.
+#[macro_export]
+macro_rules! views {
+    () => {
+        #[allow(dead_code)]
+        /// Native page modules generated from the application views directory.
+        pub mod views {
+            use $crate::__runtime as __rustyui_canvas;
+            include!(concat!(env!("OUT_DIR"), "/rustyui/views.rs"));
+        }
+    };
+}
+
+/// Logical text families understood by the fixed-screen compiler.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Face {
+    /// Regular proportional text.
+    Sans,
+    /// Bold proportional text.
+    Bold,
+    /// Regular fixed-width text.
+    Mono,
+    /// Bold fixed-width text.
+    MonoBold,
+}
+
+/// Draw in logical pixels with opaque 0xRRGGBB colors. The caller owns presentation.
+pub trait Painter {
+    /// Fit a single line inside (x, y, width), using an ellipsis when it overflows.
+    fn ellipsized(
+        &mut self,
+        _bounds: (i32, i32, u32),
+        _face: Face,
+        _size: u16,
+        _rgb: u32,
+        _label: &str,
+    ) -> Result<(), String> {
+        Err("this painter does not implement single-line ellipsis".into())
+    }
+    /// Dim the page before drawing a modal. The host blends black at 50% opacity.
+    fn backdrop(&mut self, _size: (u32, u32)) -> Result<(), String> {
+        Err("this painter does not implement a modal backdrop".into())
+    }
+    /// Fill a rectangle at its top-left origin, preserving call order.
+    fn rect(&mut self, x: i32, y: i32, width: u32, height: u32, rgb: u32) -> Result<(), String>;
+    /// Draw a borrowed label from the top of its one-em line box.
+    fn text(
+        &mut self,
+        x: i32,
+        y: i32,
+        face: Face,
+        size: u16,
+        rgb: u32,
+        label: &str,
+    ) -> Result<(), String>;
+}

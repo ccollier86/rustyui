@@ -1,0 +1,29 @@
+<!-- Manage an application-owned set list using a responsive page and a reusable collection component. -->
+<main data-responsive="true" data-viewport="840x540" title="Cue Queue" class="page">
+  <style>
+    .page {overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:24px;background-color:#181d1a;color:#eff1e8}
+    .brand {flex-shrink:0;font-size:16px;font-weight:700;color:#c9eaa2}
+    .heading {flex-shrink:0;font-size:42px;font-weight:700}
+    .toolbar {flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px}
+    .command {width:100px;height:36px;display:flex;align-items:center;justify-content:center;background-color:#354039;color:#f0f3ec}
+    .command:hover {background-color:#47564c}
+    .command:focus-visible {background-color:#53684e}
+    .command:active {background-color:#657b5f}
+    .command-label {width:76px;font-size:15px}
+    .selection {flex-shrink:0;display:flex;flex-direction:column;gap:6px;padding:14px;background-color:#272e29}
+    .caption {font-size:14px;color:#bdcbbf}
+    .value {font-size:20px;font-weight:700}
+  </style>
+  <p class="brand">Signal Desk</p>
+  <h1 class="heading">Set list</h1>
+  <div class="toolbar">
+    <button class="command" type="button" data-action="add"><span class="command-label">Add cue</span></button>
+    <button class="command" type="button" data-action="reverse"><span class="command-label">Reverse</span></button>
+    <button class="command" type="button" data-action="remove"><span class="command-label">Remove</span></button>
+  </div>
+  <div class="selection">
+    <p class="caption" data-text="summary">3 cues · Selected</p>
+    <p class="value" data-text="selected">Midnight Transit</p>
+  </div>
+  <cue-queue entries="{cues}"/>
+</main>

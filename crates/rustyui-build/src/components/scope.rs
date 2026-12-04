@@ -1,0 +1,129 @@
+//! Resolve classes, DOM IDs and typed native binding sites in the component that authored them.
+use super::{
+    markup::{Child, Element, Origin},
+    props::{self, Arguments, Kind, Value},
+    styles::Theme,
+};
+use crate::Diagnostic;
+use std::collections::BTreeMap;
+
+#[derive(Default)]
+pub(super) struct Scope {
+    pub row_alias: Option<String>,
+    pub args: Option<Arguments>,
+    pub classes: String,
+    pub ids: String,
+    pub root_id: Option<(String, String)>,
+    pub slots: BTreeMap<String, Vec<Child>>,
+}
+impl Scope {
+    /// Resolve an owner's private ID or its externally assigned root ID.
+    pub fn id(&self, id: &str) -> String {
+        if let Some((local, public)) = &self.root_id {
+            if local == id {
+                return public.clone();
+            }
+        }
+        format!("{}{id}", self.ids)
+    }
+    /// Scope local class names while retaining variant selectors in the stylesheet.
+    pub fn classes(&self, names: &str, at: &Origin) -> Result<String, Diagnostic> {
+        let mut classes = Vec::new();
+        for name in names.split_ascii_whitespace() {
+            let value = match self.argument(name, Kind::Choice, at)? {
+                Value::Literal(v) => v,
+                Value::Missing => continue,
+                Value::Binding(_) => {
+                    return Err(at.error("class variants require a build-time enum choice"))
+                }
+            };
+            if value.starts_with("rui-") {
+                return Err(at.error("rui- is reserved for generated classes"));
+            }
+            classes.push(format!("{}{value}", self.classes));
+        }
+        Ok(classes.join(" "))
+    }
+    /// Resolve an instance argument with the type expected by its recipient.
+    pub fn argument(&self, raw: &str, kind: Kind, at: &Origin) -> Result<Value, Diagnostic> {
+        if let Some((alias, field)) =
+            props::reference(raw, at)?.and_then(|name| name.split_once('.'))
+        {
+            if self.row_alias.as_deref() != Some(alias) || field.contains('.') {
+                return Err(at.error(format!("unknown row binding '{alias}.{field}'")));
+            }
+            if kind != Kind::Text {
+                return Err(at.error("a row field currently supplies text or a stable key"));
+            }
+            return Ok(Value::Binding(format!("{alias}.{field}")));
+        }
+        props::resolve(raw, kind, self.args.as_ref(), |id| self.id(id), at)
+    }
+    /// Resolve IDs, class names, constants and live data references on one native element.
+    pub fn native(&self, e: &mut Element, theme: &Theme) -> Result<(), Diagnostic> {
+        if let Some(v) = e.attrs.get_mut("id") {
+            *v = self.id(v);
+        }
+        if let Some(v) = e.attrs.get_mut("class") {
+            *v = self.classes(v, &e.origin)?;
+        }
+        if let Some(v) = e.attrs.get_mut("style") {
+            *v = theme.inline(v, &e.origin)?;
+        }
+        for (attr, kind) in [
+            ("data-text", Kind::Text),
+            ("data-fill", Kind::Ratio),
+            ("data-value", Kind::Number),
+            ("data-if", Kind::Bool),
+            ("data-disabled", Kind::Bool),
+            ("data-samples", Kind::Samples),
+            ("data-action", Kind::Action),
+            ("popovertarget", Kind::Id),
+            ("commandfor", Kind::Id),
+            ("aria-controls", Kind::Id),
+            ("command", Kind::Choice),
+            ("data-place", Kind::Choice),
+            ("aria-selected", Kind::Choice),
+        ] {
+            let Some(raw) = e.attrs.remove(attr) else {
+                continue;
+            };
+            let value = if raw.contains(['{', '}'])
+                || matches!(kind, Kind::Id | Kind::Action | Kind::Choice)
+            {
+                self.argument(&raw, kind, &e.origin)?
+            } else if self.args.is_some() {
+                return Err(e.origin.error(format!(
+                    "use a declared {{prop}} for {attr} inside a component"
+                )));
+            } else {
+                Value::Binding(raw)
+            };
+            match value {
+                Value::Missing => (),
+                Value::Binding(v) => {
+                    e.attrs.insert(attr.into(), v);
+                }
+                Value::Literal(v) if kind == Kind::Text => {
+                    e.children = vec![Child::Text(v)];
+                }
+                Value::Literal(v) if kind == Kind::Bool => {
+                    let (html, set) = if attr == "data-if" {
+                        ("hidden", v == "false")
+                    } else {
+                        ("disabled", v == "true")
+                    };
+                    if set {
+                        e.attrs.insert(html.into(), String::new());
+                    } else {
+                        e.attrs.remove(html);
+                    }
+                }
+                Value::Literal(v) => {
+                    e.attrs.insert(attr.into(), v);
+                }
+            }
+        }
+        Ok(())
+    }
+}

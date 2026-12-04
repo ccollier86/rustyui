@@ -1,0 +1,29 @@
+# Ignore generated products and machine-local storage configuration.
+/.cargo/config.toml
+.DS_Store
+.env
+.envrc
+
+# Workstation-specific development volume tools and policy.
+/.project-storage.toml
+/.envrc.example
+/docs/storage-protocol.md
+/scripts/clean-deep
+/scripts/clean-soft
+/scripts/space-report
+/scripts/rust-target-report
+/scripts/rust-target-prune
+
+# project-storage safe generated outputs
+node_modules/
+target/
+.venv/
+venv/
+.gradle/
+.svelte-kit/
+.next/
+.turbo/
+coverage/
+__pycache__/
+*.pyc
+*.tsbuildinfo

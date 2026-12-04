@@ -1,0 +1,9 @@
+<!-- Lay out any borrowed collection of cues using the app's card and the shared studio kit. -->
+<template props="entries:rows">
+  <style>
+    .grid {flex-shrink:0;display:grid;grid-template-columns:repeat(auto-fit, minmax(216px, 1fr));grid-auto-rows:104px;gap:12px}
+  </style>
+  <section class="grid">
+    <cue-card each="entries as cue" key="cue.id" action="select" title="{cue.title}" detail="{cue.detail}" tone="moss"/>
+  </section>
+</template>

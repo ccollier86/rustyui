@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Package original source and measured monitor artifacts into an offline comparison page."""
+import argparse
+import base64
+import json
+from pathlib import Path
+import re
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[1] / "examples" / "monitor"
+
+
+def panel_source(html):
+    """Return the exact stereo subtree plus the class rules it uses in stylesheet order."""
+    match = re.search(r'    <section id="stereo".*?</section>', html, re.S)
+    if match is None:
+        raise ValueError("stereo section is absent")
+    source = match.group()
+    panel = ElementTree.fromstring(source)
+    classes = {name for node in panel.iter() for name in node.get("class", "").split()}
+    style = re.search(r'<style data-ui="true">(.*?)</style>', html, re.S).group(1)
+    rules = [m.group().strip() for m in re.finditer(r'\.([\w-]+)\s*\{[^}]*\}', style) if m.group(1) in classes]
+    return "\n".join(rules) + "\n\n" + source
+
+
+def main():
+    """Build a local HTML evidence file from the supplied capture and benchmark directory."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    folder = args.evidence
+    html = (ROOT / "ui/midnight.html").read_text()
+    data = {"html": html, "sectionHtml": panel_source(html), "manual": (ROOT / "src/manual.rs").read_text(),
+            "fullRust": (folder / "signal-desk.rs").read_text(), "sectionRust": (folder / "stereo-generated.rs").read_text(),
+            "metrics": json.loads((folder / "comparison.json").read_text())}
+    for key, name in {"browser": "browser", "native": "native-window", "generatedPanel": "stereo-generated", "manualPanel": "stereo-handwritten"}.items():
+        data[key] = "data:image/png;base64," + base64.b64encode((folder / (name + ".png")).read_bytes()).decode("ascii")
+    visual = json.loads((folder / "visual-comparison.json").read_text())["native-window.png"]
+    if visual["outside_text_different"] or len(set(data["metrics"]["render_sha256"].values())) != 1:
+        raise ValueError("the captured results do not support the report's parity statements")
+    template = (ROOT / "review-template.html").read_text()
+    # Embedded source text cannot terminate the JSON script element.
+    encoded = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
+    args.output.write_text(template.replace("@@OUTSIDE@@", f'{visual["outside_text_pixels"]:,}').replace("@@DATA@@", encoded))
+
+
+if __name__ == "__main__":
+    main()

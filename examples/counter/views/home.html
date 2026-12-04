@@ -1,0 +1,20 @@
+<!-- A focus-session counter composed from reusable controls and app-owned content. -->
+<main data-viewport="640x360" title="Focus sessions" class="page">
+  <style>
+    .page { background-color:#1b1a29 }
+    .heading { font-size:30rem; font-weight:700; color:#eeebff }
+    .count { font-size:86rem; font-weight:700; color:#f6f3ff }
+    .note { font-size:17rem; color:#403d57 }
+  </style>
+  <h1 class="heading" style="left:36rem;top:37rem">Focus sessions</h1>
+  <p class="count" data-text="count" style="left:32rem;top:108rem">0</p>
+  <ui-button action="complete" style="left:36rem;top:265rem;width:198rem">Complete session</ui-button>
+  <div data-if="can_undo" hidden="" style="left:250rem;top:265rem">
+    <ui-button action="undo" variant="quiet" style="width:107rem">Undo</ui-button>
+  </div>
+  <ui-button action="reset" disabled="{empty}" variant="quiet" style="left:432rem;top:265rem;width:172rem">Reset count</ui-button>
+  <ui-button variant="quiet" target="help" style="left:432rem;top:34rem;width:172rem">Session details</ui-button>
+  <ui-popover id="help" heading="Focus sessions" style="left:276rem;top:86rem">
+    <p class="note" style="left:24rem;top:100rem">Count each completed work session.</p>
+  </ui-popover>
+</main>

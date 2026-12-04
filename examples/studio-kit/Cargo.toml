@@ -1,0 +1,16 @@
+# An independently packaged collection of reusable HTML components for Rust apps.
+[package]
+name = "studio-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+include = ["src/**", "components/**", "build.rs", "Cargo.toml"]
+
+[dependencies]
+rustyui-build = { path = "../../crates/rustyui-build", version = "0.1.0" }
+
+[build-dependencies]
+rustyui-build = { path = "../../crates/rustyui-build", version = "0.1.0" }

@@ -1,0 +1,36 @@
+//! Generate native paint operations for a box shared by fixed-count and keyed responsive pages.
+use super::BoxDef;
+use std::fmt::Write;
+
+/// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
+pub(super) fn node(n: &BoxDef, index: Option<&str>, value: &str) -> String {
+    let mut drawing = String::new();
+
+    if let (Some(index), Some(control)) = (index, &n.control) {
+        for (state, color) in control.backgrounds.iter().rev() {
+            write!(drawing, "        if state.{state}({index}) {{ p.rect(x,y,w as u32,h as u32,0x{color:06x})?; }} else ").unwrap();
+        }
+    }
+    if let Some(color) = n.background {
+        if drawing.is_empty() {
+            writeln!(
+                drawing,
+                "        p.rect(x,y,w as u32,h as u32,0x{color:06x})?;"
+            )
+            .unwrap();
+        } else {
+            writeln!(
+                drawing,
+                "{{ p.rect(x,y,w as u32,h as u32,0x{color:06x})?; }}"
+            )
+            .unwrap();
+        }
+    } else if let Some(last) = drawing.strip_suffix(" else ") {
+        drawing = format!("{last}\n");
+    }
+    if !n.label.is_empty() || n.field.is_some() {
+        let face = if n.bold { "Bold" } else { "Sans" };
+        writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+    }
+    drawing
+}

@@ -1,0 +1,9 @@
+{
+  "$comment": "Offline design data for the read-only folder browser.",
+  "status": "2 files",
+  "selection": "Select a file",
+  "files": [
+    { "id": 1, "name": "theme.css", "size": "248 bytes" },
+    { "id": 2, "name": "library.html", "size": "3120 bytes" }
+  ]
+}

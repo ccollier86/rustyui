@@ -1,0 +1,29 @@
+<!-- Browse a real folder using a responsive page, a shared kit button and Rust-owned file rows. -->
+<main data-responsive="true" data-viewport="720x480" title="Local files" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;gap:16px;padding:24px;overflow-y:auto;background-color:#181d1a;color:#eff1e8}
+    .head {display:flex;flex-shrink:0;gap:12px;align-items:center}
+    .title {flex:1;font-size:32px;font-weight:700}
+    .reload {display:flex;align-items:center;justify-content:center;width:112px;height:36px;background-color:#354039}
+    .reload:hover {background-color:#47564c}
+    .reload:focus-visible {background-color:#53684e}
+    .reload:active {background-color:#657b5f}
+    .label {width:88px}
+    .summary {flex-shrink:0;color:#c9eaa2;font-size:16px}
+    .selection {flex-shrink:0;font-size:20px}
+    .grid {display:grid;flex-shrink:0;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));grid-auto-rows:84px;gap:12px}
+    .name {font-size:19px;font-weight:700}
+    .size {font-size:14px;color:#d5e0da}
+  </style>
+  <header class="head"><h1 class="title">Local files</h1>
+    <button type="button" class="reload" data-action="refresh"><span class="label">Refresh files</span></button>
+  </header>
+  <p class="summary" data-text="status">Ready</p>
+  <p class="selection" data-text="selection">Select a file</p>
+  <section class="grid">
+    <action-card each="files as file" key="file.id" action="select" tone="blue">
+      <span class="name">{file.name}</span>
+      <span class="size">{file.size}</span>
+    </action-card>
+  </section>
+</main>

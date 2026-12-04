@@ -1,0 +1,10 @@
+{
+  "$comment": "Design-time sample rows for inspecting the native set list in a browser.",
+  "summary": "3 cues · Selected",
+  "selected": "Midnight Transit",
+  "cues": [
+    { "id": 1, "title": "Midnight Transit", "detail": "Stereo mix · 03:42" },
+    { "id": 2, "title": "Still Air", "detail": "Room tone · 01:08" },
+    { "id": 3, "title": "Long Return", "detail": "Field recording · 02:16" }
+  ]
+}

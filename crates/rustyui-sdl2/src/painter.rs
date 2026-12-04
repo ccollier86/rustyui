@@ -1,0 +1,135 @@
+//! Adapt compiled drawing calls to the host SDL2 canvas and reuse native text textures.
+use crate::typeface::Typefaces;
+use rustyui_canvas::{Face, Painter};
+use sdl2::{
+    pixels::{Color, PixelFormatEnum},
+    rect::Rect,
+    render::{BlendMode, Texture, TextureCreator, WindowCanvas},
+    video::WindowContext,
+};
+use std::collections::HashMap;
+
+struct Label<'a> {
+    texture: Texture<'a>,
+    dx: i32,
+    dy: i32,
+    w: u32,
+    h: u32,
+}
+
+/// Paint native rectangles and cached text textures in the host canvas's logical coordinates.
+pub struct SdlPainter<'a> {
+    /// The SDL canvas owned by this painter.
+    pub canvas: WindowCanvas,
+    creator: &'a TextureCreator<WindowContext>,
+    fonts: Typefaces,
+    fitter: crate::line_fit::LineFitter,
+    labels: HashMap<(Face, u16), HashMap<String, Label<'a>>>,
+}
+
+impl<'a> SdlPainter<'a> {
+    /// Attach to an already-created canvas and allocate the per-host text cache.
+    pub fn new(canvas: WindowCanvas, creator: &'a TextureCreator<WindowContext>) -> Self {
+        Self {
+            canvas,
+            creator,
+            fonts: Typefaces::default(),
+            fitter: Default::default(),
+            labels: HashMap::new(),
+        }
+    }
+}
+
+/// Split a packed CSS color into SDL channels.
+fn channels(rgb: u32) -> (u8, u8, u8) {
+    ((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
+}
+
+impl Painter for SdlPainter<'_> {
+    /// Composite a half-opaque black layer and restore the host's previous drawing state.
+    fn backdrop(&mut self, (w, h): (u32, u32)) -> Result<(), String> {
+        let blend = self.canvas.blend_mode();
+        let color = self.canvas.draw_color();
+        self.canvas.set_blend_mode(BlendMode::Blend);
+        self.canvas.set_draw_color(Color::RGBA(0, 0, 0, 128));
+        let result = self.canvas.fill_rect(Rect::new(0, 0, w, h));
+        self.canvas.set_blend_mode(blend);
+        self.canvas.set_draw_color(color);
+        result
+    }
+    /// Fit bounded text with the actual selected font before looking up its texture.
+    fn ellipsized(
+        &mut self,
+        (x, y, width): (i32, i32, u32),
+        face: Face,
+        size: u16,
+        rgb: u32,
+        text: &str,
+    ) -> Result<(), String> {
+        if width == 0 {
+            return Ok(());
+        }
+        let fitted = self
+            .fitter
+            .fit(face, size, text, width, self.fonts.font(face)?)?;
+        let old = self.canvas.clip_rect();
+        self.canvas
+            .set_clip_rect(old.intersection(Rect::new(x, y, width, u32::from(size)).into()));
+        let result = self.text(x, y, face, size, rgb, &fitted);
+        self.canvas.set_clip_rect(old);
+        result
+    }
+    /// Fill the requested SDL rectangle in the current logical viewport.
+    fn rect(&mut self, x: i32, y: i32, w: u32, h: u32, rgb: u32) -> Result<(), String> {
+        if w == 0 || h == 0 {
+            return Ok(());
+        }
+        let (r, g, b) = channels(rgb);
+        self.canvas.set_draw_color(Color::RGB(r, g, b));
+        self.canvas.fill_rect(Rect::new(x, y, w, h))
+    }
+    /// Rasterize a label on first use, then tint and copy its texture into the canvas.
+    fn text(
+        &mut self,
+        x: i32,
+        y: i32,
+        face: Face,
+        size: u16,
+        rgb: u32,
+        text: &str,
+    ) -> Result<(), String> {
+        let labels = self.labels.entry((face, size)).or_default();
+        if !labels.contains_key(text) {
+            let ink = self.fonts.ink(face, size, text)?;
+            let mut texture = self
+                .creator
+                .create_texture_static(PixelFormatEnum::RGBA32, ink.width, ink.height)
+                .map_err(|e| e.to_string())?;
+            texture
+                .update(None, &ink.rgba, ink.width as usize * 4)
+                .map_err(|e| e.to_string())?;
+            texture.set_blend_mode(BlendMode::Blend);
+            if labels.len() >= 64 {
+                labels.clear();
+            }
+            labels.insert(
+                text.to_owned(),
+                Label {
+                    texture,
+                    dx: ink.dx,
+                    dy: ink.dy,
+                    w: ink.width,
+                    h: ink.height,
+                },
+            );
+        }
+        let label = labels.get_mut(text).expect("label inserted above");
+        let (r, g, b) = channels(rgb);
+        label.texture.set_color_mod(r, g, b);
+        self.canvas.copy(
+            &label.texture,
+            None,
+            Rect::new(x + label.dx, y + label.dy, label.w, label.h),
+        )
+    }
+}

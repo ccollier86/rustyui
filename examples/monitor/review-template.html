@@ -1,0 +1,60 @@
+<!-- Standalone evidence viewer for the generated and handwritten Signal Desk builds. -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Desk · HTML to Rust</title>
+<style>
+:root{color-scheme:dark;--bg:#111411;--panel:#1c201c;--line:#394038;--text:#eff1e9;--muted:#b4beb1;--accent:#cafa7a}
+*{box-sizing:border-box}body{max-width:1220px;margin:auto;padding:32px clamp(16px,4vw,58px) 56px;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+header,.bar,.tools,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid var(--line);padding:0 0 19px}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.04em}.mark{color:var(--accent);margin-right:7px}.tools a,button{border:1px solid var(--line);color:var(--text);border-radius:5px;background:transparent;padding:6px 12px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1b2316}a{color:var(--accent)}
+h1{font-size:clamp(32px,6vw,68px);line-height:1.04;letter-spacing:-.06em;margin:32px 0 12px}h2{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-.045em}h3{font-size:18px;margin:0}p{margin:8px 0 16px;color:var(--muted)}.bar{justify-content:space-between;margin:32px 0 12px}figure{margin:0}.screen{width:100%;display:block;border:1px solid var(--line);border-radius:8px}.content{scroll-margin-top:15px}figcaption,.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.codebox,.mapping{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0}.codebox h3{padding:13px 17px;border-bottom:1px solid var(--line)}pre{font:13px/1.6 ui-monospace,Menlo,monospace;tab-size:4;margin:0}.codebox pre{padding:17px;overflow:auto;height:360px;color:#e0e6d9}.mapping{padding:16px 18px;margin-bottom:14px}.mapping code{color:var(--accent);word-break:break-word}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}thead{color:var(--muted)}tbody th{font-weight:500}td{font-variant-numeric:tabular-nums}.fine{font-size:14px}.tabs{gap:5px}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:3px}@media(max-width:760px){.columns{grid-template-columns:1fr}.codebox pre{height:275px}body{padding-top:18px}td,th{padding:8px 4px;font-size:14px}}
+</style></head>
+<body>
+<header><div class="brand"><span class="mark">▮▌▮</span>Signal Desk</div><nav class="tools"><a href="#code">Inspect the code</a><a href="#results">Measurements</a><button id="original">Open original HTML</button></nav></header>
+<h1>From HTML to native Rust</h1>
+<p>One mastering screen authored in HTML and CSS, compiled to Rust drawing calls and displayed in an SDL2 window.</p>
+<div class="bar"><h2>Rendered screen</h2><div class="tabs" aria-label="Rendering to display"><button data-view="native" aria-pressed="true">Native app</button><button data-view="browser" aria-pressed="false">Browser</button><button data-view="generatedPanel" aria-pressed="false">Native panel</button><button data-view="manualPanel" aria-pressed="false">Handwritten panel</button></div></div>
+<figure><img id="screen" class="screen" alt="Actual captured frame" width="1280" height="720" style="height:auto"><figcaption id="caption" aria-live="polite"></figcaption></figure>
+<section id="code" class="content"><div class="bar"><h2>Source and generated code</h2><div class="tabs" aria-label="Source comparison"><button data-source="section" aria-pressed="true">Stereo panel</button><button data-source="full" aria-pressed="false">Full screen</button><button data-source="manual" aria-pressed="false">Handwritten comparison</button></div></div>
+<div class="mapping">The left meter starts at <code>(56, 105)</code> inside the stereo panel. Its class supplies the fill height and color. Its inline style supplies the width. The compiler emits <code>p.rect(56, 105, 254, 18, 0xcafa7a)?;</code>.</div>
+<div class="columns"><article class="codebox"><h3 id="lefttitle"></h3><pre tabindex="0"><code id="leftcode"></code></pre></article><article class="codebox"><h3 id="righttitle"></h3><pre tabindex="0"><code id="rightcode"></code></pre></article></div></section>
+<section id="results" class="content"><div class="bar"><h2>Same section, same host</h2></div>
+<table><thead><tr><th>Measurement</th><th>HTML → Rust</th><th>Handwritten Rust</th></tr></thead><tbody>
+<tr><th>Stripped executable</th><td id="generatedBytes"></td><td id="manualBytes"></td></tr>
+<tr><th>p95 redraw</th><td id="generatedP95"></td><td id="manualP95"></td></tr>
+<tr><th>Rendered pixels</th><td colspan="2">Identical across all 141,360 pixels</td></tr>
+</tbody></table>
+<p class="fine">Redraw times are the median of six p95 measurements on an Apple Silicon Mac using SDL software rendering. Each fresh process warmed 120 frames and timed 600. System fonts and the shared SDL library are outside the executable sizes.</p>
+<p class="fine"><strong>Developer time remains unmeasured.</strong> Both versions used the same finished drawing. The HTML specifies coordinates for each channel and the Rust version reuses them in a loop. A useful authoring test would time a design change, such as adding a third channel and fitting the panel to a narrower window, through visual verification in both versions.</p>
+<p class="fine">At 1280 × 720, @@OUTSIDE@@ pixels fell outside the expanded text bounds. Every one matched between Chromium and the native macOS window. Glyph rendering accounted for the visible differences. Pi hardware performance remains unmeasured.</p></section>
+<script id="evidence" type="application/json">@@DATA@@</script><script>
+/* Switch between recorded evidence without running or changing the source example. */
+const data=JSON.parse(document.getElementById('evidence').textContent);
+/** Find a named element in the local comparison report. */
+const el=id=>document.getElementById(id);
+const states={
+  native:['Native macOS window · 1280 × 720',data.native],browser:['Chromium · 1280 × 720',data.browser],
+  generatedPanel:['Generated stereo panel · 456 × 310',data.generatedPanel],manualPanel:['Handwritten stereo panel · 456 × 310',data.manualPanel]
+};
+/** Show one saved framebuffer and reflect the active view in accessible button state. */
+function view(key){
+ const [caption,image]=states[key];el('screen').src=image;el('screen').style.maxWidth=key.endsWith('Panel')?'456px':'100%';el('screen').alt=caption;el('caption').textContent=caption;
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
+}
+/** Display the original inputs and exact compiler output or handwritten baseline side by side. */
+function source(key){
+ const items=key==='full'?['Original HTML and CSS',data.html,'Generated full-screen Rust',data.fullRust]:key==='manual'?['Handwritten native Rust',data.manual,'Generated section Rust',data.sectionRust]:['Panel CSS and markup',data.sectionHtml,'Generated section Rust',data.sectionRust];
+ ['lefttitle','leftcode','righttitle','rightcode'].forEach((id,i)=>el(id).textContent=items[i]);
+ document.querySelectorAll('pre').forEach(p=>p.scrollTop=0);
+ document.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===key)));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+document.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>source(b.dataset.source));
+el('original').onclick=()=>{const link=URL.createObjectURL(new Blob([data.html],{type:'text/html'}));window.open(link,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(link),60000)};
+el('generatedBytes').textContent=data.metrics.stripped_bytes.generated.toLocaleString('en-US')+' bytes';
+el('manualBytes').textContent=data.metrics.stripped_bytes.handwritten.toLocaleString('en-US')+' bytes';
+el('generatedP95').textContent=(data.metrics.median_p95_ns.generated/1000).toFixed(2)+' µs';
+el('manualP95').textContent=(data.metrics.median_p95_ns.handwritten/1000).toFixed(2)+' µs';
+view('native');source('section');
+</script></body></html>

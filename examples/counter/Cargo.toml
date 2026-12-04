@@ -1,0 +1,13 @@
+# Independent, minimal native app using the shared build-time component kit.
+[package]
+name = "counter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+[build-dependencies]
+rustyui-kit = { path = "../../crates/rustyui-kit" }
+[dependencies]
+rustyui-sdl2 = { path = "../../crates/rustyui-sdl2" }

@@ -1,0 +1,19 @@
+<!-- Compose the Signal Desk session from local views and the shared control kit. -->
+<main data-viewport="1280x720" title="Signal Desk — Midnight Transit" id="monitor" class="screen" aria-label="Mastering session monitor">
+  <style>
+    .screen { background-color:#141613 }
+    .caption { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#414c3c }
+    .detail { width:288rem; overflow:hidden; text-overflow:ellipsis; font-size:17rem; color:#354530 }
+  </style>
+  <session-header title="{session_title}" playhead="{playhead}" inspect="inspect_session" target="session-info"/>
+  <loudness-history loudness="{loudness}" history="{history}" style="left:56rem;top:224rem"/>
+  <stereo-output id="stereo" left_fill="{left_fill}" left_db="{left_db}" right_fill="{right_fill}" right_db="{right_db}"
+                peak_hold="{peak_hold}" headroom="{headroom}" style="left:768rem;top:224rem"/>
+  <playback-controls toggle_play="toggle_play" restart="restart" toggle_sound="toggle_sound"
+                     play_label="{play_label}" sound_label="{sound_label}" status="{status}"/>
+  <ui-popover id="session-info" heading="Mastering notes" style="left:896rem;top:73rem" aria-label="Session details">
+    <p slot="caption" class="caption" style="left:24rem;top:23rem">STUDIO A  /  SESSION 04</p>
+    <p class="detail" style="left:24rem;top:91rem">Target loudness     −14.0 LUFS</p>
+    <p data-text="source_label" class="detail" style="left:24rem;top:123rem">Source     Studio master</p>
+  </ui-popover>
+</main>

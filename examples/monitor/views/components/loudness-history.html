@@ -1,0 +1,86 @@
+<!-- Loudness history for the Signal Desk view. -->
+<template props="loudness:text history:samples">
+  <style>
+    .paper { background-color:#e1e6d6 }
+    .caption { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#414c3c }
+    .loudness { font-size:77rem; font-weight:700; color:#1c2619 }
+    .unit { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:17rem; color:#3f4e3a }
+    .chart-rule { width:600rem; height:1rem; background-color:#c3cbb9 }
+    .past { width:6rem; background-color:#2f4931 }
+    .time { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:12rem; color:#46563f }
+  </style>
+    <section class="paper" style="width:684rem;height:310rem" aria-label="Integrated loudness">
+      <p class="caption" style="left:29rem;top:29rem">INTEGRATED LOUDNESS</p>
+      <p data-text="{loudness}" class="loudness" style="left:24rem;top:55rem">−14.2</p>
+      <p class="unit" style="left:243rem;top:108rem">LUFS</p>
+      <p class="caption" style="left:480rem;top:33rem">TARGET  −14.0 LUFS</p>
+      <div class="chart-rule" style="left:29rem;top:169rem"></div>
+      <div class="chart-rule" style="left:29rem;top:200rem"></div>
+      <div class="chart-rule" style="left:29rem;top:232rem"></div>
+      <div data-samples="{history}" style="left:29rem;top:148rem;width:600rem;height:84rem">
+        <i class="past" style="left:0rem;top:80rem;height:4rem"></i>
+        <i class="past" style="left:10rem;top:77rem;height:7rem"></i>
+        <i class="past" style="left:20rem;top:75rem;height:9rem"></i>
+        <i class="past" style="left:30rem;top:73rem;height:11rem"></i>
+        <i class="past" style="left:40rem;top:68rem;height:16rem"></i>
+        <i class="past" style="left:50rem;top:73rem;height:11rem"></i>
+        <i class="past" style="left:60rem;top:68rem;height:16rem"></i>
+        <i class="past" style="left:70rem;top:62rem;height:22rem"></i>
+        <i class="past" style="left:80rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:90rem;top:58rem;height:26rem"></i>
+        <i class="past" style="left:100rem;top:51rem;height:33rem"></i>
+        <i class="past" style="left:110rem;top:46rem;height:38rem"></i>
+        <i class="past" style="left:120rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:130rem;top:56rem;height:28rem"></i>
+        <i class="past" style="left:140rem;top:59rem;height:25rem"></i>
+        <i class="past" style="left:150rem;top:55rem;height:29rem"></i>
+        <i class="past" style="left:160rem;top:49rem;height:35rem"></i>
+        <i class="past" style="left:170rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:180rem;top:46rem;height:38rem"></i>
+        <i class="past" style="left:190rem;top:41rem;height:43rem"></i>
+        <i class="past" style="left:200rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:210rem;top:41rem;height:43rem"></i>
+        <i class="past" style="left:220rem;top:38rem;height:46rem"></i>
+        <i class="past" style="left:230rem;top:30rem;height:54rem"></i>
+        <i class="past" style="left:240rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:250rem;top:43rem;height:41rem"></i>
+        <i class="past" style="left:260rem;top:39rem;height:45rem"></i>
+        <i class="past" style="left:270rem;top:34rem;height:50rem"></i>
+        <i class="past" style="left:280rem;top:27rem;height:57rem"></i>
+        <i class="past" style="left:290rem;top:23rem;height:61rem"></i>
+        <i class="past" style="left:300rem;top:32rem;height:52rem"></i>
+        <i class="past" style="left:310rem;top:36rem;height:48rem"></i>
+        <i class="past" style="left:320rem;top:30rem;height:54rem"></i>
+        <i class="past" style="left:330rem;top:35rem;height:49rem"></i>
+        <i class="past" style="left:340rem;top:38rem;height:46rem"></i>
+        <i class="past" style="left:350rem;top:29rem;height:55rem"></i>
+        <i class="past" style="left:360rem;top:22rem;height:62rem"></i>
+        <i class="past" style="left:370rem;top:27rem;height:57rem"></i>
+        <i class="past" style="left:380rem;top:33rem;height:51rem"></i>
+        <i class="past" style="left:390rem;top:26rem;height:58rem"></i>
+        <i class="past" style="left:400rem;top:29rem;height:55rem"></i>
+        <i class="past" style="left:410rem;top:35rem;height:49rem"></i>
+        <i class="past" style="left:420rem;top:40rem;height:44rem"></i>
+        <i class="past" style="left:430rem;top:42rem;height:42rem"></i>
+        <i class="past" style="left:440rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:450rem;top:39rem;height:45rem"></i>
+        <i class="past" style="left:460rem;top:45rem;height:39rem"></i>
+        <i class="past" style="left:470rem;top:40rem;height:44rem"></i>
+        <i class="past" style="left:480rem;top:42rem;height:42rem"></i>
+        <i class="past" style="left:490rem;top:48rem;height:36rem"></i>
+        <i class="past" style="left:500rem;top:45rem;height:39rem"></i>
+        <i class="past" style="left:510rem;top:51rem;height:33rem"></i>
+        <i class="past" style="left:520rem;top:55rem;height:29rem"></i>
+        <i class="past" style="left:530rem;top:54rem;height:30rem"></i>
+        <i class="past" style="left:540rem;top:62rem;height:22rem"></i>
+        <i class="past" style="left:550rem;top:66rem;height:18rem"></i>
+        <i class="past" style="left:560rem;top:58rem;height:26rem"></i>
+        <i class="past" style="left:570rem;top:63rem;height:21rem"></i>
+        <i class="past" style="left:580rem;top:65rem;height:19rem"></i>
+        <i class="past" style="left:590rem;top:70rem;height:14rem"></i>
+      </div>
+      <p class="time" style="left:29rem;top:256rem">−12 s</p>
+      <p class="time" style="left:321rem;top:256rem">−6 s</p>
+      <p class="time" style="left:587rem;top:256rem">NOW</p>
+    </section>
+</template>

@@ -1,0 +1,7 @@
+/* Component-local poster layout and colors in logical pixels. */
+.card { width: 224px; padding: 16px; gap: 8px; border-radius: 14px; background-color: #1a1c26; }
+.art { width: 224px; height: 224px; border-radius: 8px; }
+.eyebrow { font-size: 11px; color: #b9c0d2; }
+.title { font-size: 24px; color: #fff8e8; }
+.track { width: 224px; height: 6px; accent-color: #ffc179; }
+.action { font-size: 16px; color: #201b19; background-color: #ffc179; }

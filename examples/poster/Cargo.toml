@@ -1,0 +1,19 @@
+# One native app with interchangeable generated and handwritten card implementations.
+[package]
+name = "poster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+handwritten = []
+
+[dependencies]
+egui.workspace = true
+eframe = { version = "=0.31.1", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+
+[build-dependencies]
+rustyui-build = { path = "../../crates/rustyui-build" }

@@ -1,0 +1,44 @@
+<!-- Frozen stereo section used by the original native comparison. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Stereo reference</title>
+  <style data-viewport="1280x720">
+    html { font-size:min(calc(100vw / 1280),calc(100vh / 720)); background:#141613 }
+    body { margin:0; min-height:100vh; display:grid; place-items:center }
+    main { position:relative; overflow:hidden; font-family:Arial,sans-serif }
+    main * { position:absolute; display:block; box-sizing:border-box; margin:0; padding:0; line-height:1; white-space:pre; font-style:normal; font-weight:400 }
+  </style>
+  <style data-ui="true">
+    .panel { background-color:#252824 }
+    .panel-title { font-size:30rem; font-weight:700; color:#eff0e8 }
+    .mono { font-family:Menlo, "DejaVu Sans Mono", monospace }
+    .dim { font-size:13rem; color:#afb4a6 }
+    .channel { font-size:17rem; font-weight:700; color:#f1f2e7 }
+    .meter-track { width:310rem; height:18rem; background-color:#42473e }
+    .meter-fill { height:18rem; background-color:#cafa7a }
+    .value { font-size:15rem; color:#dbdfd1 }
+    .rule { height:1rem; background-color:#50554b }
+    .metric { font-size:25rem; color:#f1f2e7 }
+  </style>
+</head>
+<body>
+  <main style="width:1280rem;height:720rem">
+    <section id="stereo" class="panel" aria-label="Stereo output" style="left:768rem;top:224rem;width:456rem;height:310rem">
+      <h2 class="panel-title" style="left:28rem;top:25rem">Stereo output</h2>
+      <p class="dim mono" style="left:28rem;top:68rem">PEAK LEVEL  /  dBFS</p>
+      <p class="channel" style="left:28rem;top:106rem">L</p>
+      <div class="meter-track" style="left:56rem;top:105rem"><i class="meter-fill" style="width:254rem"></i></div>
+      <p class="value mono" style="left:386rem;top:104rem">−3.2</p>
+      <p class="channel" style="left:28rem;top:147rem">R</p>
+      <div class="meter-track" style="left:56rem;top:146rem"><i class="meter-fill" style="width:232rem"></i></div>
+      <p class="value mono" style="left:386rem;top:145rem">−4.8</p>
+      <div class="rule" style="left:28rem;top:205rem;width:400rem"></div>
+      <p class="dim mono" style="left:28rem;top:226rem">TRUE PEAK</p>
+      <p class="dim mono" style="left:235rem;top:226rem">HEADROOM</p>
+      <p class="metric" style="left:28rem;top:252rem">−1.1 dBTP</p>
+      <p class="metric" style="left:235rem;top:252rem">1.1 dB</p>
+    </section>
+  </main>
+</body>
+</html>

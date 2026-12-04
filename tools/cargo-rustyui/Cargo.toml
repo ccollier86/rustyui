@@ -1,0 +1,12 @@
+# Optional Cargo developer tool for starting an app and inspecting compiled views.
+[package]
+name = "cargo-rustyui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde_json = "1"

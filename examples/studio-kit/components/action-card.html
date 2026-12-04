@@ -1,0 +1,13 @@
+<!-- A responsive, themed action card. The consumer supplies its action and owns the body content. -->
+<template props="action:action tone?:enum(moss,blue,plum)">
+  <style>
+    .card {display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:18px;background-color:var(--card-bg, #2c3532);color:var(--card-ink, #f0f3ec)}
+    .moss {background-color:var(--card-moss, #33493b)}
+    .blue {background-color:var(--card-blue, #2d434d)}
+    .plum {background-color:var(--card-plum, #4b3846)}
+    .card:hover {background-color:var(--card-hover, #47564c)}
+    .card:focus-visible {background-color:var(--card-focus, #546449)}
+    .card:active {background-color:var(--card-active, #62765b)}
+  </style>
+  <button type="button" class="card {tone}" data-action="{action}"><slot/></button>
+</template>

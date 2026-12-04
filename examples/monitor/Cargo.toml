@@ -1,0 +1,23 @@
+# Native SDL2 host for the mastering monitor and matched section comparison.
+[package]
+name = "monitor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+section = []
+verify-composition = []
+handwritten = ["section"]
+
+[dependencies]
+rustyui-canvas = { path = "../../crates/rustyui-canvas" }
+sdl2 = { version = "=0.38.0", features = ["use-pkgconfig"] }
+rustyui-sdl2 = { path = "../../crates/rustyui-sdl2" }
+
+[build-dependencies]
+rustyui-build = { path = "../../crates/rustyui-build" }
+rustyui-kit = { path = "../../crates/rustyui-kit" }

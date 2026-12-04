@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Verify matching stereo-section pixels and measure already-built native executables."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import statistics
+import subprocess
+import tempfile
+import uuid
+
+from managed_path import managed_path
+
+
+def compare(paths, scratch):
+    """Hash two independently drawn SDL framebuffers and alternate six warmed timing trials."""
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+    owner = uuid.uuid4().hex
+    directory = Path(tempfile.mkdtemp(prefix="compare-", dir=scratch))
+    marker = directory / ".rustyui-owner"
+    marker.write_text(owner)
+    trials = {name: [] for name in paths}
+    digests = {}
+    try:
+        for name, binary in paths.items():
+            picture = directory / (name + ".ppm")
+            subprocess.run([binary, "--capture", picture], env=env, check=True)
+            image = picture.read_bytes()
+            if not image.startswith(b"P6\n456 310\n255\n"):
+                raise ValueError("expected the 456 x 310 stereo section")
+            digests[name] = hashlib.sha256(image).hexdigest()
+        if len(set(digests.values())) != 1:
+            raise ValueError("section renders differ; timings would compare different work")
+        for i in range(6):
+            for name in (paths if i % 2 == 0 else reversed(paths)):
+                text = subprocess.check_output([paths[name], "--measure"], text=True, env=env)
+                p50, p95 = map(int, text.split())
+                trials[name].append({"p50_ns": p50, "p95_ns": p95})
+    finally:
+        if not directory.is_symlink() and marker.read_text() == owner:
+            shutil.rmtree(directory)
+    return {"host": platform.platform(), "architecture": platform.machine(), "driver": "SDL dummy/software",
+            "render_sha256": digests, "stripped_bytes": {k: v.stat().st_size for k, v in paths.items()},
+            "median_p95_ns": {k: statistics.median(r["p95_ns"] for r in v) for k, v in trials.items()},
+            "warmup_per_process": 120, "timed_frames_per_process": 600, "trials": trials}
+
+
+def main():
+    """Compare the supplied section binaries using only run-owned scratch."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("generated", type=Path)
+    parser.add_argument("handwritten", type=Path)
+    parser.add_argument("--scratch", type=Path)
+    args = parser.parse_args()
+    scratch = args.scratch or managed_path("scratch")
+    print(json.dumps(compare({"generated": args.generated.resolve(), "handwritten": args.handwritten.resolve()}, scratch), indent=2))
+
+
+if __name__ == "__main__":
+    main()

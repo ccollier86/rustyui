@@ -1,0 +1,17 @@
+# Optional desktop host for running RustyUI screens in a native SDL window.
+[package]
+name = "rustyui-sdl2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+responsive = ["rustyui-canvas/responsive"]
+
+[dependencies]
+rustyui-canvas = { path = "../rustyui-canvas" }
+sdl2 = { version = "=0.38.0", features = ["use-pkgconfig"] }
+ab_glyph = "=0.2.32"
+unicode-segmentation = "=1.13.3"

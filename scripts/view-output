@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Find a current RustyUI browser preview or generated Rust module using Cargo's build output."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import webbrowser
+
+
+def locate(package, view, extension):
+    """Check the selected package and locate the named view in that exact build's inventory."""
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--format-version=1", "--no-deps"], text=True
+    ))
+    members = {p["name"]: p["id"] for p in metadata["packages"] if p["id"] in metadata["workspace_members"]}
+    if package not in members:
+        raise ValueError(f"unknown workspace package '{package}'")
+    result = subprocess.run(
+        ["cargo", "check", "-p", package, "--message-format=json-render-diagnostics"],
+        stdout=subprocess.PIPE, text=True, check=True,
+    )
+    records = (json.loads(line) for line in result.stdout.splitlines())
+    output = next((Path(r["out_dir"]) / "rustyui" for r in records
+                   if r["reason"] == "build-script-executed" and r["package_id"] == members[package]), None)
+    if output is None or not (output / "pages.list").is_file():
+        raise ValueError(f"'{package}' did not generate a RustyUI Views module")
+    pages = (output / "pages.list").read_text().splitlines()
+    key = f"pages/{view}.{extension}"
+    if key not in pages:
+        names = [p[len("pages/"):-len(".html")] for p in pages if p.endswith(".html")]
+        raise ValueError(f"unknown view '{view}' (available: {', '.join(names)})")
+    return output / key
+
+
+def main():
+    """Print the generated file path and optionally open an HTML preview in the default browser."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kind", choices=["preview", "source"])
+    parser.add_argument("view", help="relative module path, for example settings/profile")
+    parser.add_argument("-p", "--package", required=True)
+    parser.add_argument("--open", action="store_true", help="open the preview in your browser")
+    args = parser.parse_args()
+    if args.open and args.kind != "preview":
+        parser.error("--open requires preview")
+    try:
+        path = locate(args.package, args.view, "html" if args.kind == "preview" else "rs")
+        print(path, flush=True)
+        if args.open and not webbrowser.open(path.as_uri()):
+            raise ValueError("could not open the system browser")
+    except (OSError, ValueError, subprocess.CalledProcessError) as err:
+        sys.exit(str(err))
+
+
+if __name__ == "__main__":
+    main()

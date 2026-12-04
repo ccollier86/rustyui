@@ -1,0 +1,11 @@
+/* Counter's palette, shared by every instance of its imported controls. */
+:root {
+  --button-bg: #353455;
+  --button-hover: #504c78;
+  --button-focus: #645b94;
+  --button-text: #fcf7ff;
+  --button-quiet: #302d43;
+  --panel-bg: #eeebff;
+  --panel-ink: #232239;
+  --accent: #9788fc;
+}

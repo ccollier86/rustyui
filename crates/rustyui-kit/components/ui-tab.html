@@ -1,0 +1,10 @@
+<!-- A tab button selecting its paired content panel within the same overlay. -->
+<template props="panel:id selected?:enum(true,false) label:text">
+  <style>
+    .tab {width:128rem;height:40rem;background-color:var(--tab-bg, #354030)}
+    .tab:hover {background-color:var(--button-hover, #526d38)}
+    .tab:focus-visible {background-color:var(--button-focus, #617943)}
+    .label {left:14rem;top:11rem;font-size:16rem;font-weight:700;color:var(--button-text, #f3f7e8)}
+  </style>
+  <button type="button" role="tab" class="tab" aria-controls="{panel}" aria-selected="{selected}"><span class="label">{label}</span></button>
+</template>

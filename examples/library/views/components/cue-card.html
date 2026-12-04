@@ -1,0 +1,11 @@
+<!-- Compose an audio cue from the studio kit's action card and two application-owned text styles. -->
+<template props="title:text detail:text action:action tone:enum(moss,blue,plum)">
+  <style>
+    .title {font-size:24px;font-weight:700}
+    .detail {font-size:15px;color:#d7e2d7}
+  </style>
+  <action-card tone="{tone}" action="{action}">
+    <span class="title">{title}</span>
+    <span class="detail">{detail}</span>
+  </action-card>
+</template>

@@ -1,0 +1,7 @@
+<!-- A horizontal percentage slider with a borrowed Rust value and a typed edit event. -->
+<template props="value:number">
+  <style>
+    .slider { width:264rem; height:32rem; color:var(--slider-thumb, #354530) }
+  </style>
+  <input type="range" class="slider" min="0" max="100" step="1" value="50" data-value="{value}"/>
+</template>

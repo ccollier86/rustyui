@@ -1,0 +1,186 @@
+<!-- Standalone Signal Desk session monitor. The native compiler reads this file directly. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Signal Desk — Midnight Transit</title>
+  <style data-viewport="1280x720">
+    html { font-size:min(calc(100vw / 1280),calc(100vh / 720)); background:#141613 }
+    body { margin:0; min-height:100vh; display:grid; place-items:center }
+    main { position:relative; overflow:hidden; font-family:Arial,sans-serif }
+    main * { position:absolute; display:block; box-sizing:border-box; margin:0; padding:0; line-height:1; white-space:pre; font-style:normal; font-weight:400 }
+    main * { pointer-events:none }
+    main button { pointer-events:auto; appearance:none; border:0; outline:0; cursor:pointer; font:inherit; text-align:left }
+    main [popover] { pointer-events:auto; position:fixed; inset:auto; border:0; translate:calc((100vw - 1280rem) / 2) calc((100vh - 720rem) / 2) }
+    main [popover]:not(:popover-open) { display:none }
+  </style>
+  <style data-ui="true">
+    .panel { background-color:#252824 }
+    .panel-title { font-size:30rem; font-weight:700; color:#eff0e8 }
+    .mono { font-family:Menlo, "DejaVu Sans Mono", monospace }
+    .dim { font-size:13rem; color:#afb4a6 }
+    .channel { font-size:17rem; font-weight:700; color:#f1f2e7 }
+    .meter-track { width:310rem; height:18rem; background-color:#42473e }
+    .meter-fill { height:18rem; background-color:#cafa7a }
+    .value { font-size:15rem; color:#dbdfd1 }
+    .rule { height:1rem; background-color:#50554b }
+    .metric { font-size:25rem; color:#f1f2e7 }
+    .screen { background-color:#141613 }
+    .mark { width:5rem; background-color:#cafa7a }
+    .brand { font-size:23rem; font-weight:700; color:#f0f1e9 }
+    .kicker { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#cafa7a }
+    .hero { width:922rem; overflow:hidden; text-overflow:ellipsis; font-size:65rem; font-weight:700; color:#f2f2e8 }
+    .clock { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:27rem; color:#e9ecdf }
+    .paper { background-color:#e1e6d6 }
+    .caption { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#414c3c }
+    .loudness { font-size:77rem; font-weight:700; color:#1c2619 }
+    .unit { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:17rem; color:#3f4e3a }
+    .chart-rule { width:600rem; height:1rem; background-color:#c3cbb9 }
+    .past { width:6rem; background-color:#2f4931 }
+    .future { width:6rem; background-color:#98a88c }
+    .needle { width:2rem; background-color:#345334 }
+    .time { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:12rem; color:#46563f }
+    .foot-label { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#afb4a6 }
+    .foot-value { font-size:24rem; color:#e9eddf }
+    .line { height:1rem; background-color:#363b32 }
+    .trigger { width:192rem; height:42rem; background-color:#34422b }
+    .trigger:hover { background-color:#526d38 }
+    .trigger:focus-visible { background-color:#617943 }
+    .trigger-label { font-size:17rem; font-weight:700; color:#f3f7e8 }
+    .panel-pop { width:328rem; height:174rem; background-color:#e1e6d6 }
+    .pop-title { font-size:27rem; font-weight:700; color:#1c2619 }
+    .pop-detail { width:288rem; overflow:hidden; text-overflow:ellipsis; font-size:17rem; color:#354530 }
+  </style>
+</head>
+<body>
+  <main id="monitor" class="screen" style="width:1280rem;height:720rem" aria-label="Mastering session monitor">
+    <i class="mark" style="left:56rem;top:37rem;height:14rem"></i>
+    <i class="mark" style="left:64rem;top:29rem;height:30rem"></i>
+    <i class="mark" style="left:72rem;top:33rem;height:22rem"></i>
+    <p class="brand" style="left:90rem;top:31rem">Signal Desk</p>
+    <button type="button" class="trigger" popovertarget="session-info" data-action="inspect_session" style="left:1032rem;top:23rem">
+      <span class="trigger-label" style="left:18rem;top:12rem">Session details   +</span>
+    </button>
+    <button type="button" class="trigger" data-action="open_settings" style="left:876rem;top:23rem;width:138rem">
+      <span class="trigger-label" style="left:18rem;top:12rem">Settings</span>
+    </button>
+    <div class="line" style="left:56rem;top:81rem;width:1168rem"></div>
+    <p class="kicker" style="left:56rem;top:108rem">SIMULATED MASTERING SESSION</p>
+    <h1 data-text="session_title" class="hero" style="left:53rem;top:134rem">Midnight Transit</h1>
+    <p class="dim mono" style="left:1046rem;top:131rem">PLAYHEAD</p>
+    <p data-text="playhead" class="clock" style="left:1044rem;top:157rem">00:00.00</p>
+    <section class="paper" style="left:56rem;top:224rem;width:684rem;height:310rem" aria-label="Integrated loudness">
+      <p class="caption" style="left:29rem;top:29rem">INTEGRATED LOUDNESS</p>
+      <p data-text="loudness" class="loudness" style="left:24rem;top:55rem">−14.2</p>
+      <p class="unit" style="left:243rem;top:108rem">LUFS</p>
+      <p class="caption" style="left:480rem;top:33rem">TARGET  −14.0 LUFS</p>
+      <div class="chart-rule" style="left:29rem;top:169rem"></div>
+      <div class="chart-rule" style="left:29rem;top:200rem"></div>
+      <div class="chart-rule" style="left:29rem;top:232rem"></div>
+      <div data-samples="history" style="left:29rem;top:148rem;width:600rem;height:84rem">
+        <i class="past" style="left:0rem;top:80rem;height:4rem"></i>
+        <i class="past" style="left:10rem;top:77rem;height:7rem"></i>
+        <i class="past" style="left:20rem;top:75rem;height:9rem"></i>
+        <i class="past" style="left:30rem;top:73rem;height:11rem"></i>
+        <i class="past" style="left:40rem;top:68rem;height:16rem"></i>
+        <i class="past" style="left:50rem;top:73rem;height:11rem"></i>
+        <i class="past" style="left:60rem;top:68rem;height:16rem"></i>
+        <i class="past" style="left:70rem;top:62rem;height:22rem"></i>
+        <i class="past" style="left:80rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:90rem;top:58rem;height:26rem"></i>
+        <i class="past" style="left:100rem;top:51rem;height:33rem"></i>
+        <i class="past" style="left:110rem;top:46rem;height:38rem"></i>
+        <i class="past" style="left:120rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:130rem;top:56rem;height:28rem"></i>
+        <i class="past" style="left:140rem;top:59rem;height:25rem"></i>
+        <i class="past" style="left:150rem;top:55rem;height:29rem"></i>
+        <i class="past" style="left:160rem;top:49rem;height:35rem"></i>
+        <i class="past" style="left:170rem;top:52rem;height:32rem"></i>
+        <i class="past" style="left:180rem;top:46rem;height:38rem"></i>
+        <i class="past" style="left:190rem;top:41rem;height:43rem"></i>
+        <i class="past" style="left:200rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:210rem;top:41rem;height:43rem"></i>
+        <i class="past" style="left:220rem;top:38rem;height:46rem"></i>
+        <i class="past" style="left:230rem;top:30rem;height:54rem"></i>
+        <i class="past" style="left:240rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:250rem;top:43rem;height:41rem"></i>
+        <i class="past" style="left:260rem;top:39rem;height:45rem"></i>
+        <i class="past" style="left:270rem;top:34rem;height:50rem"></i>
+        <i class="past" style="left:280rem;top:27rem;height:57rem"></i>
+        <i class="past" style="left:290rem;top:23rem;height:61rem"></i>
+        <i class="past" style="left:300rem;top:32rem;height:52rem"></i>
+        <i class="past" style="left:310rem;top:36rem;height:48rem"></i>
+        <i class="past" style="left:320rem;top:30rem;height:54rem"></i>
+        <i class="past" style="left:330rem;top:35rem;height:49rem"></i>
+        <i class="past" style="left:340rem;top:38rem;height:46rem"></i>
+        <i class="past" style="left:350rem;top:29rem;height:55rem"></i>
+        <i class="past" style="left:360rem;top:22rem;height:62rem"></i>
+        <i class="past" style="left:370rem;top:27rem;height:57rem"></i>
+        <i class="past" style="left:380rem;top:33rem;height:51rem"></i>
+        <i class="past" style="left:390rem;top:26rem;height:58rem"></i>
+        <i class="past" style="left:400rem;top:29rem;height:55rem"></i>
+        <i class="past" style="left:410rem;top:35rem;height:49rem"></i>
+        <i class="past" style="left:420rem;top:40rem;height:44rem"></i>
+        <i class="past" style="left:430rem;top:42rem;height:42rem"></i>
+        <i class="past" style="left:440rem;top:37rem;height:47rem"></i>
+        <i class="past" style="left:450rem;top:39rem;height:45rem"></i>
+        <i class="past" style="left:460rem;top:45rem;height:39rem"></i>
+        <i class="past" style="left:470rem;top:40rem;height:44rem"></i>
+        <i class="past" style="left:480rem;top:42rem;height:42rem"></i>
+        <i class="past" style="left:490rem;top:48rem;height:36rem"></i>
+        <i class="past" style="left:500rem;top:45rem;height:39rem"></i>
+        <i class="past" style="left:510rem;top:51rem;height:33rem"></i>
+        <i class="past" style="left:520rem;top:55rem;height:29rem"></i>
+        <i class="past" style="left:530rem;top:54rem;height:30rem"></i>
+        <i class="past" style="left:540rem;top:62rem;height:22rem"></i>
+        <i class="past" style="left:550rem;top:66rem;height:18rem"></i>
+        <i class="past" style="left:560rem;top:58rem;height:26rem"></i>
+        <i class="past" style="left:570rem;top:63rem;height:21rem"></i>
+        <i class="past" style="left:580rem;top:65rem;height:19rem"></i>
+        <i class="past" style="left:590rem;top:70rem;height:14rem"></i>
+      </div>
+      <p class="time" style="left:29rem;top:256rem">−12 s</p>
+      <p class="time" style="left:321rem;top:256rem">−6 s</p>
+      <p class="time" style="left:587rem;top:256rem">NOW</p>
+    </section>
+    <section id="stereo" class="panel" aria-label="Stereo output" style="left:768rem;top:224rem;width:456rem;height:310rem">
+      <h2 class="panel-title" style="left:28rem;top:25rem">Stereo output</h2>
+      <p class="dim mono" style="left:28rem;top:68rem">PEAK LEVEL  /  dBFS</p>
+      <p class="channel" style="left:28rem;top:106rem">L</p>
+      <div class="meter-track" style="left:56rem;top:105rem"><i data-fill="left_fill" class="meter-fill" style="width:254rem"></i></div>
+      <p data-text="left_db" class="value mono" style="left:378rem;top:104rem">−3.2</p>
+      <p class="channel" style="left:28rem;top:147rem">R</p>
+      <div class="meter-track" style="left:56rem;top:146rem"><i data-fill="right_fill" class="meter-fill" style="width:232rem"></i></div>
+      <p data-text="right_db" class="value mono" style="left:378rem;top:145rem">−4.8</p>
+      <div class="rule" style="left:28rem;top:205rem;width:400rem"></div>
+      <p class="dim mono" style="left:28rem;top:226rem">PEAK HOLD</p>
+      <p class="dim mono" style="left:235rem;top:226rem">HEADROOM</p>
+      <p data-text="peak_hold" class="metric" style="left:28rem;top:252rem">−1.1 dBFS</p>
+      <p data-text="headroom" class="metric" style="left:235rem;top:252rem">1.1 dB</p>
+    </section>
+    <div class="line" style="left:56rem;top:575rem;width:1168rem"></div>
+    <p class="foot-label" style="left:56rem;top:596rem">TRANSPORT</p>
+    <button type="button" data-action="toggle_play" class="trigger" style="left:56rem;top:626rem;width:130rem">
+      <span data-text="play_label" class="trigger-label" style="left:18rem;top:12rem">Pause</span>
+    </button>
+    <button type="button" data-action="restart" class="trigger" style="left:198rem;top:626rem;width:130rem">
+      <span class="trigger-label" style="left:18rem;top:12rem">Restart</span>
+    </button>
+    <button type="button" data-action="toggle_sound" class="trigger" style="left:340rem;top:626rem;width:170rem">
+      <span data-text="sound_label" class="trigger-label" style="left:18rem;top:12rem">Enable sound</span>
+    </button>
+    <p class="foot-label" style="left:690rem;top:596rem">SIGNAL SOURCE</p>
+    <p class="foot-value" style="left:690rem;top:633rem">Stereo synth</p>
+    <p class="foot-label" style="left:1044rem;top:596rem">TRANSPORT</p>
+    <p data-text="status" class="foot-value" style="left:1044rem;top:633rem">Playing</p>
+    <section id="session-info" popover="auto" class="panel-pop" style="left:896rem;top:73rem" aria-label="Session details">
+      <div class="mark" style="left:0;top:0;height:174rem"></div>
+      <p class="caption" style="left:24rem;top:23rem">STUDIO A  /  SESSION 04</p>
+      <h2 class="pop-title" style="left:24rem;top:48rem">Mastering notes</h2>
+      <p class="pop-detail" style="left:24rem;top:91rem">Target loudness     −14.0 LUFS</p>
+      <p data-text="source_label" class="pop-detail" style="left:24rem;top:123rem">Source     Studio master</p>
+    </section>
+  </main>
+</body>
+</html>

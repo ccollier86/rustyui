@@ -1,0 +1,26 @@
+<!-- Session header for the Signal Desk view. -->
+<template props="title:text playhead:text inspect:action target:id">
+  <style>
+    .mono { font-family:Menlo, "DejaVu Sans Mono", monospace }
+    .dim { font-size:13rem; color:#afb4a6 }
+    .mark { width:5rem; background-color:#cafa7a }
+    .brand { font-size:23rem; font-weight:700; color:#f0f1e9 }
+    .kicker { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:13rem; color:#cafa7a }
+    .hero { width:922rem; overflow:hidden; text-overflow:ellipsis; font-size:65rem; font-weight:700; color:#f2f2e8 }
+    .clock { font-family:Menlo, "DejaVu Sans Mono", monospace; font-size:27rem; color:#e9ecdf }
+    .line { height:1rem; background-color:#363b32 }
+  </style>
+  <div>
+    <i class="mark" style="left:56rem;top:37rem;height:14rem"></i>
+    <i class="mark" style="left:64rem;top:29rem;height:30rem"></i>
+    <i class="mark" style="left:72rem;top:33rem;height:22rem"></i>
+    <p class="brand" style="left:90rem;top:31rem">Signal Desk</p>
+    <ui-button action="{inspect}" target="{target}" style="left:1032rem;top:23rem">Session details   +</ui-button>
+    <ui-button action="open_settings" style="left:876rem;top:23rem;width:138rem">Settings</ui-button>
+    <div class="line" style="left:56rem;top:81rem;width:1168rem"></div>
+    <p class="kicker" style="left:56rem;top:108rem">SIMULATED MASTERING SESSION</p>
+    <h1 data-text="{title}" class="hero" style="left:53rem;top:134rem">Midnight Transit</h1>
+    <p class="dim mono" style="left:1046rem;top:131rem">PLAYHEAD</p>
+    <p data-text="{playhead}" class="clock" style="left:1044rem;top:157rem">00:00.00</p>
+  </div>
+</template>

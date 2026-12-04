@@ -1,0 +1,15 @@
+<!-- A native action or popover trigger with shared pointer and keyboard styling. -->
+<template props="label?:text action?:action target?:id dialog?:id command?:enum(show-modal,close) disabled?:bool variant?:enum(quiet,accent)">
+  <style>
+    .button { width:192rem; height:42rem; background-color:var(--button-bg, #34422b) }
+    .button:hover { background-color:var(--button-hover, #526d38) }
+    .button:focus-visible { background-color:var(--button-focus, #617943) }
+    .button:disabled { background-color:var(--button-disabled, #454844) }
+    .quiet { background-color:var(--button-quiet, #292e26) }
+    .accent { background-color:var(--button-accent, #486135) }
+    .label { font-size:17rem; font-weight:700; color:var(--button-text, #f3f7e8) }
+  </style>
+  <button type="button" class="button {variant}" data-disabled="{disabled}" data-action="{action}" popovertarget="{target}" commandfor="{dialog}" command="{command}">
+    <span class="label" data-text="{label}" style="left:18rem;top:12rem"><slot>Button</slot></span>
+  </button>
+</template>
