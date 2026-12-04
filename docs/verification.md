@@ -54,6 +54,6 @@ cargo build --locked -p cargo-rustyui
 python3 scripts/check-starters target/debug/cargo-rustyui
 ```
 
-Use the executable under your configured Cargo target directory if you override the default. The check moves a generated responsive app, verifies one public RustyUI revision across both app variants and both kinds of kit, runs the native consumer tests, locates the HTML and Rust output, and rebuilds the moved app from its lockfile offline. The applications share a fixture-owned Cargo target. The fixture and its builds are removed on exit.
+Use the executable under your configured Cargo target directory if you override the default. The check moves a generated responsive app, verifies one public RustyUI revision across both app variants and both kinds of kit, runs the consumer’s native tests and TV remote scenario, locates the HTML and Rust output, and rebuilds the moved app from its lockfile offline. The applications share a fixture-owned Cargo target. The fixture and its builds are removed on exit.
 
 When a bundled template starts using a new RustyUI API, land that API first. Update the [starter revision](../tools/cargo-rustyui/src/scaffold/dependency.rs) and the [existing-app instructions](getting-started.md#add-one-view-to-an-existing-crate) to its published commit. Run this check against the new revision before shipping the updated CLI.

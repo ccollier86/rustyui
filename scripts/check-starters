@@ -30,6 +30,17 @@ def public_source(manifest):
     return set(refs)
 
 
+def add_tv_example(app):
+    """Copy the public TV example into the independent consumer to compile and drive its generated API."""
+    library = Path(__file__).resolve().parents[1] / "examples" / "library"
+    for name in ("tv_details.html", "tv_live.html", "tv_fullscreen.html"):
+        shutil.copyfile(library / "views" / name, app / "views" / name)
+    examples = app / "examples"
+    examples.mkdir()
+    shutil.copyfile(library / "examples/tv_browser.rs", examples / "tv_browser.rs")
+    shutil.copytree(library / "examples/tv_browser", examples / "tv_browser")
+
+
 def verify(cli, root, env):
     """Generate through the real CLI, relocate before compiling, then rebuild the app offline."""
     app = root / "stage"
@@ -46,6 +57,9 @@ def verify(cli, root, env):
         raise ValueError(f"expected one runtime revision, found {revisions}")
     for package, command in ((app, "test"), (fixed, "test"), (kit, "check")):
         subprocess.run(["cargo", command], cwd=package, env=env, check=True)
+    add_tv_example(app)
+    subprocess.run(["cargo", "test", "--offline", "--locked", "--example", "tv_browser",
+                    "--", "--test-threads=1"], cwd=app, env=env, check=True)
     subprocess.run(["cargo", "test", "--offline", "--locked"], cwd=app, env=env, check=True)
     for command, suffix in (("preview", ".html"), ("source", ".rs")):
         artifact = Path(subprocess.check_output([cli, command, "queue"], cwd=app, env=env, text=True).strip())

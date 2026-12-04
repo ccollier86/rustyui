@@ -34,5 +34,9 @@ jobs:
           node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
       - name: Build release TV example
         run: cargo build --locked --release -p cue-library --example tv_browser
+      - name: Verify independent apps against the public starter revision
+        run: |
+          cargo build --locked -p cargo-rustyui
+          python3 scripts/check-starters target/debug/cargo-rustyui
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
