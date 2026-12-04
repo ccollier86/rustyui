@@ -30,15 +30,20 @@ def public_source(manifest):
     return set(refs)
 
 
-def add_tv_example(app):
-    """Copy the public TV example into the independent consumer to compile and drive its generated API."""
+def add_catalog_examples(app):
+    """Compile the TV and Discover tutorials in a moved app against its public dependency pin."""
     library = Path(__file__).resolve().parents[1] / "examples" / "library"
-    for name in ("tv_details.html", "tv_live.html", "tv_fullscreen.html"):
+    for name in ("tv_details.html", "tv_live.html", "tv_fullscreen.html", "discover.html", "discover.preview.json"):
         shutil.copyfile(library / "views" / name, app / "views" / name)
     examples = app / "examples"
     examples.mkdir()
-    shutil.copyfile(library / "examples/tv_browser.rs", examples / "tv_browser.rs")
-    shutil.copytree(library / "examples/tv_browser", examples / "tv_browser")
+    components = app / "views" / "components"
+    components.mkdir(exist_ok=True)
+    for name in ("media-choice.html", "media-shelf.html"):
+        shutil.copyfile(library / "views" / "components" / name, components / name)
+    for name in ("tv_browser", "discover"):
+        shutil.copyfile(library / "examples" / f"{name}.rs", examples / f"{name}.rs")
+        shutil.copytree(library / "examples" / name, examples / name)
 
 
 def verify(cli, root, env):
@@ -57,8 +62,8 @@ def verify(cli, root, env):
         raise ValueError(f"expected one runtime revision, found {revisions}")
     for package, command in ((app, "test"), (fixed, "test"), (kit, "check")):
         subprocess.run(["cargo", command], cwd=package, env=env, check=True)
-    add_tv_example(app)
-    subprocess.run(["cargo", "test", "--offline", "--locked", "--example", "tv_browser",
+    add_catalog_examples(app)
+    subprocess.run(["cargo", "test", "--offline", "--locked", "--example", "tv_browser", "--example", "discover",
                     "--", "--test-threads=1"], cwd=app, env=env, check=True)
     subprocess.run(["cargo", "test", "--offline", "--locked"], cwd=app, env=env, check=True)
     for command, suffix in (("preview", ".html"), ("source", ".rs")):
