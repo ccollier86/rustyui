@@ -40,7 +40,7 @@ From the application directory, register the host and compiler and create the vi
 
 ```sh
 rustyui_repo=https://github.com/ccollier86/rustyui
-rustyui_rev=f48ec3086cc66d9b21bc2d8251f37223b69daed6
+rustyui_rev=01b9efe1322fb99190a733687f8ba670cf77f474
 cargo add rustyui-sdl2 --git "$rustyui_repo" --rev "$rustyui_rev" --features responsive
 cargo add rustyui-kit --build --git "$rustyui_repo" --rev "$rustyui_rev"
 mkdir -p views
