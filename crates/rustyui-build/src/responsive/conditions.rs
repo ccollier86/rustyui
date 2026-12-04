@@ -15,12 +15,32 @@ pub(super) fn read(
     node: Node<'_, '_>,
     attr: &str,
     group: Option<usize>,
+    groups: &[super::rows::Group],
 ) -> Result<Option<Flag>, &'static str> {
     let Some(token) = node.attribute(attr) else {
         return Ok(None);
     };
     let (token, group) = if let Some(token) = token.strip_prefix('r') {
-        (token, Some(group.ok_or("missing row owner")?))
+        let (depth, token) = match token.split_once('/') {
+            None => (1, token),
+            Some((depth, t)) => (depth.parse::<usize>().map_err(|_| "invalid row depth")?, t),
+        };
+        let mut owners = Vec::new();
+        let mut owner = group;
+        while let Some(g) = owner {
+            owners.push(g);
+            owner = groups[g].parent;
+        }
+        (
+            token,
+            Some(
+                *owners
+                    .len()
+                    .checked_sub(depth)
+                    .and_then(|i| owners.get(i))
+                    .ok_or("missing row owner")?,
+            ),
+        )
     } else {
         (token, None)
     };

@@ -54,6 +54,14 @@ impl Interaction {
                 role,
                 bounds,
                 enabled: self.eligible(page, i),
+                selected: match b.command {
+                    Command::Select(t) => Some(self.tab_selected(t)),
+                    _ => self.collection.as_ref().and_then(|c| {
+                        c.buttons
+                            .get(i)
+                            .and_then(|(_, node)| c.nodes[*node].selected)
+                    }),
+                },
                 focused: self.focus == Some(i),
                 value,
             });

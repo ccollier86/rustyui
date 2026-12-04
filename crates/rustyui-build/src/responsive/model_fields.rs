@@ -32,7 +32,7 @@ pub(super) struct Bindings {
     pub fill: Option<String>,
     pub hidden: bool,
     pub inert: bool,
-    pub chosen: bool,
+    pub chosen: Option<bool>,
 }
 impl Bindings {
     /// Resolve row scope once and distinguish literal HTML booleans from application properties.
@@ -49,12 +49,12 @@ impl Bindings {
             fill: field("data-fill")?,
             hidden: n.has_attribute("hidden"),
             inert: n.has_attribute("disabled"),
-            chosen: selected == Some("true"),
+            chosen: selected.and_then(|value| value.parse().ok()),
         })
     }
     /// Indicate whether this box requires the model-aware page entry point.
     pub fn used(&self) -> bool {
-        self.hidden || self.inert || self.chosen || self.fields().next().is_some()
+        self.hidden || self.inert || self.chosen.is_some() || self.fields().next().is_some()
     }
     /// Visit typed projections without allocating a per-node field list.
     pub fn fields(&self) -> impl Iterator<Item = (&str, Scalar)> {

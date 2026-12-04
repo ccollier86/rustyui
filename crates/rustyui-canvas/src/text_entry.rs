@@ -32,7 +32,8 @@ pub(crate) struct Session {
     pub control: usize,
     pub value: String,
     pub caret: usize,
-    anchor: usize,
+    pub anchor: usize,
+    pub line: crate::entry_line::Line,
     pub composition: String,
 }
 impl Session {
@@ -43,6 +44,7 @@ impl Session {
             value: value.into(),
             caret: value.len(),
             anchor: value.len(),
+            line: Default::default(),
             composition: String::new(),
         }
     }
@@ -76,6 +78,7 @@ impl Session {
         let changed = self.value[selection.clone()] != text;
         let end = selection.start + text.len();
         self.value.replace_range(selection, &text);
+        self.line.dirty = true;
         self.caret = self
             .value
             .grapheme_indices(true)
@@ -87,7 +90,10 @@ impl Session {
     }
     /// Apply navigation or deletion and report whether the Rust model needs a new value.
     pub fn command(&mut self, cmd: TextCommand) -> bool {
-        self.composition.clear();
+        if !self.composition.is_empty() {
+            self.line.dirty = true;
+            self.composition.clear();
+        }
         let sel = self.selection();
         let (at, extend) = match cmd {
             TextCommand::SelectAll => {
@@ -120,5 +126,20 @@ impl Session {
             self.anchor = at;
         }
         false
+    }
+}
+
+impl Session {
+    /// Present preedit text in place of the selection without publishing a model edit.
+    pub fn display(&self) -> (std::borrow::Cow<'_, str>, usize) {
+        if self.composition.is_empty() {
+            (self.value.as_str().into(), self.caret)
+        } else {
+            let sel = self.selection();
+            let caret = sel.start + self.composition.len();
+            let mut value = self.value.clone();
+            value.replace_range(sel, &self.composition);
+            (value.into(), caret)
+        }
     }
 }

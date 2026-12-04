@@ -26,6 +26,8 @@ pub struct AccessibleControl {
     pub bounds: [i32; 4],
     /// Whether the control accepts input.
     pub enabled: bool,
+    /// Selection reported by a tab or model-owned responsive control.
+    pub selected: Option<bool>,
     /// Whether the control currently has keyboard or pointer focus.
     pub focused: bool,
     /// Current range value for a slider.

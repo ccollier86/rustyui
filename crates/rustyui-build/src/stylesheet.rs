@@ -83,7 +83,7 @@ pub(crate) fn parse_rules<T>(
             .strip_prefix('.')
             .filter(|s| {
                 let (s, state) = s.split_once(':').unwrap_or((s, ""));
-                if !state.is_empty()
+                if (normalized.is_some() || selector.contains(':'))
                     && !(button_states
                         && matches!(state, "hover" | "active" | "focus-visible" | "disabled")
                         || normalized.is_some())

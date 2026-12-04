@@ -26,11 +26,7 @@ struct Line {
 impl Line {
     /// Measure native grapheme boundaries. A width limit lets oversized, uncached labels stop at the first overflow.
     fn measure(font: &FontArc, size: u16, text: &str, limit: Option<f32>) -> Result<Self, String> {
-        let scale = PxScale::from(
-            f32::from(size) * font.height_unscaled()
-                / font.units_per_em().ok_or("missing font em metrics")?,
-        );
-        let font = font.as_scaled(scale);
+        let font = scaled(font, size)?;
         let ellipsis = font.glyph_id('…');
         let mut line = Self {
             width: 0.0,
@@ -72,9 +68,33 @@ impl Line {
     }
 }
 
-/// Measure the native advance of text before a caret or selection boundary.
-pub(super) fn text_width(font: &FontArc, size: u16, text: &str) -> Result<i32, String> {
-    Ok(Line::measure(font, size, text, None)?.width.round() as i32)
+/// Scale the selected font to the authored CSS pixel size.
+fn scaled(font: &FontArc, size: u16) -> Result<ab_glyph::PxScaleFont<&FontArc>, String> {
+    let scale = PxScale::from(
+        f32::from(size) * font.height_unscaled()
+            / font.units_per_em().ok_or("missing font em metrics")?,
+    );
+    Ok(font.as_scaled(scale))
+}
+/// Record grapheme ends and advances for clipping, caret placement, and pointer selection.
+pub(super) fn text_positions(
+    font: &FontArc,
+    size: u16,
+    text: &str,
+    out: &mut Vec<(usize, i32)>,
+) -> Result<(), String> {
+    let font = scaled(font, size)?;
+    let mut previous = None;
+    let mut width = 0.0;
+    for (start, cluster) in text.grapheme_indices(true) {
+        for ch in cluster.chars() {
+            let glyph = font.glyph_id(ch);
+            width += previous.map_or(0.0, |prev| font.kern(prev, glyph)) + font.h_advance(glyph);
+            previous = Some(glyph);
+        }
+        out.push((start + cluster.len(), width.round() as i32));
+    }
+    Ok(())
 }
 impl LineFitter {
     /// Fit a string using the SDL host's font. Cache entries depend on the face, size and content across resizes.

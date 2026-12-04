@@ -32,6 +32,8 @@ pub struct InstanceNode {
     pub template: usize,
     /// Omit this box from layout when its compiled visibility condition is false.
     pub hidden: bool,
+    /// Model-owned semantic selection for this control, when authored.
+    pub selected: Option<bool>,
     /// Suppress input for a control whose compiled disabled condition is true.
     pub disabled: bool,
     /// Live index of the parent.
@@ -157,6 +159,20 @@ impl Collection {
         }
         Ok(geometry)
     }
+    /// Resolve the record that owns a local flag even when the reading or toggling node belongs to a child list.
+    pub fn owning_key(&self, mut index: usize, group: usize) -> Option<u64> {
+        let root = self.template.repeats.get(group)?.0;
+        loop {
+            let node = self.nodes.get(index)?;
+            if node.template == root {
+                return self.keys[group].get(node.row).copied();
+            }
+            if node.template < root || node.parent == index {
+                return None;
+            }
+            index = node.parent;
+        }
+    }
     /// Instantiate the static skeleton and the requested contiguous model range.
     pub fn mount(
         template: &'static CollectionTemplate,
@@ -257,6 +273,7 @@ impl Collection {
                 template,
                 parent: latest[p],
                 hidden: false,
+                selected: None,
                 disabled: false,
                 row,
                 button,

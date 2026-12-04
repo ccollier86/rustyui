@@ -7,6 +7,7 @@ mod controls;
 mod icon;
 pub use icon::paint_icon;
 mod edits;
+mod entry_line;
 mod text_entry;
 pub use text_entry::TextCommand;
 mod media;
@@ -100,8 +101,14 @@ pub trait Painter {
     ) -> Result<(), String> {
         Err("this painter does not implement wrapped paragraphs".into())
     }
-    /// Measure a native run for caret and selection placement in editable text.
-    fn text_width(&mut self, _face: Face, _size: u16, _text: &str) -> Result<i32, String> {
+    /// Append (UTF-8 byte end, pixel advance) for each grapheme in a single editable line.
+    fn text_positions(
+        &mut self,
+        _face: Face,
+        _size: u16,
+        _text: &str,
+        _out: &mut Vec<(usize, i32)>,
+    ) -> Result<(), String> {
         Err("editable text requires native font measurement".into())
     }
     /// Fit a single line inside (x, y, width), using an ellipsis when it overflows.

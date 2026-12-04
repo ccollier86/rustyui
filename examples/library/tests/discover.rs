@@ -104,6 +104,7 @@ fn controlled_fields_and_card_paint_share_the_model() -> Result<(), String> {
             cards: &cards,
         }];
         let mut props = view::Props {
+            empty: Some(false),
             query: Some("Film"),
             position: Some(45),
             shelves: &rows,

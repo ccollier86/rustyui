@@ -7,8 +7,14 @@ function initializeFlags() {
 
   /// Return the shared preview record for this instance slot, initially at its authored value.
   function flag(el, token) {
-    const row = token.startsWith('r') ? el.closest('[data-preview-key], [each]') : null;
-    const key = row ? token + '/' + (row.dataset.previewKey || '') : token;
+    const ancestry = [];
+    if (token.startsWith('r')) {
+      for (let node = el; node; node = node.parentElement) {
+        if (node.hasAttribute('each')) ancestry.unshift(node.dataset.previewKey || '');
+      }
+    }
+    const depth = Number(/^r(\d+)\//.exec(token)?.[1] || 1);
+    const key = JSON.stringify([token, ...ancestry.slice(0, depth)]);
     if (!flags.has(key)) flags.set(key, { value: token.endsWith(":true"), readers: [] });
     return flags.get(key);
   }

@@ -100,30 +100,30 @@ impl Interaction {
         };
         let mut next = Collection::mount_ranges(template, keys.clone(), window, segments)?;
         next.revision = revision;
-        for node in &mut next.nodes {
+        for index in 0..next.nodes.len() {
+            let template = next.nodes[index].template;
             let read = |flag: &crate::Flag| -> Result<bool, &'static str> {
                 if let Some(group) = flag.group {
-                    let key = keys
-                        .get(group)
-                        .and_then(|rows| rows.get(node.row))
+                    let key = next
+                        .owning_key(index, group)
                         .ok_or("compiled flag has no owning row")?;
-                    Ok(self.row_state.read(group, *key, flag.slot, flag.initial))
+                    Ok(self.row_state.read(group, key, flag.slot, flag.initial))
                 } else {
                     Ok(self.local_flag(flag.slot, flag.initial))
                 }
             };
-            if let Ok(i) = rules
-                .visibility
-                .binary_search_by_key(&node.template, |(id, _)| *id)
-            {
-                node.hidden = !read(&rules.visibility[i].1)?;
-            }
-            if let Ok(i) = rules
-                .disabled
-                .binary_search_by_key(&node.template, |(id, _)| *id)
-            {
-                node.disabled = read(&rules.disabled[i].1)?;
-            }
+            let active = |rules: &[(usize, crate::Flag)]| -> Result<Option<bool>, &str> {
+                rules
+                    .binary_search_by_key(&template, |(id, _)| *id)
+                    .ok()
+                    .map(|i| read(&rules[i].1))
+                    .transpose()
+            };
+            let hidden = active(rules.visibility)? == Some(false);
+            let disabled = active(rules.disabled)? == Some(true);
+            let node = &mut next.nodes[index];
+            node.hidden = hidden;
+            node.disabled = disabled;
             if let Some(read) = model {
                 node.model = read(node);
                 node.hidden |= node.model.0;
@@ -195,6 +195,14 @@ impl Interaction {
             } else {
                 window.rows.start > 0
             }
+    }
+    /// Synchronize semantic selection for hosts and native styling without a layout pass.
+    pub fn set_row_selection(&mut self, read: impl Fn(&InstanceNode) -> Option<bool>) {
+        if let Some(c) = self.collection.as_mut() {
+            for node in &mut c.nodes {
+                node.selected = read(node);
+            }
+        }
     }
     /// Return the document-order occurrences of the last successful collection layout.
     pub fn instances(&self) -> &[InstanceNode] {

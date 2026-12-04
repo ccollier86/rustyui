@@ -1,5 +1,6 @@
 {
   "$comment":"Example data for the Discover catalog preview.",
+  "empty":false,
   "query":"",
   "position":45,
   "shelves":[

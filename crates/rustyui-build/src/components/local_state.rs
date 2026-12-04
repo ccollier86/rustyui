@@ -33,7 +33,7 @@ pub(super) fn mount(
     flags: &BTreeMap<String, bool>,
     next: &mut usize,
     args: &mut Arguments,
-    keyed: bool,
+    depth: usize,
 ) {
     for (name, &initial) in flags {
         args.insert(
@@ -42,7 +42,11 @@ pub(super) fn mount(
                 Kind::Bool,
                 Value::Local(format!(
                     "{}{}:{initial}",
-                    if keyed { "r" } else { "" },
+                    match depth {
+                        0 => String::new(),
+                        1 => "r".into(),
+                        d => format!("r{d}/"),
+                    },
                     *next
                 )),
             ),

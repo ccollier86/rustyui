@@ -17,7 +17,7 @@ pub(super) struct Expansion<'a> {
     active: Vec<String>,
     serial: usize,
     next_flag: usize,
-    in_row: bool,
+    row_depth: usize,
     count: usize,
 }
 impl<'a> Expansion<'a> {
@@ -30,13 +30,13 @@ impl<'a> Expansion<'a> {
             active: Vec::new(),
             serial: 0,
             next_flag: 0,
-            in_row: false,
+            row_depth: 0,
             count: 0,
         }
     }
     /// Allocate the declarations owned by the page itself before expanding its children.
     pub fn page_flags(&mut self, flags: &BTreeMap<String, bool>, scope: &mut Scope) {
-        super::local_state::mount(flags, &mut self.next_flag, &mut scope.page_flags, false);
+        super::local_state::mount(flags, &mut self.next_flag, &mut scope.page_flags, 0);
     }
     /// Return one copy of each reached component stylesheet in deterministic order.
     pub fn styles(&self) -> String {
@@ -60,11 +60,11 @@ impl<'a> Expansion<'a> {
                 _ => return Err(at.error("each needs a bound collection")),
             };
             let previous_alias = scope.row_alias.replace(decl.alias.clone());
-            let previous_row = self.in_row;
+            let previous_row = self.row_depth;
             let virtual_mode = e.attrs.remove("virtual");
-            self.in_row = true;
+            self.row_depth += 1;
             let expanded = self.element(e, scope);
-            self.in_row = previous_row;
+            self.row_depth = previous_row;
             scope.row_alias = previous_alias;
             let mut expanded = expanded?;
             let [Child::Element(root)] = expanded.as_mut_slice() else {
@@ -258,7 +258,7 @@ impl<'a> Expansion<'a> {
             )));
         }
         self.serial += 1;
-        super::local_state::mount(&def.flags, &mut self.next_flag, &mut args, self.in_row);
+        super::local_state::mount(&def.flags, &mut self.next_flag, &mut args, self.row_depth);
         let mut scope = Scope {
             page_flags: Default::default(),
             row_alias: None,

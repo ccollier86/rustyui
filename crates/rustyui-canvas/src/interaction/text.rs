@@ -55,9 +55,51 @@ impl Interaction {
     /// Stage IME preedit text until the host commits or cancels the composition.
     pub fn compose_text(&mut self, text: &str) {
         if let Some(e) = &mut self.editor {
+            e.line.dirty = true;
             e.composition.clear();
             e.composition.push_str(text);
         }
+    }
+    /// Measure the focused field and honor a pending click or pointer drag before painting.
+    pub fn layout_text_input(
+        &mut self,
+        page: &Page<'_>,
+        source: usize,
+        size: u16,
+        p: &mut impl Painter,
+    ) -> Result<(), String> {
+        let Some(live) = self.focus.filter(|i| self.source_button(*i) == source) else {
+            return Ok(());
+        };
+        let Some(rect) = self
+            .button_node(page, live)
+            .and_then(|n| self.viewport_box(n))
+        else {
+            return Ok(());
+        };
+        let hit = self.text_pointer.take();
+        let Some(e) = self.editor.as_mut() else {
+            return Ok(());
+        };
+        let value = if e.composition.is_empty() {
+            std::borrow::Cow::Borrowed(e.value.as_str())
+        } else {
+            std::borrow::Cow::Owned(e.display().0.into_owned())
+        };
+        e.line.measure(p, size, &value)?;
+        if let Some((x, extend)) = hit.filter(|_| e.composition.is_empty()) {
+            e.caret = e.line.byte_at(x.saturating_sub(rect[0]));
+            if !extend {
+                e.anchor = e.caret;
+            }
+        }
+        let caret = if e.composition.is_empty() {
+            e.caret
+        } else {
+            e.selection().start + e.composition.len()
+        };
+        e.line.reveal(caret, rect[2]);
+        Ok(())
     }
     /// Draw text, selection, and caret under one clip, scrolling the line to keep the caret visible.
     #[allow(clippy::too_many_arguments)]
@@ -87,18 +129,13 @@ impl Interaction {
             );
         };
         let sel = e.selection();
-        let mut composed = std::borrow::Cow::Borrowed(e.value.as_str());
-        let mut caret = e.caret;
-        if !e.composition.is_empty() {
-            composed.to_mut().replace_range(sel.clone(), &e.composition);
-            caret = sel.start + e.composition.len();
-        }
-        let advance = p.text_width(Face::Sans, size, &composed[..caret])?;
-        let origin = x - (advance - w + 2).max(0);
+        let (composed, caret) = e.display();
+        let advance = e.line.x(caret);
+        let origin = x.saturating_sub(e.line.scroll);
         p.with_clip(b, |p| {
             if !sel.is_empty() && e.composition.is_empty() {
-                let start = p.text_width(Face::Sans, size, &e.value[..sel.start])?;
-                let end = p.text_width(Face::Sans, size, &e.value[..sel.end])?;
+                let start = e.line.x(sel.start);
+                let end = e.line.x(sel.end);
                 p.rect(
                     origin + start,
                     y,
@@ -107,13 +144,12 @@ impl Interaction {
                     0x365e89,
                 )?;
             }
-            let label = if composed.is_empty() {
-                placeholder
+            if composed.is_empty() {
+                p.ellipsized((x, y, w as u32), Face::Sans, size, rgb, placeholder)?;
             } else {
-                composed.as_ref()
-            };
-            if !label.is_empty() {
-                p.text(origin, y, Face::Sans, size, rgb, label)?;
+                let visible = e.line.visible(w);
+                let left = origin.saturating_add(e.line.x(visible.start));
+                p.text(left, y, Face::Sans, size, rgb, &composed[visible])?;
             }
             p.rect(origin + advance, y, 1, size.into(), rgb)
         })

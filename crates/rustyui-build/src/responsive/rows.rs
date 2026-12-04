@@ -62,6 +62,7 @@ pub(super) fn module(
     writeln!(out,"],popovers:&[]}};\n/// Native page descriptor.\npub static PAGE:rustyui_canvas::Page<'static>=rustyui_canvas::Page{{title:{title:?},size:SIZE, controls:&CONTROLS, behaviors:&[{behaviors}], modals:&[], reflow:Some(page_geometry),button_nodes:&[{empty_buttons}]}};").unwrap();
     actions(&mut out, nodes)?;
     let (edits, sync) = super::forms::emit(nodes);
+    let prepare_input = super::forms::measure(nodes);
     out.push_str(&edits);
     let nested = groups.iter().any(|g| g.parent.is_some());
     let (prepare, segments) = super::hierarchy::prepare(groups);
@@ -123,14 +124,30 @@ pub(super) fn module(
             writeln!(model, "{i}=>({hide},{disable}),").unwrap();
         }
     }
+    let mut selection = String::new();
+    for (i, n) in nodes.iter().enumerate() {
+        if let Some(v) = n
+            .model
+            .selected
+            .as_deref()
+            .map(|f| expression(n, groups, f, "false"))
+            .or_else(|| n.model.chosen.map(|b| b.to_string()))
+        {
+            writeln!(selection, "{i}=>Some({v}),").unwrap();
+        }
+    }
+    if !selection.is_empty() {
+        selection =
+            format!("state.set_row_selection(|node|match node.template {{{selection}_=>None}});");
+    }
     let reader = if model.is_empty() {
         "None".into()
     } else {
         format!("Some(&|node:&rustyui_canvas::InstanceNode| match node.template {{{model} _=>(false,false)}})")
     };
-    writeln!(out, "    ],&RULES,version,{reader}{segments})?;\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; draw_mounted(p,state,props)\n}}").unwrap();
-    if !groups.is_empty() {
-        writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; draw_mounted(p,state,props)}}").unwrap();
+    writeln!(out, "    ],&RULES,version,{reader}{segments})?;\n{selection}\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; {prepare_input} draw_mounted(p,state,props)\n}}").unwrap();
+    if !groups.is_empty() && !nested {
+        writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {prepare_input} draw_mounted(p,state,props)}}").unwrap();
     }
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
     out.push_str(&super::hierarchy::index_rows(groups));
@@ -152,10 +169,7 @@ pub(super) fn module(
                 .as_ref()
                 .map(|_| "node.button.expect(\"compiled button\")"),
             &value,
-            &n.model.selected.as_deref().map_or_else(
-                || n.model.chosen.to_string(),
-                |f| expression(n, groups, f, "false"),
-            ),
+            "node.selected.unwrap_or(false)",
             "i",
             (i > 0 && nodes[n.parent].clip_children).then_some("i"),
         );

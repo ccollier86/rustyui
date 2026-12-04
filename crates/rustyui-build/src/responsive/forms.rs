@@ -115,3 +115,22 @@ pub(super) fn emit(nodes: &[BoxDef]) -> (String, String) {
         .join("\n");
     (format!("/// Edits proposed by controlled native form inputs.\n#[derive(Debug,Clone,PartialEq,Eq)]\npub enum Change{{\n{variants}\n}}\n/// Decode one user edit for this view.\npub fn edit(input:rustyui_canvas::Edit<'_>)->Option<Change>{{match input{{{arms}_=>None}}}}\n"),sync)
 }
+
+/// Measure only the focused editor before drawing through any nested clip or media painter.
+pub(super) fn measure(nodes: &[BoxDef]) -> String {
+    let mut code = String::new();
+    for (source, n) in nodes.iter().filter(|n| n.control.is_some()).enumerate() {
+        if n.input
+            .as_ref()
+            .is_some_and(|f| matches!(f.input, Input::Text { .. }))
+        {
+            writeln!(
+                code,
+                "state.layout_text_input(&PAGE,{source},{},p)?;",
+                n.size
+            )
+            .unwrap();
+        }
+    }
+    code
+}

@@ -28,6 +28,7 @@ pub struct Interaction {
     row_state: crate::row_state::RowState,
     unavailable: Vec<usize>,
     hidden_controls: std::collections::BTreeSet<usize>,
+    text_pointer: Option<(i32, bool)>,
     editor: Option<Box<crate::text_entry::Session>>,
     ranges: Vec<(usize, i32)>,
     change: Option<(usize, i32)>,
@@ -320,7 +321,11 @@ impl Interaction {
         self.activated = Some(button);
         match page.behavior(self.source_button(button)).command {
             Command::ToggleRow { group, slot } => {
-                if let Some(key) = self.internal_target(button).and_then(|a| a.key) {
+                if let Some(key) = self
+                    .collection
+                    .as_ref()
+                    .and_then(|c| c.owning_key(c.buttons.get(button)?.1, group))
+                {
                     self.row_state.toggle(group, key, slot);
                     return true;
                 }
@@ -366,6 +371,10 @@ impl Interaction {
         }
         self.activated = None;
         self.change = None;
+        if matches!(input, Input::Blur) {
+            self.text_pointer = None;
+            self.compose_text("");
+        }
         self.open_edits = (None, None);
         let before = self.visual_state();
         if let Some(moved) = self.scrollbar_input(input) {
@@ -387,6 +396,10 @@ impl Interaction {
             Input::Move(x, y) => {
                 self.pointer = Some((x, y));
                 changed = self.drag_range(page, x);
+                if self.pressed.is_some() && self.pressed == self.focus && self.editing_text(page) {
+                    self.text_pointer = Some((x, true));
+                    changed = true;
+                }
             }
             Input::Down(x, y) => {
                 self.pointer = Some((x, y));
@@ -394,6 +407,7 @@ impl Interaction {
                 if self.pressed.is_some() || !self.modal(page) {
                     self.focus = self.pressed
                 }
+                self.text_pointer = self.editing_text(page).then_some((x, false));
                 self.keyboard = false;
                 self.space = None;
                 self.outside_down = !self.on_panel(page, (x, y));

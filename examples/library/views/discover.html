@@ -5,6 +5,7 @@
     <h1 style="font-size:24px;font-weight:700">Discover</h1>
     <ui-search aria-label="Search catalog" value="{query}" submit="submit"/>
     <input type="range" aria-label="Seek" min="0" max="120" step="5" value="0" style="height:28px;flex-shrink:0;color:#77c5ba" data-value="{position}"/>
+    <p data-if="{empty}" style="font-size:16px;color:#b9c5d2">No titles match your search.</p>
     <media-shelf each="shelves as shelf" key="shelf.id" heading="{shelf.title}" entries="{shelf.cards}"/>
   </section>
 </main>

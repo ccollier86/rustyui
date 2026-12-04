@@ -67,6 +67,7 @@ impl Catalog {
     /// Borrow only the data the generated view expects.
     pub fn props(&self) -> view::Props<'_, Shelf> {
         view::Props {
+            empty: Some(self.visible.is_empty()),
             query: Some(&self.query),
             position: Some(self.position),
             shelves: &self.visible,

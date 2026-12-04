@@ -360,8 +360,8 @@ pub(super) fn compile(
             if tag == "button" && n.attribute("type") != Some("button") {
                 return Err(err(n, "use type=button for an application action".into()));
             }
-            let toggle =
-                conditions::read(n, "data-rui-toggle", group).map_err(|e| err(n, e.into()))?;
+            let toggle = conditions::read(n, "data-rui-toggle", group, &groups)
+                .map_err(|e| err(n, e.into()))?;
             let action = n
                 .attribute("data-action")
                 .map(binding::variant)
@@ -427,8 +427,9 @@ pub(super) fn compile(
             lines,
             clip_children: inherited.is_some_and(|p| p.clip_children)
                 || (n != root && (d.contains_key("overflow-y") || d.contains_key("overflow-x"))),
-            visible: conditions::read(n, "data-rui-if", group).map_err(|s| err(n, s.into()))?,
-            disabled: conditions::read(n, "data-rui-disabled", group)
+            visible: conditions::read(n, "data-rui-if", group, &groups)
+                .map_err(|s| err(n, s.into()))?,
+            disabled: conditions::read(n, "data-rui-disabled", group, &groups)
                 .map_err(|s| err(n, s.into()))?,
             icon: if tag == "svg" {
                 Some(icon::read(n).map_err(|s| err(n, s.into()))?)

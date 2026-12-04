@@ -36,6 +36,10 @@ impl Interaction {
         self.position_sticky();
     }
 
+    /// Read the root's horizontal offset in logical pixels.
+    pub fn scroll_x(&self) -> i32 {
+        self.horizontal.pixels()
+    }
     /// Read the root's current scroll offset in logical pixels.
     pub fn scroll_y(&self) -> i32 {
         self.scroll.pixels()
