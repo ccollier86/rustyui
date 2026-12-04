@@ -40,3 +40,36 @@ jobs:
           python3 scripts/check-starters target/debug/cargo-rustyui
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
+  mac-tv:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      SDL_VIDEODRIVER: dummy
+      SDL_RENDER_DRIVER: software
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDL
+        run: brew list --versions sdl2 || brew install sdl2
+      - name: Test TV views on Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          cargo test --locked -p cue-library --test tv_details --test tv_live --example tv_browser -- --test-threads=1
+      - name: Package native demo and its HTML and generated Rust
+        shell: bash
+        run: |
+          cargo build --release --locked -p cue-library --example tv_browser
+          bundle=$(mktemp -d "$RUNNER_TEMP/rustyui-tv.XXXXXXXX")
+          owner="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "$owner" > "$bundle/.rustyui-owner"
+          # Release the runner's staging tree after archiving its named deliverables.
+          trap 'if [[ -f "$bundle/.rustyui-owner" && "$(cat "$bundle/.rustyui-owner")" == "$owner" ]]; then rm -rf -- "$bundle"; fi' EXIT
+          cp target/release/examples/tv_browser "$bundle/TV Browser"
+          cp "$(python3 scripts/view-output preview tv_details -p cue-library)" "$bundle/tv_details.html"
+          cp "$(python3 scripts/view-output source tv_details -p cue-library)" "$bundle/tv_details.rs"
+          tar -czf "$RUNNER_TEMP/tv-browser-macos-arm64.tar.gz" -C "$bundle" "TV Browser" tv_details.html tv_details.rs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-browser-macos-arm64
+          path: ${{ runner.temp }}/tv-browser-macos-arm64.tar.gz
+          retention-days: 7
