@@ -192,7 +192,10 @@ fn artwork_arrival_preserves_geometry_and_other_cards() -> Result<(), String> {
                     .canvas
                     .read_pixels(Rect::new(x, top, w as u32, 12), PixelFormatEnum::RGB24)?;
                 assert!(
-                    ink.chunks_exact(3).any(|c| c.iter().all(|v| *v > 210)),
+                    ink.as_chunks::<3>()
+                        .0
+                        .iter()
+                        .any(|c| c.iter().all(|v| *v > 210)),
                     "expected text on each overview line"
                 );
             }

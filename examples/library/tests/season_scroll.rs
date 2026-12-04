@@ -44,7 +44,7 @@ fn strip(
         .canvas
         .read_pixels(Rect::new(x, y, width, 1), PixelFormatEnum::RGB24)?;
     assert!(
-        pixels.chunks_exact(3).all(|pixel| pixel == rgb),
+        pixels.as_chunks::<3>().0.iter().all(|pixel| *pixel == rgb),
         "unexpected pixels at {x},{y}"
     );
     Ok(())
