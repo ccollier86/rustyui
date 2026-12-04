@@ -9,6 +9,8 @@ pub enum ControlRole {
     Tab,
     /// Stepped numerical input.
     Slider,
+    /// Single-line text entry or search field.
+    TextInput,
 }
 /// Host accessibility information for a mounted control in the active page.
 pub struct AccessibleControl {

@@ -1,6 +1,7 @@
 //! Compile a responsive component tree into typed native constraints, paint operations and actions.
 mod conditions;
 mod emit;
+mod forms;
 mod hierarchy;
 mod icon;
 mod media;
@@ -22,6 +23,7 @@ use std::{
 pub(crate) const SHELL:&str="main [hidden] { display:none!important } html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
 
 struct BoxDef {
+    input: Option<forms::Field>,
     model: model_fields::Bindings,
     media: Option<media::Media>,
     lines: Option<u16>,
@@ -115,6 +117,7 @@ pub(super) fn compile(
                 | "p"
                 | "span"
                 | "button"
+                | "input"
         ) {
             return Err(err(n, format!("unsupported responsive element <{tag}>")));
         }
@@ -133,7 +136,22 @@ pub(super) fn compile(
                     | "data-if"
                     | "hidden"
                     | "data-fill"
-            ) || tag == "img" && matches!(a.name(), "src" | "alt" | "data-rui-src")
+            ) || tag == "input"
+                && matches!(
+                    a.name(),
+                    "type"
+                        | "data-value"
+                        | "value"
+                        | "min"
+                        | "max"
+                        | "step"
+                        | "placeholder"
+                        | "data-action"
+                        | "data-disabled"
+                        | "disabled"
+                        | "data-rui-disabled"
+                )
+                || tag == "img" && matches!(a.name(), "src" | "alt" | "data-rui-src")
                 || tag == "surface" && a.name() == "alt"
                 || tag == "svg" && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
                 || tag == "button"
@@ -154,7 +172,9 @@ pub(super) fn compile(
                 ));
             }
         }
-        if n.ancestors().skip(1).any(|p| p.has_tag_name("button")) && tag == "button" {
+        if n.ancestors().skip(1).any(|p| p.has_tag_name("button"))
+            && matches!(tag, "button" | "input")
+        {
             return Err(err(n, "buttons cannot nest".into()));
         }
         let mut d = style::Css::new();
@@ -181,7 +201,7 @@ pub(super) fn compile(
                 d.extend(r.properties.clone());
                 continue;
             }
-            if tag != "button" {
+            if !matches!(tag, "button" | "input") {
                 return Err(err(n, "interactive state CSS requires a button".into()));
             }
             let color = r
@@ -332,8 +352,12 @@ pub(super) fn compile(
         if name.as_ref().is_some_and(|id| !names.insert(id.clone())) {
             return Err(err(n, "duplicate responsive element id".into()));
         }
-        let control = if tag == "button" {
-            if n.attribute("type") != Some("button") {
+        let input = forms::read(n, group).map_err(|e| err(n, e))?;
+        if input.is_some() {
+            d.entry("height".into()).or_insert_with(|| "32px".into());
+        }
+        let control = if tag == "button" || input.is_some() {
+            if tag == "button" && n.attribute("type") != Some("button") {
                 return Err(err(n, "use type=button for an application action".into()));
             }
             let toggle =
@@ -344,7 +368,7 @@ pub(super) fn compile(
                 .transpose()
                 .map_err(|e| err(n, e))?
                 .unwrap_or_default();
-            if action.is_empty() && toggle.is_none() {
+            if tag == "button" && action.is_empty() && toggle.is_none() {
                 return Err(err(
                     n,
                     "a responsive button needs data-action or data-toggle".into(),
@@ -397,6 +421,7 @@ pub(super) fn compile(
             ));
         }
         boxes.push(BoxDef {
+            input,
             model,
             media,
             lines,
@@ -432,7 +457,8 @@ pub(super) fn compile(
         ));
     }
     let stateful = boxes.iter().any(|n| {
-        n.model.used()
+        n.input.is_some()
+            || n.model.used()
             || n.visible.is_some()
             || n.disabled.is_some()
             || n.control.as_ref().is_some_and(|c| c.toggle.is_some())

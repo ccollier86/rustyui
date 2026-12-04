@@ -16,6 +16,8 @@ pub enum AppEvent<'a> {
     NestedButton(usize, Vec<u64>),
     /// A range control proposed a new stepped value.
     Value(usize, i32),
+    /// A text field proposed committed UTF-8 input.
+    Text(usize, &'a str),
     /// A user opened or dismissed a native overlay.
     Overlay(&'static str, bool),
 }
@@ -25,6 +27,7 @@ impl AppEvent<'_> {
     pub fn edit<C>(&self, lookup: impl FnOnce(rustyui_canvas::Edit) -> Option<C>) -> Option<C> {
         use rustyui_canvas::Edit;
         match *self {
+            Self::Text(control, value) => lookup(Edit::Text { control, value }),
             Self::Value(control, value) => lookup(Edit::Range { control, value }),
             Self::Overlay(panel, open) => lookup(Edit::Open { panel, open }),
             _ => None,

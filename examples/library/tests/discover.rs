@@ -29,12 +29,27 @@ fn nested_keys_and_actions_follow_the_shelf() -> Result<(), String> {
     ];
     let mut s = Interaction::default();
     s.resize(&view::PAGE, view::SIZE)?;
-    view::layout_with_props(&mut s, &view::Props { shelves: &shelves })?;
+    view::layout_with_props(
+        &mut s,
+        &view::Props {
+            shelves: &shelves,
+            ..Default::default()
+        },
+    )?;
+    for _ in 0..2 {
+        s.handle_page(&view::PAGE, Input::Tab(false));
+    }
     s.handle_page(&view::PAGE, Input::Tab(false));
     s.handle_page(&view::PAGE, Input::Tab(false));
     assert_eq!(s.focused_row_path(), Some([2, 7].as_slice()));
     shelves.swap(0, 1);
-    view::layout_with_props(&mut s, &view::Props { shelves: &shelves })?;
+    view::layout_with_props(
+        &mut s,
+        &view::Props {
+            shelves: &shelves,
+            ..Default::default()
+        },
+    )?;
     s.handle_page(&view::PAGE, Input::Enter);
     assert_eq!(s.activated_row_path(), Some([2, 7].as_slice()));
     assert_eq!(
@@ -42,11 +57,15 @@ fn nested_keys_and_actions_follow_the_shelf() -> Result<(), String> {
         Some(view::Action::Open { key: 7 })
     );
     shelves[0].cards = &duplicates;
-    assert!(
-        view::layout_with_props(&mut s, &view::Props { shelves: &shelves })
-            .unwrap_err()
-            .contains("duplicate")
-    );
+    assert!(view::layout_with_props(
+        &mut s,
+        &view::Props {
+            shelves: &shelves,
+            ..Default::default()
+        }
+    )
+    .unwrap_err()
+    .contains("duplicate"));
     assert_eq!(s.focused_row_path(), Some([2, 7].as_slice()));
     Ok(())
 }

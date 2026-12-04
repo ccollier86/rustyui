@@ -72,6 +72,10 @@ impl Line {
     }
 }
 
+/// Measure the native advance of text before a caret or selection boundary.
+pub(super) fn text_width(font: &FontArc, size: u16, text: &str) -> Result<i32, String> {
+    Ok(Line::measure(font, size, text, None)?.width.round() as i32)
+}
 impl LineFitter {
     /// Fit a string using the SDL host's font. Cache entries depend on the face, size and content across resizes.
     pub(super) fn fit<'a>(

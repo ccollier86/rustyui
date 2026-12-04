@@ -10,6 +10,13 @@ pub(crate) struct Slider<'a> {
 
 /// Read a whole-number slider whose step grid includes both endpoints.
 pub(crate) fn read<'a>(n: Node<'a, '_>, bounds: [i32; 4]) -> Result<Slider<'a>, String> {
+    if bounds[2] <= 12 || bounds[3] < 18 {
+        return Err("a range needs width greater than 12rem and height of at least 18rem".into());
+    }
+    definition(n)
+}
+/// Validate the stepped numeric model independently of the host layout mode.
+pub(crate) fn definition<'a>(n: Node<'a, '_>) -> Result<Slider<'a>, String> {
     if n.attribute("type") != Some("range") {
         return Err("supported input type is range".into());
     }
@@ -18,9 +25,6 @@ pub(crate) fn read<'a>(n: Node<'a, '_>, bounds: [i32; 4]) -> Result<Slider<'a>, 
         || n.ancestors().skip(1).any(|a| a.has_tag_name("button"))
     {
         return Err("use a childless range input outside a button".into());
-    }
-    if bounds[2] <= 12 || bounds[3] < 18 {
-        return Err("a range needs width greater than 12rem and height of at least 18rem".into());
     }
     if n.attribute("aria-label").unwrap_or("").trim().is_empty() {
         return Err("a range requires an accessible name in aria-label".into());

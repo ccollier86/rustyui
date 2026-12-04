@@ -2039,6 +2039,7 @@ name = "rustyui-canvas"
 version = "0.1.0"
 dependencies = [
  "taffy",
+ "unicode-segmentation",
 ]
 
 [[package]]

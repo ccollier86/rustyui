@@ -7,6 +7,8 @@ mod controls;
 mod icon;
 pub use icon::paint_icon;
 mod edits;
+mod text_entry;
+pub use text_entry::TextCommand;
 mod media;
 mod model;
 pub use edits::Edit;
@@ -97,6 +99,10 @@ pub trait Painter {
         _label: &str,
     ) -> Result<(), String> {
         Err("this painter does not implement wrapped paragraphs".into())
+    }
+    /// Measure a native run for caret and selection placement in editable text.
+    fn text_width(&mut self, _face: Face, _size: u16, _text: &str) -> Result<i32, String> {
+        Err("editable text requires native font measurement".into())
     }
     /// Fit a single line inside (x, y, width), using an ellipsis when it overflows.
     fn ellipsized(

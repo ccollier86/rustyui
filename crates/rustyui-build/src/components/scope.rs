@@ -106,7 +106,19 @@ impl Scope {
         for (attr, kind) in [
             ("data-text", Kind::Text),
             ("data-fill", Kind::Ratio),
-            ("data-value", Kind::Number),
+            (
+                "data-value",
+                if e.tag == "input"
+                    && matches!(
+                        e.attrs.get("type").map(String::as_str),
+                        Some("search" | "text")
+                    )
+                {
+                    Kind::Text
+                } else {
+                    Kind::Number
+                },
+            ),
             ("data-open", Kind::Bool),
             ("data-toggle", Kind::Bool),
             ("data-if", Kind::Bool),
@@ -162,6 +174,9 @@ impl Scope {
                 }
                 Value::Binding(v) => {
                     e.attrs.insert(attr.into(), v);
+                }
+                Value::Literal(v) if attr == "data-value" && kind == Kind::Text => {
+                    e.attrs.insert("value".into(), v);
                 }
                 Value::Literal(v) if kind == Kind::Text => {
                     e.children = vec![Child::Text(v)];

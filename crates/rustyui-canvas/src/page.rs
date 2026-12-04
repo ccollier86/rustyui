@@ -72,6 +72,8 @@ pub enum Command {
     Select(Tab),
     /// Adjust the associated whole-number field with pointer or keyboard input.
     Range(crate::Range),
+    /// Edit a single-line, application-owned text field.
+    TextInput,
 }
 /// Context required for hit testing and keyboard navigation on an interactive page.
 #[derive(Default, Clone, Copy)]

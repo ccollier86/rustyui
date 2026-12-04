@@ -40,6 +40,7 @@ impl Interaction {
                             .map_or(spec.initial, |(_, v)| *v),
                     ),
                 ),
+                Command::TextInput => (ControlRole::TextInput, None),
                 Command::Select(_) => (ControlRole::Tab, None),
                 _ => (ControlRole::Button, None),
             };

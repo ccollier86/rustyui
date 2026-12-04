@@ -61,14 +61,17 @@ pub(super) fn tables(nodes: &[BoxDef], height: Option<u16>, prefix: i32) -> (Str
                     ..
                 }) => format!("ToggleRow{{group:{group},slot:{slot}}}"),
                 Some(Flag { slot, .. }) => format!("Toggle({slot})"),
-                None => "Button".into(),
+                None => node
+                    .input
+                    .as_ref()
+                    .map_or_else(|| "Button".into(), |f| f.command()),
             };
             write!(behaviors,"rustyui_canvas::Behavior{{command:rustyui_canvas::Command::{command},..rustyui_canvas::Behavior::PLAIN}},").unwrap();
         }
     }
     if !nodes
         .iter()
-        .any(|n| n.control.as_ref().is_some_and(|c| c.toggle.is_some()))
+        .any(|n| n.input.is_some() || n.control.as_ref().is_some_and(|c| c.toggle.is_some()))
     {
         behaviors.clear();
     }

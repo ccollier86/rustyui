@@ -8,6 +8,7 @@ pub(super) enum Scalar {
     Text,
     Bool,
     Ratio,
+    Number,
 }
 impl Scalar {
     /// Return the Rust type for a generated method or borrowed field.
@@ -17,6 +18,7 @@ impl Scalar {
             Self::Text => "&str",
             Self::Bool => "bool",
             Self::Ratio => "f32",
+            Self::Number => "i32",
         }
     }
 }

@@ -39,11 +39,22 @@ impl Range {
         focus: bool,
     ) -> Result<(), String> {
         let [x, y, w, h] = bounds;
+        if w <= 0 || h <= 0 {
+            return Ok(());
+        }
+        let thumb_w = w.min(12);
+        let thumb_h = h.min(18);
         let fraction = (f64::from(self.snap(value)) - f64::from(self.min))
             / (f64::from(self.max) - f64::from(self.min));
-        let offset = (fraction * f64::from(w - 12)).round() as i32;
-        painter.rect(x, y + (h - 4) / 2, w as u32, 4, track)?;
-        painter.rect(x + offset, y + (h - 18) / 2, 12, 18, thumb)?;
+        let offset = (fraction * f64::from(w - thumb_w)).round() as i32;
+        painter.rect(x, y + (h - h.min(4)) / 2, w as u32, h.min(4) as u32, track)?;
+        painter.rect(
+            x + offset,
+            y + (h - thumb_h) / 2,
+            thumb_w as u32,
+            thumb_h as u32,
+            thumb,
+        )?;
         if focus {
             painter.rect(x, y, w as u32, 1, thumb)?;
             painter.rect(x, y + h - 1, w as u32, 1, thumb)?;

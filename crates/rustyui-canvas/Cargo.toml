@@ -12,4 +12,5 @@ publish = false
 responsive = ["dep:taffy"]
 
 [dependencies]
+unicode-segmentation = "=1.13.3"
 taffy = { version = "=0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout", "content_size"], optional = true }

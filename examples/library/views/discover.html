@@ -2,6 +2,8 @@
 <main data-responsive="true" data-viewport="320x240" title="Discover">
   <style>.page {display:flex;flex-direction:column;overflow-y:auto;gap:12px;background-color:#111722;color:#ffffff}</style>
   <section class="page" style="height:100%">
+    <input type="search" aria-label="Search catalog" placeholder="Search titles" data-value="{query}" data-action="submit"/>
+    <input type="range" aria-label="Seek" min="0" max="120" step="5" data-value="{position}"/>
     <media-shelf each="shelves as shelf" key="shelf.id" heading="{shelf.title}" entries="{shelf.cards}"/>
   </section>
 </main>

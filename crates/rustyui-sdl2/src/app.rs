@@ -78,6 +78,9 @@ where
     with_canvas(page.title, page.size, |sdl, view| {
         let mut update = install(sdl, &mut model)?;
         let mut pump = sdl.event_pump()?;
+        let video = sdl.video()?;
+        let text = video.text_input();
+        let mut keyboard_active = true;
         let mut state = Interaction::default();
         let arrow = Cursor::from_system(SystemCursor::Arrow).ok();
         let hand = Cursor::from_system(SystemCursor::Hand).ok();
@@ -125,6 +128,13 @@ where
                 }
                 hand_active = hovered;
             }
+            if state.editing_text(page) && keyboard_active {
+                if !text.is_active() {
+                    text.start();
+                }
+            } else if text.is_active() {
+                text.stop();
+            }
             view.canvas.present();
             loop {
                 let mut dirty = false;
@@ -171,6 +181,28 @@ where
                     _ => (),
                 }
                 if changed(&model, page, &key) {
+                    break;
+                }
+                if let Event::Window { win_event, .. } = &event {
+                    match win_event {
+                        WindowEvent::FocusLost => {
+                            keyboard_active = false;
+                            text.stop();
+                            state.compose_text("");
+                        }
+                        WindowEvent::FocusGained => {
+                            keyboard_active = true;
+                            break;
+                        }
+                        _ => (),
+                    }
+                }
+                if keyboard_active
+                    && state.editing_text(page)
+                    && crate::text_input::handle(&event, &mut state, &video, |source, value| {
+                        update(&mut model, AppEvent::Text(source, value));
+                    })?
+                {
                     break;
                 }
                 let mut input_changed = false;

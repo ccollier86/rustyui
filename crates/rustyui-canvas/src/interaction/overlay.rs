@@ -43,7 +43,7 @@ impl Interaction {
     }
 
     /// Drain visibility edits from the last input in close-then-open order. Model reconciliation emits none.
-    pub fn take_open_edits(&mut self) -> impl Iterator<Item = Edit> {
+    pub fn take_open_edits(&mut self) -> impl Iterator<Item = Edit<'static>> {
         let (closed, opened) = std::mem::take(&mut self.open_edits);
         closed
             .map(|panel| Edit::Open { panel, open: false })

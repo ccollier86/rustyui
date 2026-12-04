@@ -9,6 +9,7 @@ mod overlay;
 mod panes;
 pub(crate) use panes::intersect;
 mod sticky;
+mod text;
 pub(crate) use sticky::{Sticky, StickyLayout};
 mod scroll;
 mod scrollbar;
@@ -27,6 +28,7 @@ pub struct Interaction {
     row_state: crate::row_state::RowState,
     unavailable: Vec<usize>,
     hidden_controls: std::collections::BTreeSet<usize>,
+    editor: Option<Box<crate::text_entry::Session>>,
     ranges: Vec<(usize, i32)>,
     change: Option<(usize, i32)>,
     pointer: Option<(i32, i32)>,
@@ -117,7 +119,7 @@ impl Interaction {
         if next == current {
             return false;
         }
-        self.change = Some((i, next));
+        self.change = Some((self.source_button(i), next));
         true
     }
     /// Keep delivering slider drags to the captured control even after the pointer leaves its bounds.
@@ -128,7 +130,11 @@ impl Interaction {
         let Command::Range(spec) = page.behavior(self.source_button(i)).command else {
             return false;
         };
-        self.edit_range(i, spec, |_| spec.at(x, page.controls.buttons[i].bounds))
+        let bounds = self
+            .button_node(page, i)
+            .and_then(|node| self.viewport_box(node))
+            .unwrap_or(page.controls.buttons[self.source_button(i)].bounds);
+        self.edit_range(i, spec, |_| spec.at(x, bounds))
     }
     /// Return whether the named top-layer panel is currently open.
     pub fn is_open(&self, id: &str) -> bool {
@@ -306,7 +312,7 @@ impl Interaction {
         if !self.eligible(page, button)
             || matches!(
                 page.behavior(self.source_button(button)).command,
-                Command::Range(_)
+                Command::Range(_) | Command::TextInput
             )
         {
             return false;
@@ -485,7 +491,14 @@ impl Interaction {
             Input::Enter => {
                 self.keyboard = true;
                 if let Some(i) = self.focus {
-                    changed = self.activate(page, i)
+                    if matches!(
+                        page.behavior(self.source_button(i)).command,
+                        Command::TextInput
+                    ) {
+                        self.activated = Some(i);
+                    } else {
+                        changed = self.activate(page, i)
+                    }
                 }
             }
             Input::SpaceDown => {

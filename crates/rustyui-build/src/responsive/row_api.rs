@@ -64,6 +64,7 @@ impl Schema {
                 .as_deref()
                 .map(|f| (f, Scalar::Text))
                 .into_iter()
+                .chain(n.input.as_ref().map(|f| (f.name.as_str(), f.kind())))
                 .chain(n.model.fields())
             {
                 let (target, field) = if let Some((_, field)) = name.split_once('.') {

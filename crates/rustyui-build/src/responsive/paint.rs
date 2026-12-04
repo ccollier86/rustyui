@@ -45,6 +45,19 @@ pub(super) fn node(
     } else if let Some(last) = drawing.strip_suffix(" else ") {
         drawing = format!("{last}\n");
     }
+    if let (Some(f), Some(index)) = (&n.input, index) {
+        use super::forms::Input;
+        let name = &f.name;
+        match &f.input {
+            Input::Range { spec, initial } => {
+                let track = n.background.map_or(0x586575, |c| c >> 8);
+                writeln!(drawing,"({spec}).paint(p,[x,y,w,h],props.{name}.unwrap_or({initial}),0x{track:06x},0x{:06x},state.focus_visible({index}))?;",n.ink).unwrap();
+            }
+            Input::Text { value, placeholder } => {
+                writeln!(drawing,"state.paint_text_input({index},p,[x,y,w,h],{},0x{:06x},props.{name}.unwrap_or({value:?}),{placeholder:?})?;",n.size,n.ink).unwrap();
+            }
+        }
+    }
     if let Some(icon) = &n.icon {
         writeln!(
             drawing,

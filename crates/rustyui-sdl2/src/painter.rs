@@ -75,6 +75,10 @@ impl Painter for SdlPainter<'_> {
         self.canvas.set_draw_color(color);
         result
     }
+    /// Measure the exact font and scale used by this painter for caret placement.
+    fn text_width(&mut self, face: Face, size: u16, text: &str) -> Result<i32, String> {
+        crate::line_fit::text_width(self.fonts.font(face)?, size, text)
+    }
     /// Fit bounded text with the actual selected font before looking up its texture.
     fn ellipsized(
         &mut self,

@@ -89,6 +89,10 @@ impl<P: Painter> Painter for MediaPainter<'_, P> {
         self.clip = previous;
         result
     }
+    /// Measure an editable line using the wrapped font provider.
+    fn text_width(&mut self, f: Face, s: u16, t: &str) -> Result<i32, String> {
+        self.painter.text_width(f, s, t)
+    }
     /// Forward bounded text to the host's native font measurements.
     fn ellipsized(
         &mut self,
