@@ -1,5 +1,5 @@
 //! Resolve typed model projections for responsive conditions, selection and progress.
-use crate::each::{text_field, Each};
+
 use roxmltree::Node;
 
 /// A page or row property read by generated Rust.
@@ -36,15 +36,18 @@ pub(super) struct Bindings {
 }
 impl Bindings {
     /// Resolve row scope once and distinguish literal HTML booleans from application properties.
-    pub fn read(n: Node<'_, '_>, row: Option<&Each>) -> Result<Self, String> {
-        let field = |attr| n.attribute(attr).map(|s| text_field(s, row)).transpose();
+    pub fn read(
+        n: Node<'_, '_>,
+        resolve: impl Fn(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        let field = |attr| n.attribute(attr).map(&resolve).transpose();
         let selected = n.attribute("aria-selected");
         Ok(Self {
             visible: field("data-if")?,
             disabled: field("data-disabled")?,
             selected: match selected {
                 Some("true" | "false") | None => None,
-                Some(s) => Some(text_field(s, row)?),
+                Some(s) => Some(resolve(s)?),
             },
             fill: field("data-fill")?,
             hidden: n.has_attribute("hidden"),

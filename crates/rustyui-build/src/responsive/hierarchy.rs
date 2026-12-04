@@ -24,34 +24,87 @@ pub(super) fn source(group: &Group, i: usize) -> String {
         format!("props.{}", binding::rust_name(&group.name))
     }
 }
-/// Index nested row references without cloning model values or text.
-pub(super) fn index_rows(groups: &[Group]) -> String {
+/// Emit borrowed row references, optionally indexing parent boundaries for ancestor projections.
+fn indexes(groups: &[Group], refs: &[bool], ends: &[bool]) -> String {
     let mut code = String::new();
     for (i, g) in groups.iter().enumerate() {
         if let Some(p) = g.parent {
             let parent = source(&groups[p], p);
             let member = binding::rust_name(&g.member);
-            writeln!(code,"let group_{i}:Vec<_>={parent}.iter().flat_map(|parent|parent.{member}()).collect();").unwrap();
+            if refs[i] {
+                writeln!(
+                    code,
+                    "let group_{i}:Vec<_>={parent}.iter().flat_map(|p|p.{member}()).collect();"
+                )
+                .unwrap();
+            }
+            if ends[i] {
+                writeln!(code,"let ends_{i}:Vec<usize>={parent}.iter().scan(0usize,|sum,p|{{*sum+=p.{member}().len();Some(*sum)}}).collect();").unwrap();
+            }
         }
     }
     code
 }
-/// Generate the exclusive child sequence boundaries for every parent occurrence.
-pub(super) fn prepare(groups: &[Group]) -> (String, String) {
-    let mut code = index_rows(groups);
-    let mut segments = Vec::new();
-    if code.is_empty() {
-        return (code, String::new());
-    }
-    for (i, g) in groups.iter().enumerate() {
-        if let Some(p) = g.parent {
-            let parent = source(&groups[p], p);
-            let member = binding::rust_name(&g.member);
-            writeln!(code,"let ends_{i}:Vec<usize>={parent}.iter().scan(0usize,|sum,p|{{*sum+=p.{member}().len();Some(*sum)}}).collect();").unwrap();
-            segments.push(format!("Some(({p},ends_{i}.as_slice()))"));
-        } else {
-            segments.push("None".into());
+/// Build only the row-reference and parent indexes needed by actual paint reads.
+pub(super) fn paint_rows(nodes: &[super::BoxDef], groups: &[Group]) -> String {
+    let mut refs = vec![false; groups.len()];
+    let mut ends = refs.clone();
+    for n in nodes {
+        for f in [n.field.as_deref(), n.model.fill.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(owner) = owner(n.group, groups, f) {
+                let mut g = n.group.unwrap();
+                while g != owner {
+                    ends[g] = true;
+                    g = groups[g].parent.unwrap();
+                }
+                refs[owner] = true;
+            }
         }
     }
+    for i in (0..groups.len()).rev() {
+        if let Some(p) = groups[i].parent {
+            if refs[i] || ends[i] {
+                refs[p] = true;
+            }
+        }
+    }
+    indexes(groups, &refs, &ends)
+}
+/// Generate the exclusive child sequence boundaries for every parent occurrence.
+pub(super) fn prepare(groups: &[Group]) -> (String, String) {
+    if !groups.iter().any(|g| g.parent.is_some()) {
+        return (String::new(), String::new());
+    }
+    let all = vec![true; groups.len()];
+    let code = indexes(groups, &all, &all);
+    let segments = groups
+        .iter()
+        .enumerate()
+        .map(|(i, g)| {
+            g.parent.map_or_else(
+                || "None".into(),
+                |p| format!("Some(({p},ends_{i}.as_slice()))"),
+            )
+        })
+        .collect::<Vec<_>>();
     (code, format!(",&[{}]", segments.join(",")))
+}
+
+/// Locate a field's lexical row owner across enclosing collection templates.
+pub(super) fn owner(mut group: Option<usize>, groups: &[Group], field: &str) -> Option<usize> {
+    let (alias, _) = field.split_once('.')?;
+    while let Some(g) = group {
+        if groups[g].decl.alias == alias {
+            return Some(g);
+        }
+        group = groups[g].parent;
+    }
+    None
+}
+/// Validate a scalar projection against the owning collection in its lexical scope.
+pub(super) fn field(group: Option<usize>, groups: &[Group], raw: &str) -> Result<String, String> {
+    crate::each::text_field(raw, owner(group, groups, raw).map(|g| &groups[g].decl))
 }

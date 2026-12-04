@@ -150,19 +150,14 @@ pub(super) fn module(
         writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {prepare_input} draw_mounted(p,state,props)}}").unwrap();
     }
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
-    out.push_str(&super::hierarchy::index_rows(groups));
+    out.push_str(&super::hierarchy::paint_rows(nodes, groups));
     out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n        match node.template {\n");
     for (i, n) in nodes.iter().enumerate() {
-        let value = match n.field.as_deref() {
-            Some(s) if s.contains('.') => {
-                let (_, f) = s.split_once('.').unwrap();
-                let g = n.group.unwrap();
-                let list = super::hierarchy::source(&groups[g], g);
-                format!("{list}[node.row].{f}()")
-            }
-            Some(s) => format!("props.{s}.unwrap_or({:?})", n.fallback()),
-            None => format!("{:?}", n.fallback()),
-        };
+        let fallback = format!("{:?}", n.fallback());
+        let value = n
+            .field
+            .as_deref()
+            .map_or_else(|| fallback.clone(), |f| expression(n, groups, f, &fallback));
         let mut drawing = paint::node(
             n,
             n.control
@@ -195,9 +190,15 @@ pub(super) fn module(
 /// Generate a direct read from the owning application row or a page prop with an authored default.
 fn expression(n: &BoxDef, groups: &[Group], field: &str, default: &str) -> String {
     if let Some((_, f)) = field.split_once('.') {
-        let g = n.group.unwrap();
+        let mut g = n.group.unwrap();
+        let owner = super::hierarchy::owner(n.group, groups, field).expect("validated field");
+        let mut row = "node.row".to_owned();
+        while g != owner {
+            row = format!("ends_{g}.partition_point(|end| *end<={row})");
+            g = groups[g].parent.unwrap();
+        }
         let list = super::hierarchy::source(&groups[g], g);
-        format!("{list}[node.row].{f}()")
+        format!("{list}[{row}].{f}()")
     } else {
         format!("props.{field}.unwrap_or({default})")
     }

@@ -59,13 +59,13 @@ impl<'a> Expansion<'a> {
                 Value::Binding(name) => name,
                 _ => return Err(at.error("each needs a bound collection")),
             };
-            let previous_alias = scope.row_alias.replace(decl.alias.clone());
+            scope.row_aliases.push(decl.alias.clone());
             let previous_row = self.row_depth;
             let virtual_mode = e.attrs.remove("virtual");
             self.row_depth += 1;
             let expanded = self.element(e, scope);
             self.row_depth = previous_row;
-            scope.row_alias = previous_alias;
+            scope.row_aliases.pop();
             let mut expanded = expanded?;
             let [Child::Element(root)] = expanded.as_mut_slice() else {
                 return Err(at.error("each needs one component or element root"));
@@ -261,7 +261,7 @@ impl<'a> Expansion<'a> {
         super::local_state::mount(&def.flags, &mut self.next_flag, &mut args, self.row_depth);
         let mut scope = Scope {
             page_flags: Default::default(),
-            row_alias: None,
+            row_aliases: Vec::new(),
             args: Some(args),
             classes: def.prefix.clone(),
             ids: format!("rui-i{}-", self.serial),

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub(super) struct Scope {
     pub page_flags: Arguments,
-    pub row_alias: Option<String>,
+    pub row_aliases: Vec<String>,
     pub args: Option<Arguments>,
     pub classes: String,
     pub ids: String,
@@ -58,7 +58,7 @@ impl Scope {
         if let Some((alias, field)) =
             props::reference(raw, at)?.and_then(|name| name.split_once('.'))
         {
-            if self.row_alias.as_deref() != Some(alias) || field.contains('.') {
+            if !self.row_aliases.iter().any(|a| a == alias) || field.contains('.') {
                 return Err(at.error(format!("unknown row binding '{alias}.{field}'")));
             }
             if !matches!(

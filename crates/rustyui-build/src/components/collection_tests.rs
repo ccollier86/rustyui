@@ -143,3 +143,25 @@ fn virtual_and_icon_diagnostics_are_located() {
     let err=build("<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><path d='M0 0'/></svg>",&[]).unwrap_err();
     assert!(err.message().contains("SVG rect"));
 }
+
+#[test]
+/// Resolve an outer label inside child rows in both the compiled field schema and the design preview.
+fn outer_row_props_keep_their_scope() {
+    let source="<main data-responsive='true' data-viewport='320x200'><article each='shelves as shelf' key='shelf.id'><div each='shelf.cards as card' key='card.id'><p>{shelf.name}</p><p>{card.title}</p></div></article></main>";
+    let sample = super::Samples::parse(
+        Path::new("demo.preview.json"),
+        r#"{"shelves":[{"id":5,"name":"Favorites","cards":[{"id":8,"title":"North"}]}]}"#,
+    )
+    .unwrap();
+    let theme = Theme::parse(Path::new("theme.css"), "", true).unwrap();
+    let (rust, html) = compile(
+        Path::new("demo.html"),
+        source,
+        &Sources::default(),
+        &theme,
+        Some(&sample),
+    )
+    .unwrap();
+    assert!(rust.contains("fn name(&self)") && rust.contains("fn title(&self)"));
+    assert!(html.contains(">Favorites</p>") && html.contains(">North</p>"));
+}

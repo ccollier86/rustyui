@@ -47,7 +47,7 @@ impl Samples {
         {
             return Err(self.error(format!("unknown preview property '{unknown}'")));
         }
-        self.visit(root, None)
+        self.visit(root, &mut Vec::new())
     }
 
     /// Locate schema errors in the fixture and include the named row or property in the message.
@@ -59,11 +59,13 @@ impl Samples {
     fn lookup<'a>(
         &'a self,
         field: &str,
-        row: Option<(&str, &'a Value)>,
+        row: &[(String, &'a Value)],
     ) -> Result<Option<&'a Value>, Diagnostic> {
         if let Some((alias, name)) = field.split_once('.') {
             let (_, item) = row
-                .filter(|(owner, _)| *owner == alias)
+                .iter()
+                .rev()
+                .find(|(owner, _)| owner == alias)
                 .ok_or_else(|| self.error(format!("missing sample row for {field}")))?;
             return item
                 .get(name)
@@ -73,7 +75,11 @@ impl Samples {
         Ok(self.fields.get(field))
     }
     /// Substitute one node's text and materialize keyed children in model order.
-    fn visit(&self, node: &mut Element, row: Option<(&str, &Value)>) -> Result<(), Diagnostic> {
+    fn visit<'a>(
+        &'a self,
+        node: &mut Element,
+        row: &mut Vec<(String, &'a Value)>,
+    ) -> Result<(), Diagnostic> {
         for (attr, target) in [
             ("data-if", "hidden"),
             ("data-disabled", "disabled"),
@@ -140,7 +146,9 @@ impl Samples {
         {
             let value = if let Some((alias, name)) = field.split_once('.') {
                 let (_, item) = row
-                    .filter(|(owner, _)| *owner == alias)
+                    .iter()
+                    .rev()
+                    .find(|(owner, _)| owner == alias)
                     .ok_or_else(|| self.error(format!("missing sample row for {field}")))?;
                 Some(item.get(name).ok_or_else(|| {
                     self.error(format!("missing preview text '{field}' in {item}"))
@@ -191,7 +199,9 @@ impl Samples {
                         instance
                             .attrs
                             .insert("data-preview-key".into(), key.to_string());
-                        self.visit(&mut instance, Some((&decl.alias, item)))?;
+                        row.push((decl.alias.clone(), item));
+                        self.visit(&mut instance, row)?;
+                        row.pop();
                         children.push(Child::Element(instance));
                     }
                 }

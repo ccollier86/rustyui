@@ -75,7 +75,11 @@ impl Schema {
             {
                 let (target, field) = if let Some((_, field)) = name.split_once('.') {
                     let list = lists
-                        .get_mut(&groups[n.group.expect("row field owner")].name)
+                        .get_mut(
+                            &groups[super::hierarchy::owner(n.group, groups, name)
+                                .expect("validated row field")]
+                            .name,
+                        )
                         .unwrap();
                     if list.children.contains_key(field) {
                         return Err((

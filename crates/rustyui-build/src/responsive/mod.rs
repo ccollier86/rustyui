@@ -315,7 +315,7 @@ pub(super) fn compile(
         let field = n
             .attribute("data-text")
             .or_else(|| n.attribute("data-rui-src"))
-            .map(|raw| crate::each::text_field(raw, group.map(|i| &groups[i].decl)))
+            .map(|raw| hierarchy::field(group, &groups, raw))
             .transpose()
             .map_err(|e| err(n, e))?;
         if (!label.is_empty() || field.is_some()) && n.children().any(|c| c.is_element()) {
@@ -406,7 +406,7 @@ pub(super) fn compile(
         }
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
-        let model = model_fields::Bindings::read(n, group.map(|i| &groups[i].decl))
+        let model = model_fields::Bindings::read(n, |raw| hierarchy::field(group, &groups, raw))
             .map_err(|e| err(n, e))?;
         if model.fill.is_some()
             && (background.is_none()
