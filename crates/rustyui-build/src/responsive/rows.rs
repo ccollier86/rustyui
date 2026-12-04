@@ -95,8 +95,8 @@ pub(super) fn module(
                 let list = binding::rust_name(&groups[n.group.unwrap()].decl.list);
                 format!("props.{list}[node.row].{f}()")
             }
-            Some(s) => format!("props.{s}.unwrap_or({:?})", n.label),
-            None => format!("{:?}", n.label),
+            Some(s) => format!("props.{s}.unwrap_or({:?})", n.fallback()),
+            None => format!("{:?}", n.fallback()),
         };
         let drawing = paint::node(
             n,
@@ -104,6 +104,7 @@ pub(super) fn module(
                 .as_ref()
                 .map(|_| "node.button.expect(\"compiled button\")"),
             &value,
+            "i",
             (i > 0 && nodes[n.parent].clip_children).then_some("i"),
         );
         if !drawing.is_empty() {

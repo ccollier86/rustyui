@@ -6,6 +6,11 @@ pub(super) type Css = BTreeMap<String, String>;
 /// Validate a CSS property and return the native style field assignment where it affects layout.
 fn field(key: &str, v: &str) -> Result<Option<String>, String> {
     let assignment = match key {
+        "position" if v == "sticky" => "position: Position::Sticky".into(),
+        "top" if v == "0" || v.ends_with("px") => format!(
+            "inset: Rect {{ top:{}, ..Style::default().inset }}",
+            dim(v, false)?
+        ),
         "overflow-y" if v == "auto" => {
             "overflow: Point {x:Overflow::Hidden,y:Overflow::Scroll}".into()
         }
@@ -92,6 +97,11 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             color(v)?;
             return Ok(None);
         }
+        "object-fit" if matches!(v, "cover" | "contain" | "fill") => return Ok(None),
+        "-webkit-line-clamp" => {
+            line_count(v)?;
+            return Ok(None);
+        }
         "font-size" => {
             font_size(v)?;
             return Ok(None);
@@ -108,6 +118,13 @@ pub(super) fn color(v: &str) -> Result<u32, String> {
         .and_then(|s| u32::from_str_radix(s, 16).ok())
         .ok_or_else(|| format!("expected an opaque #rrggbb color for '{v}'"))
 }
+/// Validate the positive number of visible lines of a bounded text slot.
+pub(super) fn line_count(v: &str) -> Result<u16, String> {
+    v.parse::<u16>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| format!("expected a positive whole line count for '{v}'"))
+}
 /// Convert a single-line native font size to CSS pixels.
 pub(super) fn font_size(v: &str) -> Result<u16, String> {
     v.strip_suffix("px")
@@ -122,6 +139,9 @@ pub(crate) fn property(k: &str, v: &str) -> Result<String, String> {
 }
 /// Emit a statically typed style expression with CSS block display as its initial mode.
 pub(super) fn native(d: &Css) -> Result<String, String> {
+    if d.contains_key("top") != d.contains_key("position") {
+        return Err("top-sticky layout requires both position:sticky and a pixel top inset".into());
+    }
     let mut fields = vec![format!("size: {}", size(d, "width", "height")?)];
     let minimum = |axis: &str| dim(d.get(axis).map_or("0", String::as_str), true);
     fields.push(format!(

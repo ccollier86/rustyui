@@ -7,8 +7,10 @@ mod controls;
 mod icon;
 pub use icon::paint_icon;
 mod edits;
+mod media;
 mod model;
 pub use edits::Edit;
+pub use media::{MediaKind, MediaPainter, MediaSlot, ObjectFit};
 mod geometry;
 pub use geometry::PageGeometry;
 mod input;
@@ -27,7 +29,7 @@ mod windowed;
 pub use collection::{Activation, CollectionReflow, CollectionTemplate, InstanceNode, RowKeys};
 pub use controls::{Button, Controls, Popover};
 pub use input::Input;
-pub use interaction::Interaction;
+pub use interaction::{Interaction, NavigationKey};
 pub use page::{Behavior, Command, Page, Tab};
 pub use range::Range;
 pub use row_state::{Flag, RowRules};
@@ -75,6 +77,22 @@ pub trait Painter {
         Self: Sized,
     {
         Err("nested scrolling requires rectangular clipping in the host painter".into())
+    }
+    /// Present an image or video. Without a host presenter the authored background stays visible.
+    fn media(&mut self, _slot: MediaSlot<'_>) -> Result<(), String> {
+        Ok(())
+    }
+    /// Wrap a paragraph to its native width, clipping at the box and ellipsizing the last permitted line.
+    fn paragraph(
+        &mut self,
+        _bounds: [i32; 4],
+        _lines: u16,
+        _face: Face,
+        _size: u16,
+        _rgb: u32,
+        _label: &str,
+    ) -> Result<(), String> {
+        Err("this painter does not implement wrapped paragraphs".into())
     }
     /// Fit a single line inside (x, y, width), using an ellipsis when it overflows.
     fn ellipsized(

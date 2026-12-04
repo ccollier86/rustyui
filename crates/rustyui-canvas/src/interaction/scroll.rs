@@ -31,6 +31,8 @@ impl Interaction {
         self.rectangles = geometry.boxes;
         self.panes.install(geometry.panes, geometry.owners);
         self.scroll.set_range(geometry.scroll_y);
+        self.sticky = geometry.sticky;
+        self.position_sticky();
     }
 
     /// Read the root's current scroll offset in logical pixels.
@@ -64,6 +66,7 @@ impl Interaction {
         s.offset = (s.offset + delta).clamp(s.min.into(), s.max.into());
         let moved = before != s.pixels();
         if moved {
+            self.position_sticky();
             self.pressed = None;
             self.outside_down = false;
         }

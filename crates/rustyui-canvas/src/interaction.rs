@@ -1,8 +1,13 @@
 //! Dispatch native page input against visible controls, preserving overlay ownership and focus.
 mod accessibility;
 mod collection;
+mod directional;
+pub use directional::NavigationKey;
 mod overlay;
 mod panes;
+pub(crate) use panes::intersect;
+mod sticky;
+pub(crate) use sticky::{Sticky, StickyLayout};
 mod scroll;
 mod scrollbar;
 use crate::{Command, Controls, Input, Page, Tab};
@@ -24,6 +29,8 @@ pub struct Interaction {
     pointer: Option<(i32, i32)>,
     hovered: Option<usize>,
     focus: Option<usize>,
+    directional: bool,
+    focus_anchor: Option<i64>,
     keyboard: bool,
     focus_edge: Option<bool>,
     pressed: Option<usize>,
@@ -33,6 +40,7 @@ pub struct Interaction {
     rectangles: Vec<[i32; 4]>,
     scroll: scroll::VerticalScroll,
     panes: panes::Panes,
+    sticky: StickyLayout,
     thumb_grab: Option<f64>,
     collection: Option<Box<crate::collection::Collection>>,
 }
@@ -214,6 +222,7 @@ impl Interaction {
                 .is_some_and(|r| r[2] > 0 && r[3] > 0)
         });
         visible
+            && !self.hidden_controls.contains(&i)
             && !self.unavailable(i)
             && !self
                 .collection
@@ -333,6 +342,9 @@ impl Interaction {
     }
     /// Apply an event to the generated page and report whether it needs a repaint.
     pub fn handle_page(&mut self, page: &Page<'_>, input: Input) -> bool {
+        if !matches!(input, Input::Vertical(_)) {
+            self.focus_anchor = None;
+        }
         self.activated = None;
         self.change = None;
         self.open_edits = (None, None);
@@ -442,9 +454,13 @@ impl Interaction {
                             self.focus = Some(i);
                             changed = self.activate(page, i)
                         }
+                    } else if self.directional && NavigationKey::from_input(input).is_some() {
+                        changed = self.move_direction(page, input);
                     } else {
                         changed = self.scroll_key(page, input);
                     }
+                } else if self.directional && NavigationKey::from_input(input).is_some() {
+                    changed = self.move_direction(page, input);
                 } else {
                     changed = self.scroll_key(page, input);
                 }

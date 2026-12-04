@@ -2,6 +2,7 @@
 mod conditions;
 mod emit;
 mod icon;
+mod media;
 mod paint;
 mod row_actions;
 mod row_api;
@@ -19,6 +20,8 @@ use std::{
 pub(crate) const SHELL:&str="main [hidden] { display:none!important } html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
 
 struct BoxDef {
+    media: Option<media::Media>,
+    lines: Option<u16>,
     clip_children: bool,
     visible: Option<conditions::Flag>,
     disabled: Option<conditions::Flag>,
@@ -35,6 +38,14 @@ struct BoxDef {
     bold: bool,
     control: Option<Control>,
     group: Option<usize>,
+}
+impl BoxDef {
+    /// Return the fallback for a bound text run or the host resource key of a media slot.
+    fn fallback(&self) -> &str {
+        self.media
+            .as_ref()
+            .map_or(self.label.as_str(), |m| &m.source)
+    }
 }
 struct Control {
     name: crate::accessibility::Name,
@@ -87,6 +98,8 @@ pub(super) fn compile(
             tag,
             "main"
                 | "svg"
+                | "img"
+                | "surface"
                 | "section"
                 | "header"
                 | "footer"
@@ -113,8 +126,9 @@ pub(super) fn compile(
                     | "key"
                     | "virtual"
                     | "data-rui-if"
-            ) || tag == "svg"
-                && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
+            ) || tag == "img" && matches!(a.name(), "src" | "alt" | "data-rui-src")
+                || tag == "surface" && a.name() == "alt"
+                || tag == "svg" && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
                 || tag == "button"
                     && matches!(
                         a.name(),
@@ -244,20 +258,34 @@ pub(super) fn compile(
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
+        let media = media::Media::read(n, &d).map_err(|e| err(n, e))?;
+        if media.is_some() && (n.has_attribute("data-text") || !label.is_empty()) {
+            return Err(err(n, "use a child element for a media caption".into()));
+        }
+        let lines = d
+            .get("-webkit-line-clamp")
+            .map(|v| style::line_count(v))
+            .transpose()
+            .map_err(|e| err(n, e))?;
         let field = n
             .attribute("data-text")
+            .or_else(|| n.attribute("data-rui-src"))
             .map(|raw| crate::each::text_field(raw, group.map(|i| &groups[i].decl)))
             .transpose()
             .map_err(|e| err(n, e))?;
         if (!label.is_empty() || field.is_some()) && n.children().any(|c| c.is_element()) {
             return Err(err(n, "put responsive text in a leaf element".into()));
         }
-        if !label.is_empty() || field.is_some() {
+        if lines.is_some() && (media.is_some() || label.is_empty() && field.is_none()) {
+            return Err(err(n, "line clamp requires a text leaf".into()));
+        }
+        if media.is_none() && (!label.is_empty() || field.is_some()) {
             if d.contains_key("padding") {
                 return Err(err(n, "use a wrapper to pad a single-line label".into()));
             }
-            d.entry("height".into())
-                .or_insert_with(|| format!("{size}px"));
+            d.entry("height".into()).or_insert_with(|| {
+                format!("{}px", u32::from(size) * u32::from(lines.unwrap_or(1)))
+            });
         }
         if n == root
             && ["width", "height", "margin"]
@@ -311,9 +339,12 @@ pub(super) fn compile(
             .map(|s| style::color(s))
             .transpose()
             .map_err(|e| err(n, e))?;
+        let background = background.or_else(|| media.as_ref().map(|_| 0));
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
         boxes.push(BoxDef {
+            media,
+            lines,
             clip_children: inherited.is_some_and(|p| p.clip_children)
                 || (n != root && d.contains_key("overflow-y")),
             visible: conditions::read(n, "data-rui-if", group).map_err(|s| err(n, s.into()))?,

@@ -108,5 +108,7 @@ impl LineFitter {
     }
 }
 
+mod wrapping;
+pub(super) use wrapping::wrap;
 #[cfg(test)]
 mod tests;

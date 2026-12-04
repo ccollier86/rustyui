@@ -46,6 +46,15 @@ pub fn translate(event: &Event) -> Option<Input> {
                 pixels: sign * ticks * 40.0,
             }
         }
+        Event::ControllerButtonDown { button, .. } => match button {
+            sdl2::controller::Button::DPadLeft => Input::Arrow(true),
+            sdl2::controller::Button::DPadRight => Input::Arrow(false),
+            sdl2::controller::Button::DPadUp => Input::Vertical(true),
+            sdl2::controller::Button::DPadDown => Input::Vertical(false),
+            sdl2::controller::Button::A => Input::Enter,
+            sdl2::controller::Button::Back | sdl2::controller::Button::B => Input::Escape,
+            _ => return None,
+        },
         Event::KeyDown {
             keycode: Some(Keycode::PageUp),
             ..
@@ -66,7 +75,7 @@ pub fn translate(event: &Event) -> Option<Input> {
             Keycode::Down => Input::Vertical(false),
             Keycode::Home => Input::TabEdge(false),
             Keycode::End => Input::TabEdge(true),
-            Keycode::Escape => Input::Escape,
+            Keycode::Escape | Keycode::AcBack => Input::Escape,
             Keycode::Tab => Input::Tab(keymod.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD)),
             Keycode::Return | Keycode::KpEnter => Input::Enter,
             Keycode::Space => Input::SpaceDown,

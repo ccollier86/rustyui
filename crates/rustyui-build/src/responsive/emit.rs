@@ -53,8 +53,8 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
     writeln!(out,"}}\n/// Paint at the most recently resolved window size.\npub fn paint_with_props(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&Props{borrow})->Result<(),String>{{\n    let _=(props,&p,&state);").unwrap();
     for (i, n) in nodes.iter().enumerate() {
         let value = n.field.as_ref().map_or_else(
-            || format!("{:?}", n.label),
-            |f| format!("props.{f}.unwrap_or({:?})", n.label),
+            || format!("{:?}", n.fallback()),
+            |f| format!("props.{f}.unwrap_or({:?})", n.fallback()),
         );
         let index = controls
             .iter()
@@ -62,9 +62,11 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
             .map(|i| i.to_string());
         let node = i.to_string();
         let clip = (i > 0 && nodes[n.parent].clip_children).then_some(node.as_str());
-        let drawing = super::paint::node(n, index.as_deref(), &value, clip);
+        let drawing = super::paint::node(n, index.as_deref(), &value, &node, clip);
         if !drawing.is_empty() {
-            let height = if n.icon.is_some()
+            let height = if n.lines.is_some()
+                || n.media.is_some()
+                || n.icon.is_some()
                 || n.background.is_some()
                 || n.control
                     .as_ref()

@@ -7,6 +7,7 @@ pub(super) fn node(
     n: &BoxDef,
     index: Option<&str>,
     value: &str,
+    live_node: &str,
     clip_node: Option<&str>,
 ) -> String {
     let mut drawing = String::new();
@@ -41,9 +42,15 @@ pub(super) fn node(
         )
         .unwrap();
     }
-    if !n.label.is_empty() || n.field.is_some() {
+    if let Some(media) = &n.media {
+        media.paint(&mut drawing, live_node, value);
+    } else if !n.label.is_empty() || n.field.is_some() {
         let face = if n.bold { "Bold" } else { "Sans" };
-        writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+        if let Some(lines) = n.lines {
+            writeln!(drawing,"        p.paragraph([x,y,w,h],{lines},rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+        } else {
+            writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+        }
     }
     if let Some(node) = clip_node.filter(|_| !drawing.is_empty()) {
         return format!("        state.with_node_clip({node},p,|p| {{\n{drawing}            Ok(())\n        }})?;\n");

@@ -57,7 +57,12 @@ impl Samples {
 
     /// Substitute one node's text and materialize keyed children in model order.
     fn visit(&self, node: &mut Element, row: Option<(&str, &Value)>) -> Result<(), Diagnostic> {
-        if let Some(field) = node.attrs.get("data-text") {
+        let image = node.attrs.contains_key("data-rui-src");
+        if let Some(field) = node
+            .attrs
+            .get("data-text")
+            .or_else(|| node.attrs.get("data-rui-src"))
+        {
             let value = if let Some((alias, name)) = field.split_once('.') {
                 let (_, item) = row
                     .filter(|(owner, _)| *owner == alias)
@@ -72,7 +77,11 @@ impl Samples {
                 let text = value.as_str().ok_or_else(|| {
                     self.error(format!("preview text '{field}' requires a string"))
                 })?;
-                node.children = vec![Child::Text(text.into())];
+                if image {
+                    node.attrs.insert("src".into(), text.into());
+                } else {
+                    node.children = vec![Child::Text(text.into())];
+                }
             }
         }
         let mut children = Vec::new();
@@ -125,7 +134,12 @@ impl Samples {
 
 /// Collect page-level fixture names, including bindings inside empty repeated subtrees.
 fn names(node: &Element, fields: &mut BTreeSet<String>) {
-    if let Some(name) = node.attrs.get("data-text").filter(|n| !n.contains('.')) {
+    if let Some(name) = node
+        .attrs
+        .get("data-text")
+        .or_else(|| node.attrs.get("data-rui-src"))
+        .filter(|n| !n.contains('.'))
+    {
         fields.insert(name.clone());
     }
     if let Some(name) = node

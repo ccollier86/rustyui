@@ -95,6 +95,36 @@ impl Painter for SdlPainter<'_> {
         self.canvas.set_clip_rect(old);
         result
     }
+    /// Draw measured lines under one scissor, keeping the last visible line for the ellipsis.
+    fn paragraph(
+        &mut self,
+        bounds: [i32; 4],
+        limit: u16,
+        face: Face,
+        size: u16,
+        rgb: u32,
+        text: &str,
+    ) -> Result<(), String> {
+        let [x, y, w, h] = bounds;
+        if w <= 0 || h <= 0 || size == 0 || limit == 0 {
+            return Ok(());
+        }
+        let limit = usize::from(limit).min((h as usize).div_ceil(usize::from(size)));
+        let lines = crate::line_fit::wrap(self.fonts.font(face)?, size, text, w as u32, limit)?;
+        self.with_clip(bounds, |p| {
+            for (i, line) in lines.iter().enumerate() {
+                p.text(
+                    x,
+                    y.saturating_add((i * usize::from(size)) as i32),
+                    face,
+                    size,
+                    rgb,
+                    line,
+                )?;
+            }
+            Ok(())
+        })
+    }
     /// Fill the requested SDL rectangle in the current logical viewport.
     fn rect(&mut self, x: i32, y: i32, w: u32, h: u32, rgb: u32) -> Result<(), String> {
         if w == 0 || h == 0 {

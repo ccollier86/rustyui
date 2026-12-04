@@ -59,7 +59,7 @@ impl Interaction {
     }
 
     /// Project a node's unscrolled box by the rounded offsets of its strictly enclosing panes.
-    pub(super) fn viewport_box(&self, node: usize) -> Option<[i32; 4]> {
+    pub(super) fn scrolled_box(&self, node: usize) -> Option<[i32; 4]> {
         let mut rect = *self.rectangles.get(node)?;
         if node != 0 {
             rect[1] = rect[1].saturating_sub(self.scroll_y());
@@ -72,23 +72,24 @@ impl Interaction {
         Some(rect)
     }
 
+    /// Project normal-flow geometry and apply the resolved sticky shift to the complete subtree.
+    pub(super) fn viewport_box(&self, node: usize) -> Option<[i32; 4]> {
+        let mut rect = self.scrolled_box(node)?;
+        rect[1] = rect[1].saturating_add(self.sticky.shift(node));
+        Some(rect)
+    }
+
     /// Intersect every enclosing scrollport for this node, excluding its own border box.
     fn pane_clip(&self, node: usize) -> Option<[i32; 4]> {
         let mut pane = self.panes.owner(node);
         let mut clip = None;
         while pane != 0 {
             let parent = self.panes.node(pane);
-            let rect = self.rectangles[parent];
-            clip = Some(clip.map_or(rect, |mut inner: [i32; 4]| {
-                inner[1] = inner[1].saturating_sub(self.scroll_for(pane).pixels());
-                intersect(inner, rect)
-            }));
+            let rect = self.viewport_box(parent)?;
+            clip = Some(clip.map_or(rect, |inner| intersect(inner, rect)));
             pane = self.panes.owner(parent);
         }
-        clip.map(|mut rect| {
-            rect[1] = rect[1].saturating_sub(self.scroll_y());
-            rect
-        })
+        clip
     }
 
     /// Apply ancestor clipping to an already projected node rectangle.
@@ -97,6 +98,20 @@ impl Interaction {
             .map_or(rect, |clip| intersect(rect, clip))
     }
 
+    /// Return the visible portion of a node after viewport and enclosing pane clipping.
+    pub fn visible_bounds(&self, node: usize) -> Option<[i32; 4]> {
+        let (w, h) = self.viewport?;
+        let rect = intersect(
+            self.clipped_box(node)?,
+            [
+                0,
+                0,
+                i32::try_from(w).unwrap_or(i32::MAX),
+                i32::try_from(h).unwrap_or(i32::MAX),
+            ],
+        );
+        (rect[2] > 0 && rect[3] > 0).then_some(rect)
+    }
     /// Share the same clip for visibility, pointer targeting, and wheel dispatch.
     pub(super) fn clipped_box(&self, node: usize) -> Option<[i32; 4]> {
         let rect = self.viewport_box(node)?;
@@ -136,7 +151,7 @@ impl Interaction {
 }
 
 /// Intersect two half-open rectangles while keeping empty intersections empty.
-fn intersect([x, y, w, h]: [i32; 4], [cx, cy, cw, ch]: [i32; 4]) -> [i32; 4] {
+pub(crate) fn intersect([x, y, w, h]: [i32; 4], [cx, cy, cw, ch]: [i32; 4]) -> [i32; 4] {
     let left = x.max(cx);
     let top = y.max(cy);
     [

@@ -84,6 +84,22 @@ impl Scope {
         if let Some(v) = e.attrs.get_mut("style") {
             *v = theme.inline(v, &e.origin)?;
         }
+        if e.tag == "img" {
+            if let Some(src) = e.attrs.remove("src") {
+                match self.argument(&src, Kind::Text, &e.origin)? {
+                    Value::Binding(field) => {
+                        e.attrs.insert("data-rui-src".into(), field);
+                    }
+                    Value::Literal(value) => {
+                        e.attrs.insert("src".into(), value);
+                    }
+                    Value::Missing => {
+                        e.attrs.insert("src".into(), String::new());
+                    }
+                    Value::Local(_) => return Err(e.origin.error("image source requires text")),
+                }
+            }
+        }
         for (attr, kind) in [
             ("data-text", Kind::Text),
             ("data-fill", Kind::Ratio),

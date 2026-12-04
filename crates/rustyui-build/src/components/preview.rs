@@ -80,7 +80,7 @@ impl Preview {
         for (k, v) in &e.attrs {
             write!(self.html, " {k}=\"{}\"", escaped(v)).unwrap();
         }
-        if e.tag == "input" && e.children.is_empty() {
+        if matches!(e.tag.as_str(), "input" | "img") && e.children.is_empty() {
             self.html.push_str("/>");
             return;
         }

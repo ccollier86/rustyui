@@ -1,13 +1,17 @@
 //! Run a compiled RustyUI screen on SDL2 or embed its painter and input adapter in an existing host.
 mod app;
+mod controllers;
 mod event;
 mod frontend;
 mod messages;
+mod navigation;
 pub use frontend::{run_frontend, Update};
 pub use messages::UiSender;
+pub use navigation::Navigation;
 mod input;
 mod line_fit;
 mod painter;
+mod texture;
 mod typeface;
 mod window;
 pub use app::{run, run_app, run_scheduled};

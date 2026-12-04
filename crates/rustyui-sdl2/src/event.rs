@@ -2,6 +2,8 @@
 use crate::Event;
 /// An input notification delivered to application logic on the window thread.
 pub enum AppEvent<'a> {
+    /// A direction or Back on a page with remote traversal enabled. Consume it to override the default.
+    Navigate(crate::Navigation<'a>),
     /// The model's requested frame deadline has arrived.
     Tick(std::time::Instant),
     /// A platform event, including dropped files and host wakeups.

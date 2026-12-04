@@ -82,6 +82,8 @@ where
         let arrow = Cursor::from_system(SystemCursor::Arrow).ok();
         let hand = Cursor::from_system(SystemCursor::Hand).ok();
         let mut hand_active = false;
+        let mut controllers = None;
+        let mut controllers_enabled = false;
         loop {
             let (next, next_key) = select(&model);
             if !std::ptr::eq(next, page) || next_key != key {
@@ -110,6 +112,12 @@ where
             view.canvas.set_draw_color(Color::RGB(20, 22, 19));
             view.canvas.clear();
             draw(&model, &mut state, view)?;
+            if controllers_enabled != state.directional_navigation() {
+                controllers_enabled = state.directional_navigation();
+                controllers = controllers_enabled
+                    .then(|| crate::controllers::Controllers::new(sdl))
+                    .flatten();
+            }
             let hovered = state.has_hovered_control();
             if hovered != hand_active {
                 if let Some(cursor) = if hovered { &hand } else { &arrow } {
@@ -142,6 +150,9 @@ where
                 } else {
                     pump.wait_event()
                 };
+                if let Some(controllers) = &mut controllers {
+                    controllers.handle(&event);
+                }
                 dirty |= update(&mut model, AppEvent::Platform(&event));
                 match event {
                     Event::Quit { .. }
@@ -162,8 +173,28 @@ where
                 if changed(&model, page, &key) {
                     break;
                 }
-                let input_changed =
-                    translate(&event).is_some_and(|input| state.handle_page(page, input));
+                let mut input_changed = false;
+                if let Some(input) = translate(&event) {
+                    let handled = std::cell::Cell::new(false);
+                    if let Some(command) = rustyui_canvas::NavigationKey::from_input(input)
+                        .filter(|_| state.directional_navigation())
+                    {
+                        dirty |= update(
+                            &mut model,
+                            AppEvent::Navigate(crate::Navigation {
+                                key: command,
+                                focused: state.focused_target(),
+                                handled: &handled,
+                            }),
+                        );
+                        if changed(&model, page, &key) {
+                            break;
+                        }
+                    }
+                    if !handled.get() {
+                        input_changed = state.handle_page(page, input);
+                    }
+                }
                 for edit in state.take_open_edits() {
                     if let rustyui_canvas::Edit::Open { panel, open } = edit {
                         dirty |= update(&mut model, AppEvent::Overlay(panel, open));

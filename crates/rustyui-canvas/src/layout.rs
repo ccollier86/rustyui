@@ -16,10 +16,32 @@ pub fn resolve_page(
         .iter()
         .skip(1)
         .any(|(_, s)| s.overflow.y == Overflow::Scroll);
+    let has_sticky = nodes
+        .iter()
+        .skip(1)
+        .any(|(_, s)| s.position == Position::Sticky);
+    let mut sticky = crate::interaction::StickyLayout::default();
     let mut tree = TaffyTree::<()>::new();
     let mut ids = Vec::with_capacity(nodes.len());
     let mut parents = Vec::with_capacity(nodes.len());
     for (i, (parent, mut style)) in nodes.into_iter().enumerate() {
+        if has_sticky {
+            let mut owner = sticky.owners.get(parent).copied().unwrap_or(0);
+            if i > 0 && style.position == Position::Sticky {
+                if let Some(top) = style.inset.top.resolve_to_option(0.0, |_, _| 0.0) {
+                    sticky.entries.push(crate::interaction::Sticky {
+                        node: i,
+                        parent,
+                        inset: top.round() as i32,
+                        bottom_gap: 0,
+                        shift: 0,
+                    });
+                    owner = sticky.entries.len();
+                    style.inset = Style::default().inset;
+                }
+            }
+            sticky.owners.push(owner);
+        }
         if i == 0 {
             style.size = Size {
                 width: length(viewport.0 as f32),
@@ -50,6 +72,12 @@ pub fn resolve_page(
     let mut owners = Vec::new();
     let mut scroll_y = 0..=0;
     let mut rects = Vec::<[i32; 4]>::with_capacity(ids.len());
+    for entry in &mut sticky.entries {
+        let parent = tree.layout(ids[entry.parent]).map_err(|e| e.to_string())?;
+        let child = tree.layout(ids[entry.node]).map_err(|e| e.to_string())?;
+        entry.bottom_gap =
+            (parent.padding.bottom + parent.border.bottom + child.margin.bottom).round() as i32;
+    }
     for (i, id) in ids.into_iter().enumerate() {
         let l = tree.layout(id).map_err(|e| e.to_string())?;
         let mut owner = owners.get(parents[i]).copied().unwrap_or(0);
@@ -88,6 +116,7 @@ pub fn resolve_page(
     }
     Ok(crate::PageGeometry {
         boxes: rects,
+        sticky,
         owners,
         panes,
         scroll_y,
