@@ -18,5 +18,7 @@ jobs:
         run: cargo fmt --all --check
       - name: Test native hosts and compiler
         run: cargo test --locked --workspace -- --test-threads=1
+      - name: Exercise remote navigation and typed worker delivery
+        run: cargo test --locked -p cue-library --example tv_browser -- --test-threads=1
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
