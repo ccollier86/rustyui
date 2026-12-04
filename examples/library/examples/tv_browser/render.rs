@@ -49,7 +49,9 @@ impl Browser {
                 details::paint_with_props(&mut p, state, &props)
             }
             Route::TvLive => {
-                if state.focused_target().is_none() {
+                if let Some(action) = self.guide_focus.take() {
+                    state.focus_action(&guide::PAGE, guide::action, action);
+                } else if state.focused_target().is_none() {
                     state.focus_action(&guide::PAGE, guide::action, guide::Action::Expand);
                 }
                 guide::paint_with_props(

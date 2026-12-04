@@ -24,6 +24,7 @@ fn initial() -> Browser {
         sender: None,
         focus: Cell::new(Some(details::Action::Season { key: 2 })),
         enter_episodes: false,
+        guide_focus: Cell::new(None),
         frame: 0,
         next: Instant::now(),
     }

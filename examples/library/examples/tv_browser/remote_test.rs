@@ -1,5 +1,5 @@
 //! Drive the TV browser through the real SDL event loop, typed worker inbox and compiled action maps.
-use super::{details, initial, Route};
+use super::{details, guide, initial, Route};
 use rustyui_sdl2::{AppEvent, Event, Update};
 use sdl2::controller::Button;
 use std::time::{Duration, Instant};
@@ -81,11 +81,27 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
                     }
                     Button::B
                 }
-                7 => {
-                    if m.route != Route::TvLive {
+                7..=15 => {
+                    use guide::Action::*;
+                    let steps = [
+                        (Expand, Button::DPadDown),
+                        (Weather, Button::DPadRight),
+                        (Feature, Button::DPadLeft),
+                        (Weather, Button::DPadDown),
+                        (Match, Button::DPadUp),
+                        (Weather, Button::B),
+                        (Toolbar, Button::B),
+                        (Categories, Button::B),
+                        (Sidebar, Button::B),
+                    ];
+                    let (expected, input) = steps[step - 7];
+                    if m.route != Route::TvLive
+                        || state.focused_target().and_then(|a| a.action(guide::action))
+                            != Some(expected)
+                    {
                         return Ok(());
                     }
-                    Button::B
+                    input
                 }
                 _ => {
                     if m.route == Route::TvDetails {
@@ -103,6 +119,6 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
             Ok(())
         },
     )?;
-    assert_eq!((step, replies), (8, 1));
+    assert_eq!((step, replies), (16, 1));
     Ok(())
 }

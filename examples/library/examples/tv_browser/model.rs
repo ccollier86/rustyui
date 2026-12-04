@@ -16,6 +16,7 @@ pub(super) struct Browser {
     pub(super) sender: Option<UiSender<Loaded>>,
     pub(super) focus: Cell<Option<details::Action>>,
     pub(super) enter_episodes: bool,
+    pub(super) guide_focus: Cell<Option<guide::Action>>,
     pub(super) frame: u32,
     pub(super) next: Instant,
 }
@@ -86,13 +87,33 @@ impl Browser {
                         .set(Some(details::Action::Season { key: self.selected }));
                     return true;
                 }
-                (Route::TvFullscreen | Route::TvLive, NavigationKey::Back) => {
+                (Route::TvLive, NavigationKey::Down)
+                    if nav.focused_action(guide::action) == Some(guide::Action::Expand) =>
+                {
                     nav.consume();
-                    self.route = if self.route == Route::TvFullscreen {
-                        Route::TvLive
-                    } else {
-                        Route::TvDetails
+                    self.guide_focus.set(Some(guide::Action::Weather));
+                    return true;
+                }
+                (Route::TvLive, NavigationKey::Back) => {
+                    use guide::Action::*;
+                    nav.consume();
+                    let target = match nav.focused_action(guide::action) {
+                        Some(Weather | News | Feature | Match | Highlights) => Some(Toolbar),
+                        Some(Toolbar) => Some(Categories),
+                        Some(Categories) => Some(Sidebar),
+                        _ => None,
                     };
+                    self.guide_focus.set(target);
+                    if target.is_none() {
+                        self.route = Route::TvDetails;
+                        self.focus
+                            .set(Some(details::Action::Season { key: self.selected }));
+                    }
+                    return true;
+                }
+                (Route::TvFullscreen, NavigationKey::Back) => {
+                    nav.consume();
+                    self.route = Route::TvLive;
                     return true;
                 }
                 _ => (),
@@ -107,7 +128,7 @@ impl Browser {
                 }
                 None => return false,
             },
-            Route::TvLive if event.action(guide::action).is_some() => {
+            Route::TvLive if event.action(guide::action) == Some(guide::Action::Expand) => {
                 self.route = Route::TvFullscreen
             }
             Route::TvFullscreen if event.action(full::action).is_some() => {

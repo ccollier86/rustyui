@@ -20,5 +20,17 @@ jobs:
         run: cargo test --locked --workspace -- --test-threads=1
       - name: Exercise remote navigation and typed worker delivery
         run: cargo test --locked -p cue-library --example tv_browser -- --test-threads=1
+      - name: Compare generated TV preview with Chromium
+        shell: bash
+        run: |
+          fixture=$(mktemp -d "$RUNNER_TEMP/rustyui-browser.XXXXXXXX")
+          owner="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "$owner" > "$fixture/.rustyui-owner"
+          # Remove only this runner's test installation after the browser helper closes Chromium.
+          trap 'if [[ -f "$fixture/.rustyui-owner" && "$(cat "$fixture/.rustyui-owner")" == "$owner" ]]; then rm -rf -- "$fixture"; fi' EXIT
+          npm install --prefix "$fixture" --no-audit --no-fund playwright-core@1.56.1
+          export RUSTYUI_PLAYWRIGHT="$fixture/node_modules/playwright-core"
+          export RUSTYUI_CHROMIUM="$(command -v google-chrome)"
+          node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings

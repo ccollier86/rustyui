@@ -5,11 +5,32 @@
     .header { height:36px; flex-shrink:0 }
     .preview { display:flex; flex-direction:column; justify-content:flex-end; width:75%; height:100px; flex-shrink:0; background-color:#101216; object-fit:contain }
     .caption { height:24px; background-color:#234567 }
+    .bar { display:flex; gap:4px; height:32px }
+    .slot { height:32px; background-color:#263a4d; color:#ffffff }
+    .slot:focus-visible { background-color:#357ab8 }
+    .small { width:20% }
+    .wide { width:60% }
+    .half { width:50% }
     .schedule { height:240px; flex-shrink:0 }
   </style>
   <header class="header"><h1>Live guide</h1></header>
   <surface id="channel" class="preview">
     <button class="caption" type="button" data-action="expand"><span>{caption}</span></button>
   </surface>
-  <section class="schedule"><p>On now</p></section>
+  <section class="schedule">
+    <div class="bar">
+      <button class="slot" type="button" data-action="sidebar" style="width:25%"><span>Home</span></button>
+      <button class="slot" type="button" data-action="categories" style="width:30%"><span>Categories</span></button>
+      <button class="slot" type="button" data-action="toolbar" style="width:35%"><span>On now</span></button>
+    </div>
+    <div class="bar">
+      <button class="slot small" type="button" data-action="news"><span>News</span></button>
+      <button class="slot small" type="button" data-action="weather"><span>Weather</span></button>
+      <button class="slot wide" type="button" data-action="feature"><span>Feature</span></button>
+    </div>
+    <div class="bar">
+      <button class="slot half" type="button" data-action="match"><span>Match</span></button>
+      <button class="slot half" type="button" data-action="highlights"><span>Highlights</span></button>
+    </div>
+  </section>
 </main>

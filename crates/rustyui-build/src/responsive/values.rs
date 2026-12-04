@@ -3,13 +3,17 @@ use std::collections::BTreeMap;
 
 /// Accept a finite numeric literal and emit it as an unambiguous Rust f32 constant.
 pub(super) fn number(s: &str) -> Result<String, String> {
+    Ok(format!("{:?}f32", magnitude(s)?))
+}
+/// Read a finite nonnegative CSS scalar for build-time arithmetic.
+fn magnitude(s: &str) -> Result<f32, String> {
     let n = s
         .parse::<f32>()
         .map_err(|_| format!("invalid CSS number '{s}'"))?;
     if !n.is_finite() || n < 0.0 {
         return Err(format!("expected a finite nonnegative number, got '{s}'"));
     }
-    Ok(format!("{n:?}f32"))
+    Ok(n)
 }
 /// Translate CSS pixels, percentages and automatic sizes without retaining the CSS string.
 pub(super) fn dim(s: &str, auto: bool) -> Result<String, String> {
@@ -23,7 +27,7 @@ pub(super) fn dim(s: &str, auto: bool) -> Result<String, String> {
         return Ok(format!("length({})", number(n)?));
     }
     if let Some(n) = s.strip_suffix('%') {
-        return Ok(format!("percent({} / 100.0)", number(n)?));
+        return Ok(format!("percent({:?}f32)", magnitude(n)? / 100.0));
     }
     Err(format!(
         "expected px{} or % in '{s}'",
