@@ -1,7 +1,7 @@
 <!-- Show how to build a searchable native catalog from reusable, model-driven HTML components. -->
 # Search, shelves, and playback controls
 
-Run Discover from the repository. Type **South**, press Enter, then Tab to the seek bar and press the right arrow. Both shelves show the updated watch progress for Southbound. Clear the search to bring the other titles back. Use a horizontal trackpad gesture or arrow-key focus to move through a shelf.
+Open Discover and press Tab to focus the search field. Type **South**, press Enter, then Tab to the seek bar and press the right arrow. Both shelves show the updated watch progress for Southbound. Clear the search to bring the other titles back. Use a horizontal trackpad gesture or arrow-key focus to move through a shelf.
 
 ```sh
 cargo run --locked -p cue-library --example discover
