@@ -64,10 +64,19 @@ jobs:
           echo "$owner" > "$bundle/.rustyui-owner"
           # Release the runner's staging tree after archiving its named deliverables.
           trap 'if [[ -f "$bundle/.rustyui-owner" && "$(cat "$bundle/.rustyui-owner")" == "$owner" ]]; then rm -rf -- "$bundle"; fi' EXIT
-          cp target/release/examples/tv_browser "$bundle/TV Browser"
+          app="$bundle/TV Browser.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp target/release/examples/tv_browser "$app/Contents/MacOS/tv_browser"
+          plutil -create xml1 "$app/Contents/Info.plist"
+          plutil -insert CFBundleIdentifier -string dev.rustyui.tv-browser "$app/Contents/Info.plist"
+          plutil -insert CFBundleExecutable -string tv_browser "$app/Contents/Info.plist"
+          plutil -insert CFBundleName -string "TV Browser" "$app/Contents/Info.plist"
+          plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
+          codesign --force --sign - "$app"
+          codesign --verify --strict "$app"
           cp "$(python3 scripts/view-output preview tv_details -p cue-library)" "$bundle/tv_details.html"
           cp "$(python3 scripts/view-output source tv_details -p cue-library)" "$bundle/tv_details.rs"
-          tar -czf "$RUNNER_TEMP/tv-browser-macos-arm64.tar.gz" -C "$bundle" "TV Browser" tv_details.html tv_details.rs
+          tar -czf "$RUNNER_TEMP/tv-browser-macos-arm64.tar.gz" -C "$bundle" "TV Browser.app" tv_details.html tv_details.rs
       - uses: actions/upload-artifact@v4
         with:
           name: tv-browser-macos-arm64
