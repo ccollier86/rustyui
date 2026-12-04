@@ -64,6 +64,18 @@ pub enum Face {
 
 /// Draw in logical pixels with opaque 0xRRGGBB colors. The caller owns presentation.
 pub trait Painter {
+    /// Draw within a logical rectangle intersected with the host clip and restore the previous clip on return.
+    /// A custom painter needs this operation for pages with nested scroll containers.
+    fn with_clip(
+        &mut self,
+        _rect: [i32; 4],
+        _draw: impl FnOnce(&mut Self) -> Result<(), String>,
+    ) -> Result<(), String>
+    where
+        Self: Sized,
+    {
+        Err("nested scrolling requires rectangular clipping in the host painter".into())
+    }
     /// Fit a single line inside (x, y, width), using an ellipsis when it overflows.
     fn ellipsized(
         &mut self,

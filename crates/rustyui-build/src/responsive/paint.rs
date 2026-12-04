@@ -3,7 +3,12 @@ use super::BoxDef;
 use std::fmt::Write;
 
 /// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
-pub(super) fn node(n: &BoxDef, index: Option<&str>, value: &str) -> String {
+pub(super) fn node(
+    n: &BoxDef,
+    index: Option<&str>,
+    value: &str,
+    clip_node: Option<&str>,
+) -> String {
     let mut drawing = String::new();
 
     if let (Some(index), Some(control)) = (index, &n.control) {
@@ -39,6 +44,9 @@ pub(super) fn node(n: &BoxDef, index: Option<&str>, value: &str) -> String {
     if !n.label.is_empty() || n.field.is_some() {
         let face = if n.bold { "Bold" } else { "Sans" };
         writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+    }
+    if let Some(node) = clip_node.filter(|_| !drawing.is_empty()) {
+        return format!("        state.with_node_clip({node},p,|p| {{\n{drawing}            Ok(())\n        }})?;\n");
     }
     drawing
 }

@@ -104,6 +104,7 @@ pub(super) fn module(
                 .as_ref()
                 .map(|_| "node.button.expect(\"compiled button\")"),
             &value,
+            (i > 0 && nodes[n.parent].clip_children).then_some("i"),
         );
         if !drawing.is_empty() {
             writeln!(out, "            {i}=>{{\n{drawing}            }}").unwrap();

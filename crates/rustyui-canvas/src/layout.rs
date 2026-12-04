@@ -7,14 +7,15 @@ pub fn resolve(viewport: (u32, u32), nodes: Vec<(usize, Style)>) -> Result<Vec<[
     Ok(resolve_page(viewport, nodes)?.boxes)
 }
 
-/// Solve the page once and retain Taffy's reachable root scroll extent alongside its boxes.
+/// Solve the page once, recording the reachable offsets and owning pane for each scrollable subtree.
 pub fn resolve_page(
     viewport: (u32, u32),
     nodes: Vec<(usize, Style)>,
 ) -> Result<crate::PageGeometry, String> {
-    let scrollable = nodes
-        .first()
-        .is_some_and(|(_, style)| style.overflow.y == Overflow::Scroll);
+    let nested = nodes
+        .iter()
+        .skip(1)
+        .any(|(_, s)| s.overflow.y == Overflow::Scroll);
     let mut tree = TaffyTree::<()>::new();
     let mut ids = Vec::with_capacity(nodes.len());
     let mut parents = Vec::with_capacity(nodes.len());
@@ -45,9 +46,34 @@ pub fn resolve_page(
         },
     )
     .map_err(|e| e.to_string())?;
+    let mut panes = Vec::new();
+    let mut owners = Vec::new();
+    let mut scroll_y = 0..=0;
     let mut rects = Vec::<[i32; 4]>::with_capacity(ids.len());
     for (i, id) in ids.into_iter().enumerate() {
         let l = tree.layout(id).map_err(|e| e.to_string())?;
+        let mut owner = owners.get(parents[i]).copied().unwrap_or(0);
+        if tree.style(id).map_err(|e| e.to_string())?.overflow.y == Overflow::Scroll {
+            let limit = l.scroll_height().round() as i32;
+            let range = if l.scrollable_overflow_rect.is_reversed().y {
+                -limit..=0
+            } else {
+                0..=limit
+            };
+            if i == 0 {
+                scroll_y = range;
+            } else {
+                panes.push(crate::geometry::PaneGeometry {
+                    node: i,
+                    identity: (i, None),
+                    range,
+                });
+                owner = panes.len();
+            }
+        }
+        if nested {
+            owners.push(owner);
+        }
         let [px, py, ..] = rects.get(parents[i]).copied().unwrap_or_default();
         rects.push([
             px + l.location.x as i32,
@@ -56,19 +82,14 @@ pub fn resolve_page(
             l.size.height as i32,
         ]);
     }
-    let root = tree.layout(root).map_err(|e| e.to_string())?;
-    let limit = if scrollable {
-        root.scroll_height().round() as i32
-    } else {
-        0
-    };
-    let scroll_y = if root.scrollable_overflow_rect.is_reversed().y {
-        -limit..=0
-    } else {
-        0..=limit
-    };
+    // Each child's owner is now known. A pane's own border box belongs to its enclosing pane.
+    for pane in panes.iter().rev() {
+        owners[pane.node] = owners[parents[pane.node]];
+    }
     Ok(crate::PageGeometry {
         boxes: rects,
+        owners,
+        panes,
         scroll_y,
     })
 }

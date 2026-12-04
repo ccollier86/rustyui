@@ -2,6 +2,7 @@
 mod accessibility;
 mod collection;
 mod overlay;
+mod panes;
 mod scroll;
 mod scrollbar;
 use crate::{Command, Controls, Input, Page, Tab};
@@ -31,13 +32,14 @@ pub struct Interaction {
     viewport: Option<(u32, u32)>,
     rectangles: Vec<[i32; 4]>,
     scroll: scroll::VerticalScroll,
+    panes: panes::Panes,
     thumb_grab: Option<f64>,
     collection: Option<Box<crate::collection::Collection>>,
 }
 
 /// Test a logical point using the same half-open edges as a painted rectangle.
 fn contains([x, y, w, h]: [i32; 4], point: (i32, i32)) -> bool {
-    (x..x + w).contains(&point.0) && (y..y + h).contains(&point.1)
+    (x..x.saturating_add(w)).contains(&point.0) && (y..y.saturating_add(h)).contains(&point.1)
 }
 
 /// Visit button indexes once, starting after the current index and wrapping.
@@ -248,7 +250,7 @@ impl Interaction {
                 && page.behavior(source).overlay.is_some() == panel
                 && contains(
                     self.button_node(page, i)
-                        .and_then(|node| self.viewport_box(node))
+                        .and_then(|node| self.clipped_box(node))
                         .unwrap_or(page.controls.buttons[source].bounds),
                     at,
                 )
@@ -341,8 +343,12 @@ impl Interaction {
         }
         let mut changed = false;
         match input {
+            Input::ScrollAt { x, y, pixels } => {
+                self.pointer = Some((x, y));
+                changed = self.wheel(pixels);
+            }
             Input::Scroll(pixels) => changed = self.wheel(pixels),
-            Input::PageDown | Input::PageUp => changed = self.scroll_key(input),
+            Input::PageDown | Input::PageUp => changed = self.scroll_key(page, input),
             Input::Move(x, y) => {
                 self.pointer = Some((x, y));
                 changed = self.drag_range(page, x);
@@ -398,7 +404,7 @@ impl Interaction {
                 if self.virtual_wrap(back, next) {
                     self.focus_edge = Some(back);
                     self.focus = None;
-                    changed = self.scroll_key(Input::TabEdge(back));
+                    changed = self.move_to_root_edge(back);
                 } else {
                     self.focus = next;
                     changed = self.reveal_focus(page);
@@ -437,10 +443,10 @@ impl Interaction {
                             changed = self.activate(page, i)
                         }
                     } else {
-                        changed = self.scroll_key(input);
+                        changed = self.scroll_key(page, input);
                     }
                 } else {
-                    changed = self.scroll_key(input);
+                    changed = self.scroll_key(page, input);
                 }
             }
             Input::Enter => {

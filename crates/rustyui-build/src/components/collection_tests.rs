@@ -120,16 +120,15 @@ fn preview_samples_do_not_change_native_source() {
 }
 
 #[test]
-/// Diagnose a nested scroll container at the authored element that owns the declaration.
-fn nested_scrolling_identifies_the_authored_element() {
-    let err = build(
+/// Compile the same nested scroll declaration into the native layout and HTML preview.
+fn nested_scroll_container_compiles() {
+    let (rust, preview) = build(
         "<p>First</p>\n<section style='overflow-y:auto'><p>Next</p></section>",
         &[],
     )
-    .unwrap_err();
-    assert_eq!(err.path(), Path::new("queue.html"));
-    assert_eq!(err.position().0, 3);
-    assert!(err.message().contains("responsive <main> root"), "{err}");
+    .unwrap();
+    assert!(rust.contains("Overflow::Scroll"));
+    assert!(preview.contains("overflow-y:auto"));
 }
 
 #[test]

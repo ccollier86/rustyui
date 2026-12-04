@@ -46,6 +46,22 @@ fn channels(rgb: u32) -> (u8, u8, u8) {
 }
 
 impl Painter for SdlPainter<'_> {
+    /// Intersect the pane with the caller's scissor and restore it even if drawing returns an error.
+    fn with_clip(
+        &mut self,
+        [x, y, w, h]: [i32; 4],
+        draw: impl FnOnce(&mut Self) -> Result<(), String>,
+    ) -> Result<(), String> {
+        if w <= 0 || h <= 0 {
+            return Ok(());
+        }
+        let old = self.canvas.clip_rect();
+        self.canvas
+            .set_clip_rect(old.intersection(Rect::new(x, y, w as u32, h as u32).into()));
+        let result = draw(self);
+        self.canvas.set_clip_rect(old);
+        result
+    }
     /// Composite a half-opaque black layer and restore the host's previous drawing state.
     fn backdrop(&mut self, (w, h): (u32, u32)) -> Result<(), String> {
         let blend = self.canvas.blend_mode();

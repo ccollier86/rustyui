@@ -1,8 +1,8 @@
-//! Track a responsive root's scroll position and project document geometry into the window.
+//! Apply wheel and keyboard motion and reveal focus through a chain of scrollable ancestors.
 use super::Interaction;
 use crate::{Page, PageGeometry};
+use std::ops::RangeInclusive;
 
-/// Scroll motion retains fractional input between logical pixel boundaries.
 #[derive(Default)]
 pub(super) struct VerticalScroll {
     pub(super) min: i32,
@@ -10,40 +10,38 @@ pub(super) struct VerticalScroll {
     pub(super) offset: f64,
 }
 
+impl VerticalScroll {
+    /// Clamp a retained fractional position when the reachable content extent changes.
+    pub(super) fn set_range(&mut self, range: RangeInclusive<i32>) {
+        self.min = (*range.start()).min(0);
+        self.max = (*range.end()).max(0);
+        self.offset = self.offset.clamp(self.min.into(), self.max.into());
+    }
+
+    /// Round the accumulated input only when computing actual paint or input positions.
+    pub(super) fn pixels(&self) -> i32 {
+        self.offset.round() as i32
+    }
+}
+
 impl Interaction {
-    /// Install a successful layout, clamping the viewport to the new content extent.
+    /// Install a successful layout, clamping each scrollport independently.
     pub(super) fn install_geometry(&mut self, geometry: PageGeometry) {
         self.thumb_grab = None;
         self.rectangles = geometry.boxes;
-        let (min, max) = geometry.scroll_y.into_inner();
-        self.scroll.min = min.min(0);
-        self.scroll.max = max.max(0);
-        self.scroll.offset = self
-            .scroll
-            .offset
-            .clamp(self.scroll.min as f64, self.scroll.max as f64);
+        self.panes.install(geometry.panes, geometry.owners);
+        self.scroll.set_range(geometry.scroll_y);
     }
 
     /// Read the root's current scroll offset in logical pixels.
     pub fn scroll_y(&self) -> i32 {
-        self.scroll.offset.round() as i32
+        self.scroll.pixels()
     }
 
-    /// Project one document rectangle to the viewport while keeping the root background stationary.
-    pub(super) fn viewport_box(&self, node: usize) -> Option<[i32; 4]> {
-        let [x, y, w, h] = *self.rectangles.get(node)?;
-        let top = if node == 0 {
-            y
-        } else {
-            y.saturating_sub(self.scroll_y())
-        };
-        Some([x, top, w, h])
-    }
-
-    /// Return a visible box for painting, skipping offscreen text shaping and filling.
+    /// Return the original projected box for painting if any part survives ancestor and window clipping.
     pub fn paint_bounds(&self, node: usize) -> Result<Option<[i32; 4]>, String> {
         let rect = self.bounds(node)?;
-        let [x, y, w, h] = rect;
+        let [x, y, w, h] = self.clip_box(node, rect);
         let (vw, vh) = self
             .viewport
             .ok_or("resize the responsive page before drawing")?;
@@ -56,15 +54,15 @@ impl Interaction {
         Ok(visible.then_some(rect))
     }
 
-    /// Move the root viewport by logical pixels and cancel a pointer press when its target moves.
-    pub(super) fn move_scroll(&mut self, delta: f64) -> bool {
+    /// Move one scrollport by logical pixels and cancel a press when its target moves.
+    fn move_pane(&mut self, pane: usize, delta: f64) -> bool {
         if !delta.is_finite() {
             return false;
         }
-        let before = self.scroll_y();
-        self.scroll.offset =
-            (self.scroll.offset + delta).clamp(self.scroll.min as f64, self.scroll.max as f64);
-        let moved = before != self.scroll_y();
+        let s = self.scroll_for_mut(pane);
+        let before = s.pixels();
+        s.offset = (s.offset + delta).clamp(s.min.into(), s.max.into());
+        let moved = before != s.pixels();
         if moved {
             self.pressed = None;
             self.outside_down = false;
@@ -72,33 +70,52 @@ impl Interaction {
         moved
     }
 
-    /// Scroll by a host-supplied distance, returning whether the window needs repainting.
-    pub(super) fn wheel(&mut self, pixels: f32) -> bool {
-        self.move_scroll(f64::from(pixels))
+    /// Move the root scrollbar independently of the pointer's current pane.
+    pub(super) fn move_scroll(&mut self, delta: f64) -> bool {
+        self.move_pane(0, delta)
     }
 
-    /// Move one visible page, a keyboard line, or directly to either reachable edge.
-    pub(super) fn scroll_key(&mut self, input: crate::Input) -> bool {
+    /// Scroll the container under the pointer, consuming motion at its edges.
+    pub(super) fn wheel(&mut self, pixels: f32) -> bool {
+        self.move_pane(self.wheel_pane(), pixels.into())
+    }
+
+    /// Jump the virtual list to the opposite end of its root when keyboard focus wraps.
+    pub(super) fn move_to_root_edge(&mut self, end: bool) -> bool {
+        let edge = if end {
+            self.scroll.max
+        } else {
+            self.scroll.min
+        };
+        self.move_scroll(f64::from(edge) - self.scroll.offset)
+    }
+
+    /// Send navigation keys to the focused control's nearest scrollable ancestor.
+    pub(super) fn scroll_key(&mut self, page: &Page<'_>, input: crate::Input) -> bool {
         use crate::Input;
-        let distance = match input {
-            Input::PageDown | Input::PageUp => {
-                let h = self.viewport.map_or(0, |(_, h)| h) as f64;
-                if matches!(input, Input::PageDown) {
-                    h
-                } else {
-                    -h
-                }
-            }
-            Input::TabEdge(false) => f64::from(self.scroll.min) - self.scroll.offset,
-            Input::TabEdge(true) => f64::from(self.scroll.max) - self.scroll.offset,
+        let pane = self
+            .focus
+            .and_then(|b| self.button_node(page, b))
+            .map_or(0, |n| self.panes.owner(n));
+        let scroll = self.scroll_for(pane);
+        let height = if pane == 0 {
+            self.viewport.map_or(0.0, |(_, h)| f64::from(h))
+        } else {
+            f64::from(self.rectangles[self.panes.node(pane)][3])
+        };
+        let delta = match input {
+            Input::PageDown => height,
+            Input::PageUp => -height,
+            Input::TabEdge(false) => f64::from(scroll.min) - scroll.offset,
+            Input::TabEdge(true) => f64::from(scroll.max) - scroll.offset,
             Input::Vertical(true) => -40.0,
             Input::Vertical(false) => 40.0,
             _ => return false,
         };
-        self.move_scroll(distance)
+        self.move_pane(pane, delta)
     }
 
-    /// Reveal keyboard focus by the smallest movement that brings its button into view.
+    /// Reveal the focused box from the innermost pane out, moving an ancestor only when needed.
     pub(super) fn reveal_focus(&mut self, page: &Page<'_>) -> bool {
         if !self.keyboard {
             return false;
@@ -109,17 +126,36 @@ impl Interaction {
         let Some([_, y, _, h]) = self.viewport_box(node) else {
             return false;
         };
-        let viewport = self.viewport.map_or(0, |(_, h)| h) as i64;
-        let bottom = i64::from(y) + i64::from(h);
-        let delta = if i64::from(y) < 0 && bottom > viewport {
-            0
-        } else if y < 0 {
-            i64::from(y)
-        } else if bottom > viewport {
-            i64::from(y).min(bottom - viewport)
-        } else {
-            0
-        };
-        self.move_scroll(delta as f64)
+        let (mut top, mut bottom) = (i64::from(y), i64::from(y) + i64::from(h));
+        let mut pane = self.panes.owner(node);
+        let mut moved = false;
+        loop {
+            let (start, end) = if pane == 0 {
+                (0, self.viewport.map_or(0, |(_, h)| i64::from(h)))
+            } else {
+                let [_, py, _, ph] = self
+                    .viewport_box(self.panes.node(pane))
+                    .expect("installed pane");
+                (i64::from(py), i64::from(py) + i64::from(ph))
+            };
+            let delta = if top < start && bottom > end {
+                0
+            } else if top < start {
+                top - start
+            } else if bottom > end {
+                (top - start).min(bottom - end)
+            } else {
+                0
+            };
+            let before = self.scroll_for(pane).pixels();
+            moved |= self.move_pane(pane, delta as f64);
+            if pane == 0 {
+                return moved;
+            }
+            let applied = i64::from(self.scroll_for(pane).pixels()) - i64::from(before);
+            top = (top - applied).clamp(start, end);
+            bottom = (bottom - applied).clamp(start, end);
+            pane = self.panes.owner(self.panes.node(pane));
+        }
     }
 }

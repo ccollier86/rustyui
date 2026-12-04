@@ -135,6 +135,16 @@ impl Collection {
     /// Resolve mounted geometry and translate a virtual window into document coordinates.
     pub fn geometry(&self, size: (u32, u32)) -> Result<crate::PageGeometry, String> {
         let mut geometry = (self.template.reflow)(size, &self.nodes)?;
+        for pane in &mut geometry.panes {
+            let node = &self.nodes[pane.node];
+            let groups = self.template.repeats;
+            let group = groups.partition_point(|&(_, end)| end <= node.template);
+            let key = groups
+                .get(group)
+                .filter(|&&(start, _)| start <= node.template)
+                .map(|_| self.keys[group][node.row]);
+            pane.identity = (node.template, key);
+        }
         if let Some(w) = &self.window {
             let start = self.template.repeats[0].0;
             for (r, n) in geometry.boxes.iter_mut().zip(&self.nodes) {

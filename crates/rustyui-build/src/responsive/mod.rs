@@ -19,6 +19,7 @@ use std::{
 pub(crate) const SHELL:&str="main [hidden] { display:none!important } html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
 
 struct BoxDef {
+    clip_children: bool,
     visible: Option<conditions::Flag>,
     disabled: Option<conditions::Flag>,
     icon: Option<icon::Icon>,
@@ -90,6 +91,7 @@ pub(super) fn compile(
                 | "header"
                 | "footer"
                 | "article"
+                | "aside"
                 | "div"
                 | "h1"
                 | "h2"
@@ -179,12 +181,6 @@ pub(super) fn compile(
                 backgrounds.clear();
             }
             d.extend(props);
-        }
-        if n != root && d.contains_key("overflow-y") {
-            return Err(err(
-                n,
-                "vertical scrolling currently belongs on the responsive <main> root".into(),
-            ));
         }
         if n == root {
             root_css = d.clone();
@@ -318,6 +314,8 @@ pub(super) fn compile(
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
         boxes.push(BoxDef {
+            clip_children: inherited.is_some_and(|p| p.clip_children)
+                || (n != root && d.contains_key("overflow-y")),
             visible: conditions::read(n, "data-rui-if", group).map_err(|s| err(n, s.into()))?,
             disabled: conditions::read(n, "data-rui-disabled", group)
                 .map_err(|s| err(n, s.into()))?,

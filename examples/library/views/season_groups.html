@@ -1,0 +1,14 @@
+<!-- Show a separately scrollable episode list for each keyed season inside a bounded browser. -->
+<main data-responsive="true" data-viewport="240x160" title="Season groups">
+  <style>
+    .browser { display:flex; flex-direction:column; height:70px; overflow-y:auto }
+    .season { display:flex; flex-direction:column; height:54px; flex-shrink:0; overflow-y:auto }
+    .entry { height:36px; flex-shrink:0; background-color:#557799 }
+  </style>
+  <section class="browser">
+    <aside class="season" each="seasons as season" key="season.id">
+      <button class="entry" type="button" data-action="first"><span>{season.title}</span></button>
+      <button class="entry" type="button" data-action="next"><span>Next episode</span></button>
+    </aside>
+  </section>
+</main>

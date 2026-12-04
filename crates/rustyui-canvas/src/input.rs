@@ -12,8 +12,17 @@ pub enum Input {
     Leave,
     /// The window lost input focus.
     Blur,
-    /// Scroll the root vertically by logical pixels. Positive values move toward later content.
+    /// Scroll at the last pointer location, falling back to the root. Positive pixels move toward later content.
     Scroll(f32),
+    /// Deliver a wheel event with its current logical pointer location.
+    ScrollAt {
+        /// Pointer x coordinate.
+        x: i32,
+        /// Pointer y coordinate.
+        y: i32,
+        /// Vertical distance in logical pixels.
+        pixels: f32,
+    },
     /// Scroll one viewport toward the beginning of the page.
     PageUp,
     /// Scroll one viewport toward the end of the page.

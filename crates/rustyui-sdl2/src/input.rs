@@ -25,6 +25,8 @@ pub fn translate(event: &Event) -> Option<Input> {
         Event::MouseWheel {
             y,
             precise_y,
+            mouse_x,
+            mouse_y,
             direction,
             ..
         } => {
@@ -38,7 +40,11 @@ pub fn translate(event: &Event) -> Option<Input> {
             } else {
                 -1.0
             };
-            Input::Scroll(sign * ticks * 40.0)
+            Input::ScrollAt {
+                x: mouse_x,
+                y: mouse_y,
+                pixels: sign * ticks * 40.0,
+            }
         }
         Event::KeyDown {
             keycode: Some(Keycode::PageUp),

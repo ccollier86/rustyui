@@ -102,4 +102,4 @@ cargo build --release --locked -p cue-library --bin cue-queue
 cargo tree --locked -p cue-library -e normal
 ```
 
-Use the supported-feature matrix to check a proposed screen before migrating it. The current responsive backend handles single-line text and root scrolling. Nested scroll regions, full text editing, official Tailwind integration and a platform accessibility tree remain release work. Measure startup, memory and frame cost on the hardware you intend to ship. [Responsive coverage](responsive-layout.md) · [Release gates](frontend-roadmap.md) · [Verification protocol](verification.md)
+Use the supported-feature matrix to check a proposed screen before migrating it. The current responsive backend handles single-line text and independently scrolling panes. Full text editing, official Tailwind integration and a platform accessibility tree remain release work. Measure startup, memory and frame cost on the hardware you intend to ship. [Responsive coverage](responsive-layout.md) · [Release gates](frontend-roadmap.md) · [Verification protocol](verification.md)

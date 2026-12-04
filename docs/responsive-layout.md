@@ -25,10 +25,16 @@ The cue page has 28 px padding at either side. Two minimum-width cards and one g
 | Layout | Block, flex, grid and hidden boxes. Flex direction, wrap, growth, shrinkage, basis, alignment and justification. Grid templates and auto tracks, fractional tracks, numeric repeat, auto-fit, auto-fill and minmax. |
 | Sizes | Pixels, percentages, automatic dimensions, min/max sizes, margin, padding and row/column gap via the gap shorthand. The root fills the window and boxes use border-box sizing. |
 | Appearance | Opaque hex fills and text, normal and bold single-line labels, ellipsis, button hover, active and keyboard-focus backgrounds. |
-| Scrolling | `overflow-y:auto` on the root. Wheel, draggable overlay scrollbar, page and arrow keys, Home/End and automatic reveal on Tab. |
+| Scrolling | `overflow-y:auto` on the root and bounded nested containers. Wheel scrolls the pane under the pointer. Page keys, arrows and Home/End scroll the focused control’s pane. Tab reveals focus from the innermost pane outward. The root has a draggable overlay scrollbar. |
 | Components | Scoped class selectors, literal theme tokens, typed component props, ordinary and named slots, borrowed app text, keyed row slices and typed button actions with a stable row ID. |
 
-Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multiline shaping, nested scrolling and intrinsic text sizing remain open. Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers, tabs and sliders currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
+Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multiline shaping and intrinsic text sizing remain open. Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers, tabs and sliders currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
+
+## Scroll a column independently
+
+Give the column a bounded height and `overflow-y:auto`. In a flex column, use `flex-shrink:0` on rows that should keep their height. The SDL host keeps wheel motion in the pane at either edge. The HTML preview uses the browser’s wheel chaining at a boundary. Sibling columns keep their positions. Scrolling the outer page moves the whole pane with it. Nested panes clip text, backgrounds, icons and pointer hits to the same rectangle. A custom painter that draws these pages implements `Painter::with_clip`; the SDL host supplies it. Virtual row mounting still uses the root scrollport. Custom reflow functions that previously used a `PageGeometry` struct literal can return `PageGeometry::new(boxes, scroll_y)`.
+
+Run `cargo test --locked -p cue-library --test season_scroll` for the native wheel, focus and framebuffer checks. To inspect the same view in a browser, run `cargo rustyui preview season_scroll -p cue-library --open`. [Episode browser fixture](../examples/library/views/season_scroll.html) · [Chromium regression](../scripts/check-season-scroll.mjs)
 
 ## Reproduce the comparison
 

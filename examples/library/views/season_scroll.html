@@ -1,0 +1,24 @@
+<!-- Browse seasons independently of the episode list and the surrounding title details. -->
+<main data-responsive="true" data-viewport="480x280" class="page" title="Episode browser">
+  <style>
+    .page { background-color:#112233; overflow-y:auto; display:flex; flex-direction:column; padding:12px; gap:12px }
+    .columns { display:flex; flex-shrink:0; gap:12px; height:320px }
+    .seasons { display:flex; flex-direction:column; width:120px; height:85px; overflow-y:auto }
+    .episodes { display:flex; flex-direction:column; flex-grow:1; gap:6px }
+    .row { background-color:#557799; height:34px; flex-shrink:0 }
+  </style>
+  <p>Series title</p>
+  <div class="columns">
+    <aside class="seasons" id="seasons">
+      <button class="row" type="button" data-action="season_one"><span>Season 1</span></button>
+      <button class="row" type="button" data-action="season_two"><span>Season 2</span></button>
+      <button class="row" type="button" data-action="season_three"><span>Season 3</span></button>
+      <button class="row" type="button" data-action="season_four"><span>Season 4</span></button>
+    </aside>
+    <div class="episodes" id="episodes">
+      <p>Episodes</p>
+      <button class="row" type="button" data-action="play_one"><span>Episode 1</span></button>
+      <button class="row" type="button" data-action="play_two"><span>Episode 2</span></button>
+    </div>
+  </div>
+</main>

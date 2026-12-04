@@ -1,0 +1,154 @@
+//! Preserve per-pane offsets and project ancestor clipping into viewport coordinates.
+use super::{contains, scroll::VerticalScroll, Interaction};
+use crate::{geometry::PaneGeometry, Painter};
+use std::collections::HashMap;
+
+#[derive(Default)]
+pub(super) struct Panes {
+    owners: Vec<usize>,
+    entries: Vec<(PaneGeometry, VerticalScroll)>,
+}
+
+impl Panes {
+    /// Reattach offsets by authored node and stable row key after reflow or reconciliation.
+    pub fn install(&mut self, geometry: Vec<PaneGeometry>, owners: Vec<usize>) {
+        let offsets: HashMap<_, _> = self
+            .entries
+            .drain(..)
+            .map(|(g, s)| (g.identity, s.offset))
+            .collect();
+        self.owners = owners;
+        self.entries.extend(geometry.into_iter().map(|g| {
+            let mut scroll = VerticalScroll {
+                offset: offsets.get(&g.identity).copied().unwrap_or_default(),
+                ..Default::default()
+            };
+            scroll.set_range(g.range.clone());
+            (g, scroll)
+        }));
+    }
+
+    /// Find the pane whose offset moves a node, with zero representing the page root.
+    pub fn owner(&self, node: usize) -> usize {
+        self.owners.get(node).copied().unwrap_or(0)
+    }
+
+    /// Return the node at the outer edge of a pane.
+    pub fn node(&self, pane: usize) -> usize {
+        self.entries[pane - 1].0.node
+    }
+}
+
+impl Interaction {
+    /// Read the scroll metrics for a nested pane or the root.
+    pub(super) fn scroll_for(&self, pane: usize) -> &VerticalScroll {
+        if pane == 0 {
+            &self.scroll
+        } else {
+            &self.panes.entries[pane - 1].1
+        }
+    }
+
+    /// Mutate the fractional offset for exactly one scrolling container.
+    pub(super) fn scroll_for_mut(&mut self, pane: usize) -> &mut VerticalScroll {
+        if pane == 0 {
+            &mut self.scroll
+        } else {
+            &mut self.panes.entries[pane - 1].1
+        }
+    }
+
+    /// Project a node's unscrolled box by the rounded offsets of its strictly enclosing panes.
+    pub(super) fn viewport_box(&self, node: usize) -> Option<[i32; 4]> {
+        let mut rect = *self.rectangles.get(node)?;
+        if node != 0 {
+            rect[1] = rect[1].saturating_sub(self.scroll_y());
+            let mut pane = self.panes.owner(node);
+            while pane != 0 {
+                rect[1] = rect[1].saturating_sub(self.scroll_for(pane).pixels());
+                pane = self.panes.owner(self.panes.node(pane));
+            }
+        }
+        Some(rect)
+    }
+
+    /// Intersect every enclosing scrollport for this node, excluding its own border box.
+    fn pane_clip(&self, node: usize) -> Option<[i32; 4]> {
+        let mut pane = self.panes.owner(node);
+        let mut clip = None;
+        while pane != 0 {
+            let parent = self.panes.node(pane);
+            let rect = self.rectangles[parent];
+            clip = Some(clip.map_or(rect, |mut inner: [i32; 4]| {
+                inner[1] = inner[1].saturating_sub(self.scroll_for(pane).pixels());
+                intersect(inner, rect)
+            }));
+            pane = self.panes.owner(parent);
+        }
+        clip.map(|mut rect| {
+            rect[1] = rect[1].saturating_sub(self.scroll_y());
+            rect
+        })
+    }
+
+    /// Apply ancestor clipping to an already projected node rectangle.
+    pub(super) fn clip_box(&self, node: usize, rect: [i32; 4]) -> [i32; 4] {
+        self.pane_clip(node)
+            .map_or(rect, |clip| intersect(rect, clip))
+    }
+
+    /// Share the same clip for visibility, pointer targeting, and wheel dispatch.
+    pub(super) fn clipped_box(&self, node: usize) -> Option<[i32; 4]> {
+        let rect = self.viewport_box(node)?;
+        Some(self.clip_box(node, rect))
+    }
+
+    /// Scope a compiled node's paint operations to its scrollable ancestors.
+    pub fn with_node_clip<P: Painter>(
+        &self,
+        node: usize,
+        painter: &mut P,
+        draw: impl FnOnce(&mut P) -> Result<(), String>,
+    ) -> Result<(), String> {
+        match self.pane_clip(node) {
+            Some(clip) => painter.with_clip(clip, draw),
+            None => draw(painter),
+        }
+    }
+
+    /// Route a wheel at the topmost visible box to its innermost scrollport.
+    pub(super) fn wheel_pane(&self) -> usize {
+        let Some(at) = self.pointer else { return 0 };
+        if self.panes.entries.is_empty() || self.over_scrollbar(at) {
+            return 0;
+        }
+        let Some(hit) = (0..self.rectangles.len()).rev().find(|&node| {
+            self.clipped_box(node)
+                .is_some_and(|rect| contains(rect, at))
+        }) else {
+            return 0;
+        };
+        self.panes
+            .entries
+            .binary_search_by_key(&hit, |(g, _)| g.node)
+            .map_or_else(|_| self.panes.owner(hit), |pane| pane + 1)
+    }
+}
+
+/// Intersect two half-open rectangles while keeping empty intersections empty.
+fn intersect([x, y, w, h]: [i32; 4], [cx, cy, cw, ch]: [i32; 4]) -> [i32; 4] {
+    let left = x.max(cx);
+    let top = y.max(cy);
+    [
+        left,
+        top,
+        x.saturating_add(w)
+            .min(cx.saturating_add(cw))
+            .saturating_sub(left)
+            .max(0),
+        y.saturating_add(h)
+            .min(cy.saturating_add(ch))
+            .saturating_sub(top)
+            .max(0),
+    ]
+}
