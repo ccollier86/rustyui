@@ -111,6 +111,27 @@ impl Samples {
                 }
             }
         }
+        if let Some(field) = node.attrs.get("data-value") {
+            if let Some(value) = self.lookup(field, row)? {
+                let value = if node.attrs.get("type").is_some_and(|t| t == "range") {
+                    value
+                        .as_i64()
+                        .and_then(|n| i32::try_from(n).ok())
+                        .map(|n| n.to_string())
+                        .ok_or_else(|| {
+                            self.error(format!("preview range '{field}' requires an i32"))
+                        })?
+                } else {
+                    value
+                        .as_str()
+                        .ok_or_else(|| {
+                            self.error(format!("preview text '{field}' requires a string"))
+                        })?
+                        .to_string()
+                };
+                node.attrs.insert("value".into(), value);
+            }
+        }
         let image = node.attrs.contains_key("data-rui-src");
         if let Some(field) = node
             .attrs

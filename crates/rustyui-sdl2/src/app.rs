@@ -216,6 +216,7 @@ where
                             AppEvent::Navigate(crate::Navigation {
                                 key: command,
                                 focused: state.focused_target(),
+                                row_path: state.focused_row_path(),
                                 handled: &handled,
                             }),
                         );

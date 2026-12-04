@@ -1,0 +1,8 @@
+<!-- Bind a responsive single-line search to an application string and optional submit action. -->
+<template props="value:text submit?:action">
+  <style>
+    .search {width:100%;height:36px;flex-shrink:0;background-color:var(--field-bg, #25303c);color:var(--field-ink, #f3f6fb)}
+    .search:focus-visible {background-color:var(--field-focus, #30445a)}
+  </style>
+  <input class="search" type="search" aria-label="Search" placeholder="Search" data-value="{value}" data-action="{submit}"/>
+</template>

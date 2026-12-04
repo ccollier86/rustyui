@@ -31,7 +31,7 @@
 /// ```
 #[macro_export]
 macro_rules! bind_row {
-    ($($view:ident)::+ for $model:ty { key $key:ident $(=> $($id:ident).+)?; $($label:ident $(: $ty:ty)? $(=> $($path:ident).+)?),* $(,)? }) => {
+    ($($view:ident)::+ for $model:ty { key $key:ident $(=> $($id:ident).+)?; $($label:ident $(: $ty:ty)? $(=> $($path:ident).+)?),* $(,)? $(; children $($member:ident : $assoc:ident = $child:ty $(=> $($childpath:ident).+)?),+ $(,)?)? }) => {
         impl $($view)::+ for $model {
             /// Read the application-owned stable key.
             fn $key(&self) -> u64 {
@@ -40,6 +40,10 @@ macro_rules! bind_row {
             $(
                 $crate::bind_row!(@method $label $(:$ty)? $(=> $($path).+)?);
             )*
+            $($(type $assoc=$child;
+                #[doc=concat!("Borrow the ordered child collection ",stringify!($member),".")]
+                fn $member(&self)->&[Self::$assoc]{&$crate::bind_row!(@field self,$member $(=> $($childpath).+)?)}
+            )+)?
         }
     };
     (@method $label:ident : $ty:ty $(=> $($path:ident).+)? ) => {

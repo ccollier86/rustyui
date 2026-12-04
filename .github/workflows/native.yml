@@ -54,31 +54,41 @@ jobs:
       - name: Test TV views on Apple Silicon
         run: |
           test "$(uname -m)" = arm64
-          cargo test --locked -p cue-library --test tv_details --test tv_live --example tv_browser -- --test-threads=1
+          cargo test --locked -p cue-library --test tv_details --test tv_live --test discover --test shelves --example tv_browser -- --test-threads=1
       - name: Package native demo and its HTML and generated Rust
         shell: bash
         run: |
-          cargo build --release --locked -p cue-library --example tv_browser
+          cargo build --release --locked -p cue-library --example tv_browser --example discover
           bundle=$(mktemp -d "$RUNNER_TEMP/rustyui-tv.XXXXXXXX")
           owner="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           echo "$owner" > "$bundle/.rustyui-owner"
           # Release the runner's staging tree after archiving its named deliverables.
           trap 'if [[ -f "$bundle/.rustyui-owner" && "$(cat "$bundle/.rustyui-owner")" == "$owner" ]]; then rm -rf -- "$bundle"; fi' EXIT
-          app="$bundle/TV Browser.app"
-          mkdir -p "$app/Contents/MacOS"
-          cp target/release/examples/tv_browser "$app/Contents/MacOS/tv_browser"
-          plutil -create xml1 "$app/Contents/Info.plist"
-          plutil -insert CFBundleIdentifier -string dev.rustyui.tv-browser "$app/Contents/Info.plist"
-          plutil -insert CFBundleExecutable -string tv_browser "$app/Contents/Info.plist"
-          plutil -insert CFBundleName -string "TV Browser" "$app/Contents/Info.plist"
-          plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
-          codesign --force --sign - "$app"
-          codesign --verify --strict "$app"
-          cp "$(python3 scripts/view-output preview tv_details -p cue-library)" "$bundle/tv_details.html"
-          cp "$(python3 scripts/view-output source tv_details -p cue-library)" "$bundle/tv_details.rs"
-          tar -czf "$RUNNER_TEMP/tv-browser-macos-arm64.tar.gz" -C "$bundle" "TV Browser.app" tv_details.html tv_details.rs
+          # Stage one double-clickable demo with its matching preview and compiler output.
+          archive_demo() {
+            local name="$1" exe="$2" view="$3" slug="$4" app="$bundle/$1.app"
+            mkdir -p "$app/Contents/MacOS"
+            cp "target/release/examples/$exe" "$app/Contents/MacOS/$exe"
+            plutil -create xml1 "$app/Contents/Info.plist"
+            plutil -insert CFBundleIdentifier -string "dev.rustyui.$slug" "$app/Contents/Info.plist"
+            plutil -insert CFBundleExecutable -string "$exe" "$app/Contents/Info.plist"
+            plutil -insert CFBundleName -string "$name" "$app/Contents/Info.plist"
+            plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
+            codesign --force --sign - "$app"
+            codesign --verify --strict "$app"
+            cp "$(python3 scripts/view-output preview "$view" -p cue-library)" "$bundle/$view.html"
+            cp "$(python3 scripts/view-output source "$view" -p cue-library)" "$bundle/$view.rs"
+            tar -czf "$RUNNER_TEMP/$slug-macos-arm64.tar.gz" -C "$bundle" "$name.app" "$view.html" "$view.rs"
+          }
+          archive_demo "TV Browser" tv_browser tv_details tv-browser
+          archive_demo Discover discover discover discover
       - uses: actions/upload-artifact@v4
         with:
           name: tv-browser-macos-arm64
           path: ${{ runner.temp }}/tv-browser-macos-arm64.tar.gz
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discover-macos-arm64
+          path: ${{ runner.temp }}/discover-macos-arm64.tar.gz
           retention-days: 7

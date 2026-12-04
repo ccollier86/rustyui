@@ -23,6 +23,14 @@ pub enum AppEvent<'a> {
 }
 
 impl AppEvent<'_> {
+    /// Read the owning row keys in outer-to-inner order for a flat or nested action.
+    pub fn row_path(&self) -> &[u64] {
+        match self {
+            Self::RowButton(_, key) => std::slice::from_ref(key),
+            Self::NestedButton(_, keys) => keys,
+            _ => &[],
+        }
+    }
     /// Decode any user-proposed field change through the active page's generated edit function.
     pub fn edit<C>(&self, lookup: impl FnOnce(rustyui_canvas::Edit) -> Option<C>) -> Option<C> {
         use rustyui_canvas::Edit;

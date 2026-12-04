@@ -5,12 +5,28 @@ use std::collections::HashMap;
 
 #[derive(Default)]
 pub(super) struct Index {
+    raw: Vec<Vec<u64>>,
+    ends: Vec<Option<(usize, Vec<usize>)>>,
     ids: HashMap<(usize, Vec<u64>), u64>,
     paths: HashMap<(usize, u64), Vec<u64>>,
     next: u64,
     template: Option<&'static CollectionTemplate>,
 }
 impl Index {
+    /// Compare the current parent boundaries and ordered keys before allocating a replacement index.
+    fn matches(&self, rows: &[RowKeys<'_>], segments: &[ChildRange<'_>]) -> bool {
+        self.raw.len() == rows.len()
+            && self.ends.len() == segments.len()
+            && self
+                .ends
+                .iter()
+                .zip(segments)
+                .all(|(saved, live)| saved.as_ref().map(|(p, e)| (*p, e.as_slice())) == *live)
+            && self.raw.iter().zip(rows).all(|(keys, source)| {
+                keys.len() == source.len
+                    && keys.iter().enumerate().all(|(i, k)| *k == (source.get)(i))
+            })
+    }
     /// Allocate private identities only for child paths and validate sibling uniqueness before publication.
     fn project(
         &mut self,
@@ -89,6 +105,32 @@ impl Interaction {
             .nested
             .as_deref()
             .filter(|i| i.template.is_some_and(|t| std::ptr::eq(t, template)));
+        if old.is_some_and(|index| index.matches(rows, segments)) {
+            if let Some(c) = self
+                .collection
+                .as_ref()
+                .filter(|c| std::ptr::eq(c.template, template))
+            {
+                if !self.row_state.dirty
+                    && model.is_none_or(|read| c.nodes.iter().all(|n| read(n) == n.model))
+                {
+                    return Ok(());
+                }
+                let keys = c.keys.clone();
+                let readers: Vec<_> = keys.iter().map(|k| move |i: usize| k[i]).collect();
+                let projected: Vec<_> = rows
+                    .iter()
+                    .zip(&readers)
+                    .map(|(r, get)| RowKeys {
+                        name: r.name,
+                        len: r.len,
+                        get,
+                    })
+                    .collect();
+                return self
+                    .reconcile_rows(page, template, &projected, rules, None, model, segments);
+            }
+        }
         let mut next = Index {
             next: old.map_or(0, |i| i.next),
             template: Some(template),
@@ -106,6 +148,14 @@ impl Interaction {
             })
             .collect();
         self.reconcile_rows(page, template, &projected, rules, None, model, segments)?;
+        next.raw = rows
+            .iter()
+            .map(|r| (0..r.len).map(r.get).collect())
+            .collect();
+        next.ends = segments
+            .iter()
+            .map(|s| s.map(|(p, e)| (p, e.to_vec())))
+            .collect();
         self.nested = Some(Box::new(next));
         Ok(())
     }

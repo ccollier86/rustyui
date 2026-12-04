@@ -37,6 +37,12 @@ impl Schema {
                 key: key.clone(),
                 fields: BTreeMap::new(),
             });
+            if list.root != g.parent.is_none() {
+                return Err((
+                    g.start,
+                    format!("collection name {name} conflicts with a nested row type"),
+                ));
+            }
             if list.key != key {
                 return Err((
                     g.start,

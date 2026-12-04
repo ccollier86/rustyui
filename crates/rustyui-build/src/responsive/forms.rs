@@ -77,12 +77,7 @@ pub(super) fn emit(nodes: &[BoxDef]) -> (String, String) {
     let mut variants = BTreeMap::new();
     let mut arms = String::new();
     let mut sync = String::new();
-    for (control, (_, n)) in nodes
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| n.control.is_some())
-        .enumerate()
-    {
+    for (control, n) in nodes.iter().filter(|n| n.control.is_some()).enumerate() {
         let Some(f) = &n.input else { continue };
         let name = &f.name;
         let variant = binding::variant(name.trim_start_matches("r#")).unwrap();
@@ -115,9 +110,8 @@ pub(super) fn emit(nodes: &[BoxDef]) -> (String, String) {
     }
     let variants = variants
         .iter()
-        .map(|(name, ty)| format!("    /// Updated value for {name}.\\n    {name}({ty}),"))
+        .map(|(name, ty)| format!("    /// Updated value for {name}.\n    {name}({ty}),"))
         .collect::<Vec<_>>()
-        .join("\\n")
-        .replace("\\n", "\n");
+        .join("\n");
     (format!("/// Edits proposed by controlled native form inputs.\n#[derive(Debug,Clone,PartialEq,Eq)]\npub enum Change{{\n{variants}\n}}\n/// Decode one user edit for this view.\npub fn edit(input:rustyui_canvas::Edit<'_>)->Option<Change>{{match input{{{arms}_=>None}}}}\n"),sync)
 }

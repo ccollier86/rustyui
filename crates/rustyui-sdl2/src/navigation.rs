@@ -8,6 +8,8 @@ pub struct Navigation<'a> {
     pub key: NavigationKey,
     /// Focus before applying this command.
     pub focused: Option<Activation>,
+    /// Full record path for a focused child in a nested collection.
+    pub row_path: Option<&'a [u64]>,
     pub(crate) handled: &'a Cell<bool>,
 }
 impl Navigation<'_> {

@@ -51,8 +51,30 @@ impl Interaction {
         lookup: impl Fn(T) -> Option<A>,
         wanted: A,
     ) -> bool {
+        self.focus_matching(page, lookup, wanted, None)
+    }
+    /// Focus the specified occurrence of a child action, including all outer application keys.
+    pub fn focus_row_action<A: PartialEq, T: TryFrom<Activation>>(
+        &mut self,
+        page: &Page<'_>,
+        lookup: impl Fn(T) -> Option<A>,
+        wanted: A,
+        path: &[u64],
+    ) -> bool {
+        self.focus_matching(page, lookup, wanted, Some(path))
+    }
+    /// Resolve and reveal one eligible action with an optional nested path filter.
+    fn focus_matching<A: PartialEq, T: TryFrom<Activation>>(
+        &mut self,
+        page: &Page<'_>,
+        lookup: impl Fn(T) -> Option<A>,
+        wanted: A,
+        path: Option<&[u64]>,
+    ) -> bool {
         let found = (0..self.button_count(page)).find(|&i| {
-            self.eligible(page, i) && self.target_at(i).action(&lookup).as_ref() == Some(&wanted)
+            path.is_none_or(|p| self.row_path(i) == Some(p))
+                && self.eligible(page, i)
+                && self.target_at(i).action(&lookup).as_ref() == Some(&wanted)
         });
         if let Some(i) = found {
             self.focus_button(page, i);
