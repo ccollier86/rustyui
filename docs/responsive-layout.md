@@ -24,8 +24,9 @@ The cue page has 28 px padding at either side. Two minimum-width cards and one g
 | --- | --- |
 | Layout | Block, flex, grid and hidden boxes. Flex direction, wrap, growth, shrinkage, basis, alignment and justification. Grid templates and auto tracks, fractional tracks, numeric repeat, auto-fit, auto-fill and minmax. |
 | Sizes | Pixels, percentages, automatic dimensions, min/max sizes, margin, padding and row/column gap via the gap shorthand. The root fills the window and boxes use border-box sizing. |
-| Appearance | Opaque hex fills and text, normal and bold single-line labels, ellipsis, button hover, active and keyboard-focus backgrounds. |
-| Scrolling | `overflow-y:auto` on the root and bounded nested containers. Wheel scrolls the pane under the pointer. Page keys, arrows and Home/End scroll the focused control’s pane. Tab reveals focus from the innermost pane outward. The root has a draggable overlay scrollbar. |
+| Appearance | Opaque text, RGB/RGBA hex backgrounds, uniform rounded fills, normal and bold labels, measured multiline clamping, button hover, active and keyboard-focus backgrounds. |
+| Scrolling | `overflow-y:auto` on the root and bounded nested containers. Wheel scrolls the pane under the pointer. Page keys, arrows and Home/End scroll the focused control’s pane. Tab reveals focus from the innermost pane outward. The root has a draggable overlay scrollbar. Top-sticky side panes move within their containing section. |
+| Media and remotes | Bound images with cover, contain or fill. Measured host-owned player slots, captions, keyed directional focus and app-defined Back handling. [TV views](tv-views.md) |
 | Components | Scoped class selectors, literal theme tokens, typed component props, ordinary and named slots, borrowed app text, keyed row slices and typed button actions with a stable row ID. |
 
 Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multiline shaping and intrinsic text sizing remain open. Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers, tabs and sliders currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).

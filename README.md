@@ -58,6 +58,8 @@ Pass the page `&set.cues`. Click a card and the app receives `queue::Action::Sel
 
 Responsive pages support flexbox, grid, scrolling, keyboard focus, and virtual lists. The Track Browser example loads 5,000 tracks on a Rust worker. Expand a track, filter the list, open its album, and go Back. The app remembers the expanded track and your scroll position. [Track Browser walkthrough](docs/track-browser.md)
 
+TV-style pages can keep focus on a keyed item, pin a scrolling season picker, and paint textures from your own artwork cache or player. Run `cargo run -p cue-library --example tv_browser` to try the episode browser and guide with arrow keys. [TV views walkthrough](docs/tv-views.md)
+
 For fixed-layout screens, the kit includes sliders, tabs, popovers, dialogs, and drawers. RustyUI supports a subset of HTML and CSS today. Tailwind, editable text inputs, and OS screen-reader integration are on the roadmap. [Fixed-layout controls](docs/native-screen.md#supported-fixed-screen-authoring) · [Supported CSS](docs/responsive-layout.md#current-authoring-surface) · [Roadmap](docs/frontend-roadmap.md)
 
 ## License

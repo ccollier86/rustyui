@@ -12,6 +12,7 @@ mod input;
 mod line_fit;
 mod painter;
 mod panel;
+mod paragraph;
 mod texture;
 mod typeface;
 mod window;

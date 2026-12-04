@@ -24,6 +24,7 @@ pub struct SdlPainter<'a> {
     creator: &'a TextureCreator<WindowContext>,
     fonts: Typefaces,
     fitter: crate::line_fit::LineFitter,
+    paragraphs: crate::paragraph::Paragraphs,
     labels: HashMap<(Face, u16), HashMap<String, Label<'a>>>,
 }
 
@@ -35,6 +36,7 @@ impl<'a> SdlPainter<'a> {
             creator,
             fonts: Typefaces::default(),
             fitter: Default::default(),
+            paragraphs: Default::default(),
             labels: HashMap::new(),
         }
     }
@@ -110,7 +112,9 @@ impl Painter for SdlPainter<'_> {
             return Ok(());
         }
         let limit = usize::from(limit).min((h as usize).div_ceil(usize::from(size)));
-        let lines = crate::line_fit::wrap(self.fonts.font(face)?, size, text, w as u32, limit)?;
+        let lines =
+            self.paragraphs
+                .lines(self.fonts.font(face)?, face, size, w as u32, limit, text)?;
         self.with_clip(bounds, |p| {
             for (i, line) in lines.iter().enumerate() {
                 p.text(

@@ -25,9 +25,17 @@ pub(super) struct Loaded {
 }
 /// Provide example records in place of the application's database query.
 pub(super) fn episodes(season: u64) -> Loaded {
-    let episodes=["Night train","A quiet crossing","Return trip"].into_iter().enumerate().map(|(i,title)|details::EpisodesItem{
-        id:season*10+i as u64,art:if i==0 {"night"}else{"crossing"},title,status:if i==0{"Watched"}else{"New"},
-        overview:"After the last train leaves, an unexpected visitor brings news from the coast. The crew must decide whether to turn back."
-    }).collect();
+    let overview = "After the last train leaves, an unexpected visitor brings news from the coast. The crew must decide whether to turn back.";
+    let episodes = ["Night train", "A quiet crossing", "Return trip"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, title)| details::EpisodesItem {
+            id: season * 10 + i as u64,
+            art: if i == 0 { "night" } else { "crossing" },
+            title,
+            status: if i == 0 { "Watched" } else { "New" },
+            overview,
+        })
+        .collect();
     Loaded { season, episodes }
 }

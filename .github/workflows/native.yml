@@ -32,5 +32,7 @@ jobs:
           export RUSTYUI_PLAYWRIGHT="$fixture/node_modules/playwright-core"
           export RUSTYUI_CHROMIUM="$(command -v google-chrome)"
           node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
+      - name: Build release TV example
+        run: cargo build --locked --release -p cue-library --example tv_browser
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings

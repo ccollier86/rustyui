@@ -3,6 +3,29 @@ use super::*;
 use crate::typeface::Typefaces;
 
 #[test]
+/// Measure a precise word boundary and verify that only the last overflowing line receives the ellipsis.
+fn paragraphs_fit_words_and_ellipsize_the_last_line() -> Result<(), String> {
+    let mut fonts = Typefaces::default();
+    let font = fonts.font(Face::Sans)?;
+    let width = Line::measure(font, 16, "quiet night", None)?.width.ceil() as u32;
+    let lines = wrap(
+        font,
+        16,
+        "quiet  night\tquiet night and more to follow",
+        width,
+        2,
+    )?;
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0], "quiet night");
+    assert!(lines[1].ends_with('…'));
+    for line in lines {
+        assert!(Line::measure(font, 16, &line, None)?.width <= width as f32);
+    }
+    assert_eq!(wrap(font, 16, "short", width, 2)?, ["short"]);
+    Ok(())
+}
+
+#[test]
 /// Compare every fitted result with a fresh measurement across widths, fonts, changing labels and cache eviction.
 fn cached_measurements_follow_content_and_font() -> Result<(), String> {
     let mut fonts = Typefaces::default();

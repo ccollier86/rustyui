@@ -19,6 +19,7 @@ fn initial() -> Browser {
     Browser {
         route: Route::TvDetails,
         selected: 2,
+        request: 0,
         rows: episodes(2).episodes,
         loading: false,
         sender: None,

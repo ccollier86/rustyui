@@ -197,6 +197,12 @@ pub(super) fn compile(
             }
             d.extend(props);
         }
+        if n == root && d.contains_key("position") {
+            return Err(err(
+                n,
+                "use sticky positioning on a child inside a scroll container".into(),
+            ));
+        }
         if n == root {
             root_css = d.clone();
         }

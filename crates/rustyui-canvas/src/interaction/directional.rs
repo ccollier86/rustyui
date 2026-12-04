@@ -127,7 +127,7 @@ impl Interaction {
                 let gap = (start - cross).max(cross - end).max(0);
                 Some((
                     (
-                        gap > 0,
+                        cross < start || cross >= end,
                         delta + gap * 2,
                         gap,
                         (start + i64::from(span) - cross).abs(),

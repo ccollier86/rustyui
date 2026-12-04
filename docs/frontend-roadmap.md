@@ -32,7 +32,9 @@ The default consumer journey is one Cargo app with a model and a view. A second 
 
 **The developer-experience benchmark** uses the same task in RustyUI, Slint, Azul and Blitz. Start in an existing Rust crate, render a collection, move a row into a reusable kit, add a field, change the theme, and diagnose a deliberately mistyped prop. Record setup steps, handwritten glue, time to first successful frame and time to a verified edit, with versions and prior experience. Separately measure the resulting release and hardware behavior. Until these runs exist, relative speed, size and ease of use remain open questions.
 
-## TV workflows to qualify next
+## TV workflows for device qualification
+
+The native implementation and Linux software-renderer regressions are in the [TV views walkthrough](tv-views.md). These are the remaining on-device checks for the consuming app.
 
 - **Sticky season column.** Scroll the outer detail page past a tall episode list. The seasons pane should stay near the top until its section ends. Its internal scroll and hit clip should follow the moving pane.
 - **Remote focus and Back.** Down should highlight a keyed season while the current selection and episodes stay put. Right should select it once and focus the first episode when data arrives. Left should return to the selected season. A programme guide needs app-defined direction and Back handling across uneven time slots, its toolbar and the sidebar.

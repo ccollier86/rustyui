@@ -11,9 +11,10 @@ use std::{
 pub(super) struct Browser {
     pub(super) route: Route,
     pub(super) selected: u64,
+    pub(super) request: u64,
     pub(super) rows: Vec<details::EpisodesItem<'static>>,
     pub(super) loading: bool,
-    pub(super) sender: Option<UiSender<Loaded>>,
+    pub(super) sender: Option<UiSender<(u64, Loaded)>>,
     pub(super) focus: Cell<Option<details::Action>>,
     pub(super) enter_episodes: bool,
     pub(super) guide_focus: Cell<Option<guide::Action>>,
@@ -31,13 +32,15 @@ impl Browser {
             return true;
         }
         self.selected = season;
+        self.request = self.request.wrapping_add(1);
+        let request = self.request;
         self.rows.clear();
         self.loading = true;
         let result = self
             .sender
             .as_ref()
             .expect("initialized in start")
-            .run_task("load-episodes", move || episodes(season));
+            .run_task("load-episodes", move || (request, episodes(season)));
         if result.is_err() {
             self.loading = false;
             self.enter_episodes = false;
@@ -53,9 +56,11 @@ impl Browser {
         }
     }
     /// Apply typed data and remote commands to the active view.
-    pub(super) fn update(&mut self, event: Update<'_, Loaded>) -> bool {
+    pub(super) fn update(&mut self, event: Update<'_, (u64, Loaded)>) -> bool {
         let event = match event {
-            Update::Message(data) if data.season == self.selected => {
+            Update::Message((request, data))
+                if request == self.request && data.season == self.selected =>
+            {
                 self.rows = data.episodes;
                 self.loading = false;
                 if self.enter_episodes {

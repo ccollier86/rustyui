@@ -31,7 +31,7 @@ pub(super) struct Library {
 /// Order matching tracks first and sort each partition by the requested ID direction.
 fn order_key(favorites: bool, descending: bool, id: u64) -> (bool, u64) {
     (
-        favorites && id % 2 == 0,
+        favorites && id.is_multiple_of(2),
         if descending { u64::MAX - id } else { id },
     )
 }

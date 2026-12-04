@@ -133,14 +133,17 @@ fn artwork_arrival_preserves_geometry_and_other_cards() -> Result<(), String> {
             id: 2,
             title: "Two",
         }];
-        let rows = [one, two];
-        let props = view::Props {
-            seasons: &seasons,
-            episodes: &rows,
-            selected: None,
-        };
+        let mut rows = [one, two];
         let mut s = Interaction::default();
         for width in [400, 320] {
+            if width == 320 {
+                rows.swap(0, 1);
+            }
+            let props = view::Props {
+                seasons: &seasons,
+                episodes: &rows,
+                selected: None,
+            };
             s.resize(&view::PAGE, (width, 200))?;
             view::layout_with_props(&mut s, &props)?;
             assert!(s.focus_action(&view::PAGE, view::action, view::Action::Episode { key: 20 }));
@@ -162,12 +165,12 @@ fn artwork_arrival_preserves_geometry_and_other_cards() -> Result<(), String> {
                     &props,
                 )?;
                 assert_eq!(slots.len(), 2);
-                let [x, y, w, h] = slots[0].1;
+                let [x, y, w, h] = slots.iter().find(|(key, _)| key == "portrait").unwrap().1;
                 assert_eq!((w, h), (64, 48));
                 let expected = if ready { [20, 200, 80] } else { [34, 51, 68] };
                 assert_eq!(pixel(p, x + 2, y + 1)?, expected);
                 assert_eq!(pixel(p, x + 2, y + h - 2)?, expected);
-                let other = slots[1].1;
+                let other = slots.iter().find(|(key, _)| key == "pending").unwrap().1;
                 assert_eq!(pixel(p, other[0] + 2, other[1] + 2)?, [34, 51, 68]);
                 if ready {
                     assert_eq!(previous, slots);
