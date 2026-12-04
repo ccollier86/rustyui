@@ -71,14 +71,22 @@ pub(crate) fn parse_rules<T>(
                 "expected .class { declarations }",
             )
         })?;
-        let class = selector
+        let normalized = selector
+            .trim()
+            .strip_suffix("[aria-selected=\"true\"]")
+            .filter(|_| button_states)
+            .map(|name| format!("{name}:selected"));
+        let class = normalized
+            .as_deref()
+            .unwrap_or(selector)
             .trim()
             .strip_prefix('.')
             .filter(|s| {
                 let (s, state) = s.split_once(':').unwrap_or((s, ""));
-                if selector.contains(':')
+                if !state.is_empty()
                     && !(button_states
-                        && matches!(state, "hover" | "active" | "focus-visible" | "disabled"))
+                        && matches!(state, "hover" | "active" | "focus-visible" | "disabled")
+                        || normalized.is_some())
                 {
                     return false;
                 }

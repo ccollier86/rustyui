@@ -1,20 +1,17 @@
 //! Generate a page's borrowed row types and properties from its collection bindings.
-use super::{rows::Group, BoxDef};
+use super::{model_fields::Scalar, rows::Group, BoxDef};
 use crate::binding;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fmt::Write,
-};
+use std::{collections::BTreeMap, fmt::Write};
 
 pub(super) struct List {
     pub field: String,
     pub ty: String,
     pub key: String,
-    pub fields: BTreeSet<String>,
+    pub fields: BTreeMap<String, Scalar>,
 }
 pub(super) struct Schema {
     pub lists: Vec<List>,
-    pub fields: BTreeSet<String>,
+    pub fields: BTreeMap<String, Scalar>,
 }
 impl Schema {
     /// Merge uses of each collection and diagnose conflicting row keys or page property types before rustc.
@@ -28,7 +25,7 @@ impl Schema {
                 field: binding::rust_name(name),
                 ty,
                 key: key.clone(),
-                fields: BTreeSet::new(),
+                fields: BTreeMap::new(),
             });
             if list.key != key {
                 return Err((
@@ -36,22 +33,38 @@ impl Schema {
                     format!("all uses of collection '{name}' must use the same key field"),
                 ));
             }
-            for n in &nodes[g.start..g.end] {
-                if let Some((_, field)) = n.field.as_deref().and_then(|f| f.split_once('.')) {
-                    list.fields.insert(field.to_string());
-                }
-            }
         }
-        let fields: BTreeSet<_> = nodes
-            .iter()
-            .filter_map(|n| n.field.as_ref())
-            .filter(|f| !f.contains('.'))
-            .cloned()
-            .collect();
-        for (i, node) in nodes.iter().enumerate() {
-            if let Some(field) = node.field.as_ref() {
-                if lists.values().any(|l| l.field == *field) {
-                    return Err((i, format!("'{field}' is used as both collection and text")));
+        let mut fields = BTreeMap::new();
+        for (i, n) in nodes.iter().enumerate() {
+            for (name, kind) in n
+                .field
+                .as_deref()
+                .map(|f| (f, Scalar::Text))
+                .into_iter()
+                .chain(n.model.fields())
+            {
+                let (target, field) = if let Some((_, field)) = name.split_once('.') {
+                    let list = lists
+                        .get_mut(&groups[n.group.expect("row field owner")].decl.list)
+                        .unwrap();
+                    if field == list.key {
+                        return Err((i, format!("field '{name}' is the stable key")));
+                    }
+                    (&mut list.fields, field)
+                } else {
+                    if lists.values().any(|l| l.field == name) {
+                        return Err((
+                            i,
+                            format!("'{name}' is used as both collection and text or scalar"),
+                        ));
+                    }
+                    (&mut fields, name)
+                };
+                if target
+                    .insert(field.to_string(), kind)
+                    .is_some_and(|old| old != kind)
+                {
+                    return Err((i, format!("conflicting types for '{name}'")));
                 }
             }
         }
@@ -66,29 +79,36 @@ impl Schema {
             let List {
                 ty, key, fields, ..
             } = list;
-            let borrow = if fields.is_empty() { "" } else { "<'a>" };
+            let borrow = if !fields.values().any(|v| *v == Scalar::Text) {
+                ""
+            } else {
+                "<'a>"
+            };
             writeln!(out,"/// A model row in the {} collection.\npub trait {ty}Row {{\n    /// Stable application identity across insertion, removal and sorting.\n    fn {key}(&self) -> u64;",list.field).unwrap();
-            for f in fields {
+            for (f, kind) in fields {
                 writeln!(
                     out,
-                    "    /// Borrow the row's {f} label.\n    fn {f}(&self) -> &str;"
+                    "    /// Read the row's {f} value.\n    fn {f}(&self) -> {};",
+                    kind.ty(false)
                 )
                 .unwrap();
             }
             writeln!(out,"}}\n/// Borrowed view values for apps that do not implement {ty}Row on their model.\n#[derive(Clone,Copy,Debug)]\npub struct {ty}Item{borrow} {{\n    /// Stable application identity.\n    pub {key}: u64,").unwrap();
-            for f in fields {
+            for (f, kind) in fields {
                 writeln!(
                     out,
-                    "    /// Text displayed for {f}.\n    pub {f}: &'a str,"
+                    "    /// Model value for {f}.\n    pub {f}: {},",
+                    kind.ty(true)
                 )
                 .unwrap();
             }
             let anonymous = borrow.replace("'a", "'_");
             writeln!(out,"}}\nimpl {ty}Row for {ty}Item{anonymous} {{\n    /// Read the application identity.\n    fn {key}(&self)->u64 {{ self.{key} }}").unwrap();
-            for f in fields {
+            for (f, kind) in fields {
                 writeln!(
                     out,
-                    "    /// Borrow the supplied label.\n    fn {f}(&self)->&str {{ self.{f} }}"
+                    "    /// Read the supplied value.\n    fn {f}(&self)->{} {{ self.{f} }}",
+                    kind.ty(false)
                 )
                 .unwrap();
             }
@@ -103,16 +123,21 @@ impl Schema {
                     "R{i}: {}Row = {}Item{}",
                     l.ty,
                     l.ty,
-                    if l.fields.is_empty() { "" } else { "<'a>" }
+                    if !l.fields.values().any(|v| *v == Scalar::Text) {
+                        ""
+                    } else {
+                        "<'a>"
+                    }
                 )
             })
             .collect::<Vec<_>>()
             .join(", ");
         writeln!(out,"/// Page values borrowed from your application for this paint.\npub struct Props<'a, {decl}> {{").unwrap();
-        for f in &self.fields {
+        for (f, kind) in &self.fields {
             writeln!(
                 out,
-                "    /// Current value for {f}.\n    pub {f}: Option<&'a str>,"
+                "    /// Current value for {f}.\n    pub {f}: Option<{}>,",
+                kind.ty(true)
             )
             .unwrap();
         }
@@ -126,7 +151,7 @@ impl Schema {
         }
         let (bounds, types) = self.generics();
         writeln!(out,"}}\nimpl<'a, {bounds}> Default for Props<'a, {types}> {{\n    /// Start with empty lists and authored text defaults.\n    fn default()->Self {{ Self {{").unwrap();
-        for f in &self.fields {
+        for f in self.fields.keys() {
             writeln!(out, "        {f}:None,").unwrap();
         }
         for l in &self.lists {

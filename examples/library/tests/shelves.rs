@@ -23,8 +23,17 @@ fn pan_and_reveal_are_local_to_each_shelf() -> Result<(), String> {
         view::ShelvesItem {
             id: 7,
             title: "Film",
+            selected: true,
+            locked: false,
+            progress: 0.4,
         },
-        view::ShelvesItem { id: 9, title: "TV" },
+        view::ShelvesItem {
+            id: 9,
+            title: "TV",
+            selected: false,
+            locked: false,
+            progress: 0.8,
+        },
     ];
     let mut s = Interaction::default();
     s.resize(&view::PAGE, view::SIZE)?;
@@ -48,5 +57,12 @@ fn pan_and_reveal_are_local_to_each_shelf() -> Result<(), String> {
     view::layout_with_props(&mut s, &view::Props { shelves: &rows })?;
     assert_eq!(s.bounds(card(&s, view::Action::First { key: 7 }))?[0], -120);
     assert_eq!(s.scroll_y(), 0);
+    let node = card(&s, view::Action::First { key: 9 });
+    s.handle_page(&view::PAGE, Input::Down(12, 12));
+    rows[0].locked = true;
+    view::layout_with_props(&mut s, &view::Props { shelves: &rows })?;
+    s.handle_page(&view::PAGE, Input::Up(12, 12));
+    assert!(s.take_action().is_none());
+    assert!(s.disabled(s.instances()[node].button.unwrap()));
     Ok(())
 }

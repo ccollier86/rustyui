@@ -31,19 +31,24 @@
 /// ```
 #[macro_export]
 macro_rules! bind_row {
-    ($($view:ident)::+ for $model:ty { key $key:ident $(=> $($id:ident).+)?; $($label:ident $(=> $($path:ident).+)?),* $(,)? }) => {
+    ($($view:ident)::+ for $model:ty { key $key:ident $(=> $($id:ident).+)?; $($label:ident $(: $ty:ty)? $(=> $($path:ident).+)?),* $(,)? }) => {
         impl $($view)::+ for $model {
             /// Read the application-owned stable key.
             fn $key(&self) -> u64 {
                 $crate::bind_row!(@field self, $key $(=> $($id).+)?)
             }
             $(
-                #[doc = concat!("Borrow the model text bound to `", stringify!($label), "`.")]
-                fn $label(&self) -> &str {
-                    ::core::convert::AsRef::<str>::as_ref(&$crate::bind_row!(@field self, $label $(=> $($path).+)?))
-                }
+                $crate::bind_row!(@method $label $(:$ty)? $(=> $($path).+)?);
             )*
         }
+    };
+    (@method $label:ident : $ty:ty $(=> $($path:ident).+)? ) => {
+        #[doc=concat!("Read the model value for ",stringify!($label),".")]
+        fn $label(&self)->$ty { $crate::bind_row!(@field self,$label $(=> $($path).+)?) }
+    };
+    (@method $label:ident $(=> $($path:ident).+)? ) => {
+        #[doc=concat!("Borrow the model label for ",stringify!($label),".")]
+        fn $label(&self)->&str {::core::convert::AsRef::<str>::as_ref(&$crate::bind_row!(@field self,$label $(=> $($path).+)?))}
     };
     (@field $owner:ident, $field:ident) => { $owner.$field };
     (@field $owner:ident, $field:ident => $($path:ident).+) => { $owner.$($path).+ };

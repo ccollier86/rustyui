@@ -26,6 +26,8 @@ impl TryFrom<Activation> for usize {
 
 /// One live occurrence of an authored node, used by generated layout and paint functions.
 pub struct InstanceNode {
+    /// Latest model-owned (hidden, disabled) values for this occurrence.
+    pub(crate) model: (bool, bool),
     /// Index of the source node.
     pub template: usize,
     /// Omit this box from layout when its compiled visibility condition is false.
@@ -214,6 +216,7 @@ impl Collection {
                     button
                 });
             self.nodes.push(InstanceNode {
+                model: (false, false),
                 template,
                 parent: latest[p],
                 hidden: false,

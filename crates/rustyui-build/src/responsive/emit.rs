@@ -62,7 +62,7 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
             .map(|i| i.to_string());
         let node = i.to_string();
         let clip = (i > 0 && nodes[n.parent].clip_children).then_some(node.as_str());
-        let drawing = super::paint::node(n, index.as_deref(), &value, &node, clip);
+        let drawing = super::paint::node(n, index.as_deref(), &value, "false", &node, clip);
         if !drawing.is_empty() {
             let height = if n.lines.is_some()
                 || n.media.is_some()

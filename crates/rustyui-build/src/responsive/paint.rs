@@ -15,6 +15,7 @@ pub(super) fn node(
     n: &BoxDef,
     index: Option<&str>,
     value: &str,
+    selected: &str,
     live_node: &str,
     clip_node: Option<&str>,
 ) -> String {
@@ -22,9 +23,14 @@ pub(super) fn node(
 
     if let (Some(index), Some(control)) = (index, &n.control) {
         for (state, color) in control.backgrounds.iter().rev() {
+            let condition = if *state == "selected" {
+                selected.to_owned()
+            } else {
+                format!("state.{state}({index})")
+            };
             write!(
                 drawing,
-                "        if state.{state}({index}) {{ {} }} else ",
+                "        if {condition} {{ {} }} else ",
                 fill(*color, n.radius)
             )
             .unwrap();

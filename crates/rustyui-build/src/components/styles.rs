@@ -98,7 +98,12 @@ impl Theme {
                     "rui- is reserved for generated class names",
                 ));
             }
-            out.push_str(&format!(".{prefix}{} {{", rule.class));
+            let selector = rule
+                .class
+                .strip_suffix(":selected")
+                .map(|class| format!("{class}[aria-selected=\"true\"]"))
+                .unwrap_or(rule.class);
+            out.push_str(&format!(".{prefix}{selector} {{"));
             for (k, v) in rule.properties {
                 out.push_str(&format!(" {k}:{v};"));
             }

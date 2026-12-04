@@ -61,8 +61,11 @@ impl Scope {
             if self.row_alias.as_deref() != Some(alias) || field.contains('.') {
                 return Err(at.error(format!("unknown row binding '{alias}.{field}'")));
             }
-            if kind != Kind::Text {
-                return Err(at.error("a row field currently supplies text or a stable key"));
+            if !matches!(
+                kind,
+                Kind::Text | Kind::Ratio | Kind::Bool | Kind::Rows | Kind::Number
+            ) {
+                return Err(at.error("this binding requires a build-time name"));
             }
             return Ok(Value::Binding(format!("{alias}.{field}")));
         }
@@ -115,12 +118,20 @@ impl Scope {
             ("aria-controls", Kind::Id),
             ("command", Kind::Choice),
             ("data-place", Kind::Choice),
-            ("aria-selected", Kind::Choice),
+            (
+                "aria-selected",
+                if theme.responsive {
+                    Kind::Bool
+                } else {
+                    Kind::Choice
+                },
+            ),
         ] {
             let Some(raw) = e.attrs.remove(attr) else {
                 continue;
             };
             let value = if raw.contains(['{', '}'])
+                || attr == "aria-selected"
                 || matches!(kind, Kind::Id | Kind::Action | Kind::Choice)
             {
                 self.argument(&raw, kind, &e.origin)?
@@ -157,6 +168,9 @@ impl Scope {
                 }
                 Value::Literal(_) if attr == "data-open" => {
                     return Err(e.origin.error("open requires a writable {field}"))
+                }
+                Value::Literal(v) if attr == "aria-selected" => {
+                    e.attrs.insert(attr.into(), v);
                 }
                 Value::Literal(v) if kind == Kind::Bool => {
                     let (html, set) = if attr == "data-if" {

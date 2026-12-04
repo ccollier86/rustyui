@@ -152,6 +152,15 @@ impl Interaction {
     pub fn unavailable(&self, button: usize) -> bool {
         self.unavailable.binary_search(&button).is_ok()
     }
+    /// Read effective input suppression for styling a mounted control.
+    pub fn disabled(&self, button: usize) -> bool {
+        self.unavailable(button)
+            || self
+                .collection
+                .as_ref()
+                .and_then(|c| c.buttons.get(button).map(|(_, n)| c.nodes[*n].disabled))
+                .unwrap_or(false)
+    }
     /// Synchronize a control with the model before painting and cancel obsolete captures or focus.
     pub fn set_available(&mut self, page: &Page<'_>, button: usize, available: bool) {
         match (self.unavailable.binary_search(&button), available) {

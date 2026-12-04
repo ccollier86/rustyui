@@ -126,3 +126,6 @@ pub trait Painter {
         label: &str,
     ) -> Result<(), String>;
 }
+
+/// Compiled reader of model-owned (hidden, disabled) values at a mounted node.
+pub type ModelConditions<'a> = dyn Fn(&InstanceNode) -> (bool, bool) + 'a;

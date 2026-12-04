@@ -3,6 +3,7 @@ mod conditions;
 mod emit;
 mod icon;
 mod media;
+mod model_fields;
 mod paint;
 mod row_actions;
 mod row_api;
@@ -20,6 +21,7 @@ use std::{
 pub(crate) const SHELL:&str="main [hidden] { display:none!important } html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
 
 struct BoxDef {
+    model: model_fields::Bindings,
     media: Option<media::Media>,
     lines: Option<u16>,
     clip_children: bool,
@@ -127,13 +129,22 @@ pub(super) fn compile(
                     | "key"
                     | "virtual"
                     | "data-rui-if"
+                    | "data-if"
+                    | "hidden"
+                    | "data-fill"
             ) || tag == "img" && matches!(a.name(), "src" | "alt" | "data-rui-src")
                 || tag == "surface" && a.name() == "alt"
                 || tag == "svg" && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
                 || tag == "button"
                     && matches!(
                         a.name(),
-                        "type" | "data-action" | "data-rui-toggle" | "data-rui-disabled"
+                        "aria-selected"
+                            | "disabled"
+                            | "data-disabled"
+                            | "type"
+                            | "data-action"
+                            | "data-rui-toggle"
+                            | "data-rui-disabled"
                     ))
             {
                 return Err(err(
@@ -180,6 +191,8 @@ pub(super) fn compile(
                 .map_err(|e| err(n, e))?;
             let predicate = match pseudo {
                 "hover" => "hovered",
+                "disabled" => "disabled",
+                "selected" => "selected",
                 "active" => "active",
                 "focus-visible" => "focus_visible",
                 _ => return Err(err(n, format!("unsupported responsive state :{pseudo}"))),
@@ -364,7 +377,22 @@ pub(super) fn compile(
         }
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
+        let model = model_fields::Bindings::read(n, group.map(|i| &groups[i].decl))
+            .map_err(|e| err(n, e))?;
+        if model.fill.is_some()
+            && (background.is_none()
+                || n.children().any(|c| c.is_element())
+                || !label.is_empty()
+                || media.is_some()
+                || control.is_some())
+        {
+            return Err(err(
+                n,
+                "data-fill requires a painted, empty progress element".into(),
+            ));
+        }
         boxes.push(BoxDef {
+            model,
             media,
             lines,
             clip_children: inherited.is_some_and(|p| p.clip_children)
@@ -399,7 +427,8 @@ pub(super) fn compile(
         ));
     }
     let stateful = boxes.iter().any(|n| {
-        n.visible.is_some()
+        n.model.used()
+            || n.visible.is_some()
             || n.disabled.is_some()
             || n.control.as_ref().is_some_and(|c| c.toggle.is_some())
     });

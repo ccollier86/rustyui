@@ -60,14 +60,27 @@ pub(super) fn module(
     actions(&mut out, nodes)?;
     let (bounds, types) = schema.generics();
     let props = if groups.is_empty() {
-        let lifetime = if schema.fields.is_empty() { "" } else { "<'a>" };
+        let lifetime = if !schema
+            .fields
+            .values()
+            .any(|v| *v == super::model_fields::Scalar::Text)
+        {
+            ""
+        } else {
+            "<'a>"
+        };
         writeln!(
             out,
             "/// Borrowed labels for this page.\n#[derive(Default)] pub struct Props{lifetime} {{"
         )
         .unwrap();
-        for name in &schema.fields {
-            writeln!(out, "/// Current label.\npub {name}:Option<&'a str>,").unwrap();
+        for (name, ty) in &schema.fields {
+            writeln!(
+                out,
+                "/// Current label.\npub {name}:Option<{}>,",
+                ty.ty(true)
+            )
+            .unwrap();
         }
         out.push_str("}\n");
         format!("Props{}", lifetime.replace("'a", "'_"))
@@ -76,13 +89,34 @@ pub(super) fn module(
         format!("Props<'_,{types}>")
     };
     writeln!(out,"/// Synchronize using the current borrowed key sequence.\npub fn layout_with_props<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{layout_version(state,props,None)}}").unwrap();
-    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},version:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n    state.set_rows_versioned(&PAGE,&TEMPLATE,&[").unwrap();
+    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},version:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n    state.set_rows_with_model(&PAGE,&TEMPLATE,&[").unwrap();
     for g in groups {
         let field = binding::rust_name(&g.decl.list);
         let key = binding::rust_name(&g.decl.key);
         writeln!(out,"        rustyui_canvas::RowKeys{{name:{:?},len:props.{field}.len(),get:&|i| props.{field}[i].{key}()}},",g.decl.list).unwrap();
     }
-    writeln!(out, "    ],&RULES,version)\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; draw_mounted(p,state,props)\n}}").unwrap();
+    let mut model = String::new();
+    for (i, n) in nodes.iter().enumerate() {
+        let m = &n.model;
+        if m.visible.is_some() || m.disabled.is_some() || m.hidden || m.inert {
+            let value = |f: &str| expression(n, groups, f, "false");
+            let hide = m
+                .visible
+                .as_ref()
+                .map_or(m.hidden.to_string(), |f| format!("!{}", value(f)));
+            let disable = m
+                .disabled
+                .as_ref()
+                .map_or(m.inert.to_string(), |f| value(f));
+            writeln!(model, "{i}=>({hide},{disable}),").unwrap();
+        }
+    }
+    let reader = if model.is_empty() {
+        "None".into()
+    } else {
+        format!("Some(&|node:&rustyui_canvas::InstanceNode| match node.template {{{model} _=>(false,false)}})")
+    };
+    writeln!(out, "    ],&RULES,version,{reader})\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; draw_mounted(p,state,props)\n}}").unwrap();
     if !groups.is_empty() {
         writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; draw_mounted(p,state,props)}}").unwrap();
     }
@@ -98,15 +132,25 @@ pub(super) fn module(
             Some(s) => format!("props.{s}.unwrap_or({:?})", n.fallback()),
             None => format!("{:?}", n.fallback()),
         };
-        let drawing = paint::node(
+        let mut drawing = paint::node(
             n,
             n.control
                 .as_ref()
                 .map(|_| "node.button.expect(\"compiled button\")"),
             &value,
+            &n.model.selected.as_deref().map_or_else(
+                || n.model.chosen.to_string(),
+                |f| expression(n, groups, f, "false"),
+            ),
             "i",
             (i > 0 && nodes[n.parent].clip_children).then_some("i"),
         );
+        if let Some(f) = &n.model.fill {
+            drawing = format!(
+                "let w=((w as f32)*({}).clamp(0.0,1.0)).round() as i32;\n{drawing}",
+                expression(n, groups, f, "0.0f32")
+            );
+        }
         if !drawing.is_empty() {
             writeln!(out, "            {i}=>{{\n{drawing}            }}").unwrap();
         }
@@ -118,4 +162,14 @@ pub(super) fn module(
             .filter_map(|n| n.control.as_ref().map(|c| &c.name)),
     ));
     Ok(out)
+}
+
+/// Generate a direct read from the owning application row or a page prop with an authored default.
+fn expression(n: &BoxDef, groups: &[Group], field: &str, default: &str) -> String {
+    if let Some((_, f)) = field.split_once('.') {
+        let list = binding::rust_name(&groups[n.group.unwrap()].decl.list);
+        format!("props.{list}[node.row].{f}()")
+    } else {
+        format!("props.{field}.unwrap_or({default})")
+    }
 }

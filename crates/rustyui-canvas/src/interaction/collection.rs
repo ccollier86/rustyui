@@ -31,6 +31,18 @@ impl Interaction {
         rules: &crate::RowRules,
         version: Option<crate::RowVersion<'_>>,
     ) -> Result<(), String> {
+        self.set_rows_with_model(page, template, rows, rules, version, None)
+    }
+    /// Reconcile model-owned visibility and availability even when row keys are unchanged.
+    pub fn set_rows_with_model(
+        &mut self,
+        page: &Page<'_>,
+        template: &'static CollectionTemplate,
+        rows: &[RowKeys<'_>],
+        rules: &crate::RowRules,
+        version: Option<crate::RowVersion<'_>>,
+        model: Option<&crate::ModelConditions<'_>>,
+    ) -> Result<(), String> {
         if template.repeats.len() != rows.len() {
             return Err("collection input count disagrees with its template".into());
         }
@@ -59,7 +71,12 @@ impl Interaction {
             }
             None => None,
         };
-        if same.is_some_and(|c| c.window == window) && !self.row_state.dirty {
+        if same.is_some_and(|c| c.window == window)
+            && !self.row_state.dirty
+            && same.is_some_and(|c| {
+                model.is_none_or(|read| c.nodes.iter().all(|n| read(n) == n.model))
+            })
+        {
             return Ok(());
         }
         let same_keys = same.is_some();
@@ -92,6 +109,11 @@ impl Interaction {
                 .binary_search_by_key(&node.template, |(id, _)| *id)
             {
                 node.disabled = read(&rules.disabled[i].1)?;
+            }
+            if let Some(read) = model {
+                node.model = read(node);
+                node.hidden |= node.model.0;
+                node.disabled |= node.model.1;
             }
         }
         let geometry = next.geometry(size)?;

@@ -55,8 +55,62 @@ impl Samples {
         Diagnostic::new(&self.path, 1, 1, msg)
     }
 
+    /// Read a sample from the current row or page using the same lexical scope as generated bindings.
+    fn lookup<'a>(
+        &'a self,
+        field: &str,
+        row: Option<(&str, &'a Value)>,
+    ) -> Result<Option<&'a Value>, Diagnostic> {
+        if let Some((alias, name)) = field.split_once('.') {
+            let (_, item) = row
+                .filter(|(owner, _)| *owner == alias)
+                .ok_or_else(|| self.error(format!("missing sample row for {field}")))?;
+            return item
+                .get(name)
+                .map(Some)
+                .ok_or_else(|| self.error(format!("missing preview field '{field}'")));
+        }
+        Ok(self.fields.get(field))
+    }
     /// Substitute one node's text and materialize keyed children in model order.
     fn visit(&self, node: &mut Element, row: Option<(&str, &Value)>) -> Result<(), Diagnostic> {
+        for (attr, target) in [
+            ("data-if", "hidden"),
+            ("data-disabled", "disabled"),
+            ("aria-selected", "aria-selected"),
+            ("data-fill", "style"),
+        ] {
+            let Some(field) = node.attrs.get(attr).cloned() else {
+                continue;
+            };
+            if attr == "aria-selected" && matches!(field.as_str(), "true" | "false") {
+                continue;
+            }
+            let Some(value) = self.lookup(&field, row)? else {
+                continue;
+            };
+            if attr == "data-fill" {
+                let ratio = value.as_f64().ok_or_else(|| {
+                    self.error(format!("preview ratio '{field}' requires a number"))
+                })?;
+                node.attrs
+                    .entry("style".into())
+                    .or_default()
+                    .push_str(&format!(
+                        ";transform-origin:left;transform:scaleX({})",
+                        ratio.clamp(0.0, 1.0)
+                    ));
+            } else {
+                let yes = value.as_bool().ok_or_else(|| {
+                    self.error(format!("preview flag '{field}' requires a boolean"))
+                })?;
+                if attr == "aria-selected" {
+                    node.attrs.insert(target.into(), yes.to_string());
+                } else if yes == (attr == "data-disabled") {
+                    node.attrs.insert(target.into(), String::new());
+                }
+            }
+        }
         let image = node.attrs.contains_key("data-rui-src");
         if let Some(field) = node
             .attrs
@@ -134,6 +188,21 @@ impl Samples {
 
 /// Collect page-level fixture names, including bindings inside empty repeated subtrees.
 fn names(node: &Element, fields: &mut BTreeSet<String>) {
+    for attr in [
+        "data-if",
+        "data-disabled",
+        "aria-selected",
+        "data-fill",
+        "data-value",
+    ] {
+        if let Some(field) = node
+            .attrs
+            .get(attr)
+            .filter(|f| !f.contains('.') && !matches!(f.as_str(), "true" | "false"))
+        {
+            fields.insert(field.clone());
+        }
+    }
     if let Some(name) = node
         .attrs
         .get("data-text")
