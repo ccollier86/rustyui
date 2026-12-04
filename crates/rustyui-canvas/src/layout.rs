@@ -15,7 +15,7 @@ pub fn resolve_page(
     let nested = nodes
         .iter()
         .skip(1)
-        .any(|(_, s)| s.overflow.y == Overflow::Scroll);
+        .any(|(_, s)| s.overflow.y != Overflow::Visible || s.overflow.x != Overflow::Visible);
     let has_sticky = nodes
         .iter()
         .skip(1)
@@ -70,6 +70,7 @@ pub fn resolve_page(
     .map_err(|e| e.to_string())?;
     let mut panes = Vec::new();
     let mut owners = Vec::new();
+    let mut scroll_x = 0..=0;
     let mut scroll_y = 0..=0;
     let mut rects = Vec::<[i32; 4]>::with_capacity(ids.len());
     for entry in &mut sticky.entries {
@@ -81,19 +82,32 @@ pub fn resolve_page(
     for (i, id) in ids.into_iter().enumerate() {
         let l = tree.layout(id).map_err(|e| e.to_string())?;
         let mut owner = owners.get(parents[i]).copied().unwrap_or(0);
-        if tree.style(id).map_err(|e| e.to_string())?.overflow.y == Overflow::Scroll {
-            let limit = l.scroll_height().round() as i32;
-            let range = if l.scrollable_overflow_rect.is_reversed().y {
-                -limit..=0
-            } else {
-                0..=limit
+        let overflow = tree.style(id).map_err(|e| e.to_string())?.overflow;
+        if overflow.x != Overflow::Visible || overflow.y != Overflow::Visible {
+            let axes = [
+                overflow.x == Overflow::Scroll,
+                overflow.y == Overflow::Scroll,
+            ];
+            let reversed = l.scrollable_overflow_rect.is_reversed();
+            let range = |enabled, extent: f32, reverse| {
+                let limit = if enabled { extent.round() as i32 } else { 0 };
+                if reverse {
+                    -limit..=0
+                } else {
+                    0..=limit
+                }
             };
+            let range_x = range(axes[0], l.scroll_width(), reversed.x);
+            let range = range(axes[1], l.scroll_height(), reversed.y);
             if i == 0 {
+                scroll_x = range_x;
                 scroll_y = range;
             } else {
                 panes.push(crate::geometry::PaneGeometry {
                     node: i,
                     identity: (i, None),
+                    axes,
+                    range_x,
                     range,
                 });
                 owner = panes.len();
@@ -119,6 +133,7 @@ pub fn resolve_page(
         sticky,
         owners,
         panes,
+        scroll_x,
         scroll_y,
     })
 }

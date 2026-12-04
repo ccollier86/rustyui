@@ -11,8 +11,8 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             "inset: Rect {{ top:{}, left:auto(),right:auto(),bottom:auto() }}",
             dim(v, false)?
         ),
-        "overflow-y" if v == "auto" => {
-            "overflow: Point {x:Overflow::Hidden,y:Overflow::Scroll}".into()
+        "overflow-x" | "overflow-y" if matches!(v, "auto" | "scroll" | "hidden") => {
+            return Ok(None)
         }
         "display" => format!(
             "display: Display::{}",
@@ -178,6 +178,22 @@ pub(super) fn native(d: &Css) -> Result<String, String> {
     ));
     if d.contains_key("max-width") || d.contains_key("max-height") {
         fields.push(format!("max_size: {}", size(d, "max-width", "max-height")?));
+    }
+    if d.contains_key("overflow-x") || d.contains_key("overflow-y") {
+        let axis = |name: &str| {
+            if d.get(name)
+                .is_some_and(|v| matches!(v.as_str(), "auto" | "scroll"))
+            {
+                "Scroll"
+            } else {
+                "Hidden"
+            }
+        };
+        fields.push(format!(
+            "overflow: Point {{x:Overflow::{},y:Overflow::{}}}",
+            axis("overflow-x"),
+            axis("overflow-y")
+        ));
     }
     if !d.contains_key("display") {
         fields.push("display: Display::Block".into());

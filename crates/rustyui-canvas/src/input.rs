@@ -23,6 +23,17 @@ pub enum Input {
         /// Vertical distance in logical pixels.
         pixels: f32,
     },
+    /// Two-axis wheel input at a logical pointer location.
+    PanAt {
+        /// Pointer x.
+        x: i32,
+        /// Pointer y.
+        y: i32,
+        /// Horizontal scroll distance.
+        dx: f32,
+        /// Vertical scroll distance.
+        dy: f32,
+    },
     /// Scroll one viewport toward the beginning of the page.
     PageUp,
     /// Scroll one viewport toward the end of the page.

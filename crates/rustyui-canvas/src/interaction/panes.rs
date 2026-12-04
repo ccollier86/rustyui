@@ -1,12 +1,12 @@
 //! Preserve per-pane offsets and project ancestor clipping into viewport coordinates.
-use super::{contains, scroll::VerticalScroll, Interaction};
+use super::{contains, scroll::ScrollAxis, Interaction};
 use crate::{geometry::PaneGeometry, Painter};
 use std::collections::HashMap;
 
 #[derive(Default)]
 pub(super) struct Panes {
     owners: Vec<usize>,
-    entries: Vec<(PaneGeometry, VerticalScroll)>,
+    entries: Vec<(PaneGeometry, ScrollAxis, ScrollAxis)>,
 }
 
 impl Panes {
@@ -15,16 +15,22 @@ impl Panes {
         let offsets: HashMap<_, _> = self
             .entries
             .drain(..)
-            .map(|(g, s)| (g.identity, s.offset))
+            .map(|(g, y, x)| (g.identity, (y.offset, x.offset)))
             .collect();
         self.owners = owners;
         self.entries.extend(geometry.into_iter().map(|g| {
-            let mut scroll = VerticalScroll {
-                offset: offsets.get(&g.identity).copied().unwrap_or_default(),
+            let (y, x) = offsets.get(&g.identity).copied().unwrap_or_default();
+            let mut vertical = ScrollAxis {
+                offset: y,
                 ..Default::default()
             };
-            scroll.set_range(g.range.clone());
-            (g, scroll)
+            let mut horizontal = ScrollAxis {
+                offset: x,
+                ..Default::default()
+            };
+            vertical.set_range(g.range.clone());
+            horizontal.set_range(g.range_x.clone());
+            (g, vertical, horizontal)
         }));
     }
 
@@ -41,7 +47,7 @@ impl Panes {
 
 impl Interaction {
     /// Read the scroll metrics for a nested pane or the root.
-    pub(super) fn scroll_for(&self, pane: usize) -> &VerticalScroll {
+    pub(super) fn scroll_for(&self, pane: usize) -> &ScrollAxis {
         if pane == 0 {
             &self.scroll
         } else {
@@ -50,7 +56,7 @@ impl Interaction {
     }
 
     /// Mutate the fractional offset for exactly one scrolling container.
-    pub(super) fn scroll_for_mut(&mut self, pane: usize) -> &mut VerticalScroll {
+    pub(super) fn scroll_for_mut(&mut self, pane: usize) -> &mut ScrollAxis {
         if pane == 0 {
             &mut self.scroll
         } else {
@@ -58,13 +64,38 @@ impl Interaction {
         }
     }
 
+    /// Find the innermost enclosing pane configured to move on this axis.
+    pub(super) fn axis_owner(&self, mut pane: usize, axis: usize) -> usize {
+        while pane != 0 && !self.panes.entries[pane - 1].0.axes[axis] {
+            pane = self.panes.owner(self.panes.node(pane));
+        }
+        pane
+    }
+    /// Read a pane's horizontal offset.
+    pub(super) fn horizontal(&self, pane: usize) -> &ScrollAxis {
+        if pane == 0 {
+            &self.horizontal
+        } else {
+            &self.panes.entries[pane - 1].2
+        }
+    }
+    /// Access one pane's horizontal offset for wheel and focus movement.
+    pub(super) fn horizontal_mut(&mut self, pane: usize) -> &mut ScrollAxis {
+        if pane == 0 {
+            &mut self.horizontal
+        } else {
+            &mut self.panes.entries[pane - 1].2
+        }
+    }
     /// Project a node's unscrolled box by the rounded offsets of its strictly enclosing panes.
     pub(super) fn scrolled_box(&self, node: usize) -> Option<[i32; 4]> {
         let mut rect = *self.rectangles.get(node)?;
         if node != 0 {
+            rect[0] = rect[0].saturating_sub(self.horizontal.pixels());
             rect[1] = rect[1].saturating_sub(self.scroll_y());
             let mut pane = self.panes.owner(node);
             while pane != 0 {
+                rect[0] = rect[0].saturating_sub(self.horizontal(pane).pixels());
                 rect[1] = rect[1].saturating_sub(self.scroll_for(pane).pixels());
                 pane = self.panes.owner(self.panes.node(pane));
             }
@@ -145,7 +176,7 @@ impl Interaction {
         };
         self.panes
             .entries
-            .binary_search_by_key(&hit, |(g, _)| g.node)
+            .binary_search_by_key(&hit, |(g, _, _)| g.node)
             .map_or_else(|_| self.panes.owner(hit), |pane| pane + 1)
     }
 }

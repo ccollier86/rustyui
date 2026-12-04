@@ -4,13 +4,13 @@ use crate::{Page, PageGeometry};
 use std::ops::RangeInclusive;
 
 #[derive(Default)]
-pub(super) struct VerticalScroll {
+pub(super) struct ScrollAxis {
     pub(super) min: i32,
     pub(super) max: i32,
     pub(super) offset: f64,
 }
 
-impl VerticalScroll {
+impl ScrollAxis {
     /// Clamp a retained fractional position when the reachable content extent changes.
     pub(super) fn set_range(&mut self, range: RangeInclusive<i32>) {
         self.min = (*range.start()).min(0);
@@ -31,6 +31,7 @@ impl Interaction {
         self.rectangles = geometry.boxes;
         self.panes.install(geometry.panes, geometry.owners);
         self.scroll.set_range(geometry.scroll_y);
+        self.horizontal.set_range(geometry.scroll_x);
         self.sticky = geometry.sticky;
         self.position_sticky();
     }
@@ -57,7 +58,7 @@ impl Interaction {
     }
 
     /// Move one scrollport by logical pixels and cancel a press when its target moves.
-    fn move_pane(&mut self, pane: usize, delta: f64) -> bool {
+    pub(super) fn move_vertical(&mut self, pane: usize, delta: f64) -> bool {
         if !delta.is_finite() {
             return false;
         }
@@ -75,12 +76,12 @@ impl Interaction {
 
     /// Move the root scrollbar independently of the pointer's current pane.
     pub(super) fn move_scroll(&mut self, delta: f64) -> bool {
-        self.move_pane(0, delta)
+        self.move_vertical(0, delta)
     }
 
     /// Scroll the container under the pointer, consuming motion at its edges.
     pub(super) fn wheel(&mut self, pixels: f32) -> bool {
-        self.move_pane(self.wheel_pane(), pixels.into())
+        self.pan(0.0, pixels)
     }
 
     /// Jump the virtual list to the opposite end of its root when keyboard focus wraps.
@@ -100,6 +101,7 @@ impl Interaction {
             .focus
             .and_then(|b| self.button_node(page, b))
             .map_or(0, |n| self.panes.owner(n));
+        let pane = self.axis_owner(pane, 1);
         let scroll = self.scroll_for(pane);
         let height = if pane == 0 {
             self.viewport.map_or(0.0, |(_, h)| f64::from(h))
@@ -115,7 +117,7 @@ impl Interaction {
             Input::Vertical(false) => 40.0,
             _ => return false,
         };
-        self.move_pane(pane, delta)
+        self.move_vertical(pane, delta)
     }
 
     /// Reveal the focused box from the innermost pane out, moving an ancestor only when needed.
@@ -131,7 +133,7 @@ impl Interaction {
         };
         let (mut top, mut bottom) = (i64::from(y), i64::from(y) + i64::from(h));
         let mut pane = self.panes.owner(node);
-        let mut moved = false;
+        let mut moved = self.reveal_horizontal(node);
         loop {
             let (start, end) = if pane == 0 {
                 (0, self.viewport.map_or(0, |(_, h)| i64::from(h)))
@@ -151,7 +153,7 @@ impl Interaction {
                 0
             };
             let before = self.scroll_for(pane).pixels();
-            moved |= self.move_pane(pane, delta as f64);
+            moved |= self.move_vertical(pane, delta as f64);
             if pane == 0 {
                 return moved;
             }

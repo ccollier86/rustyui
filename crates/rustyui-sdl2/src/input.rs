@@ -23,7 +23,9 @@ pub fn translate(event: &Event) -> Option<Input> {
             ..
         } => Input::Up(x, y),
         Event::MouseWheel {
+            x,
             y,
+            precise_x,
             precise_y,
             mouse_x,
             mouse_y,
@@ -40,6 +42,19 @@ pub fn translate(event: &Event) -> Option<Input> {
             } else {
                 -1.0
             };
+            let horizontal = if precise_x != 0.0 {
+                precise_x
+            } else {
+                x as f32
+            };
+            if horizontal != 0.0 {
+                return Some(Input::PanAt {
+                    x: mouse_x,
+                    y: mouse_y,
+                    dx: sign * horizontal * 40.0,
+                    dy: sign * ticks * 40.0,
+                });
+            }
             Input::ScrollAt {
                 x: mouse_x,
                 y: mouse_y,

@@ -368,7 +368,7 @@ pub(super) fn compile(
             media,
             lines,
             clip_children: inherited.is_some_and(|p| p.clip_children)
-                || (n != root && d.contains_key("overflow-y")),
+                || (n != root && (d.contains_key("overflow-y") || d.contains_key("overflow-x"))),
             visible: conditions::read(n, "data-rui-if", group).map_err(|s| err(n, s.into()))?,
             disabled: conditions::read(n, "data-rui-disabled", group)
                 .map_err(|s| err(n, s.into()))?,

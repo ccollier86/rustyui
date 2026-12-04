@@ -3,6 +3,7 @@ mod accessibility;
 mod collection;
 mod directional;
 pub use directional::NavigationKey;
+mod horizontal;
 mod overlay;
 mod panes;
 pub(crate) use panes::intersect;
@@ -38,7 +39,8 @@ pub struct Interaction {
     outside_down: bool,
     viewport: Option<(u32, u32)>,
     rectangles: Vec<[i32; 4]>,
-    scroll: scroll::VerticalScroll,
+    scroll: scroll::ScrollAxis,
+    horizontal: scroll::ScrollAxis,
     panes: panes::Panes,
     sticky: StickyLayout,
     thumb_grab: Option<f64>,
@@ -355,6 +357,10 @@ impl Interaction {
         }
         let mut changed = false;
         match input {
+            Input::PanAt { x, y, dx, dy } => {
+                self.pointer = Some((x, y));
+                changed = self.pan(dx, dy);
+            }
             Input::ScrollAt { x, y, pixels } => {
                 self.pointer = Some((x, y));
                 changed = self.wheel(pixels);

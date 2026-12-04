@@ -7,6 +7,7 @@ pub struct PageGeometry {
     pub boxes: Vec<[i32; 4]>,
     /// Reachable vertical offsets for the root, including zero.
     pub scroll_y: RangeInclusive<i32>,
+    pub(crate) scroll_x: RangeInclusive<i32>,
     pub(crate) sticky: crate::interaction::StickyLayout,
     pub(crate) panes: Vec<PaneGeometry>,
     /// Nearest strictly enclosing pane, stored as its one-based index. Zero denotes the root.
@@ -16,6 +17,8 @@ pub struct PageGeometry {
 pub(crate) struct PaneGeometry {
     pub node: usize,
     pub identity: (usize, Option<u64>),
+    pub axes: [bool; 2],
+    pub range_x: RangeInclusive<i32>,
     pub range: RangeInclusive<i32>,
 }
 
@@ -26,6 +29,7 @@ impl PageGeometry {
             boxes,
             scroll_y,
             panes: Vec::new(),
+            scroll_x: 0..=0,
             sticky: Default::default(),
             owners: Vec::new(),
         }

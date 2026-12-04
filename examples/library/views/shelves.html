@@ -1,0 +1,15 @@
+<!-- Two independently scrolling shelves share a responsive catalog page. -->
+<main data-responsive="true" data-viewport="200x140" title="Featured shelves">
+  <style>
+    .page { display:flex; flex-direction:column; overflow-y:auto }
+    .shelf { display:flex; width:100%; height:60px; flex-shrink:0; overflow-x:auto }
+    .card { width:160px; height:58px; flex-shrink:0; background-color:#276080 }
+    .card:focus-visible { background-color:#387ca4 }
+  </style>
+  <section class="page" style="height:100%">
+    <aside each="shelves as shelf" key="shelf.id" class="shelf">
+      <button type="button" class="card" data-action="first"><span>{shelf.title}</span></button>
+      <button type="button" class="card" data-action="last"><span>More</span></button>
+    </aside>
+  </section>
+</main>
