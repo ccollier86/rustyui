@@ -82,7 +82,8 @@ impl Frames {
                 "silent settings should sleep between input events"
             );
             assert_eq!(p.canvas.window().title(), settings::PAGE.title);
-            self.drawer |= state.is_open("preferences");
+            assert_eq!(state.is_open("preferences"), app.playback_open);
+            self.drawer |= app.playback_open;
             self.paused |= self.drawer && app.props().status == Some("Paused");
             self.tabs |= state.is_open("reference");
             self.stereo |= state.is_open("reference")

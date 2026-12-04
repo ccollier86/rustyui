@@ -202,3 +202,58 @@ fn flex_positions_and_hit_regions_follow_the_container() {
         .message()
         .contains("supply a width"));
 }
+
+#[test]
+/// Diagnose invalid state at the originating template, including accidentally mutating caller-owned props.
+fn private_flags_reject_ambiguous_or_ill_typed_bindings() {
+    for (template, message) in [
+        (
+            "<template state='flag=1'><div/></template>",
+            "requires true or false",
+        ),
+        (
+            "<template state='flag=false flag=true'><div/></template>",
+            "duplicate",
+        ),
+        (
+            "<template props='flag?:bool' state='flag=false'><div/></template>",
+            "duplicate",
+        ),
+        (
+            "<template state='flag=false'><p>{flag}</p></template>",
+            "expected Text",
+        ),
+        (
+            "<template state='flag=false'><div data-if='{flg}'/></template>",
+            "undeclared",
+        ),
+        (
+            "<template props='flag:bool'><button data-toggle='{flag}'/></template>",
+            "component-local",
+        ),
+    ] {
+        let body = if template.contains("props='flag:bool'") {
+            "<local-box flag='{outer}'/>"
+        } else {
+            "<local-box/>"
+        };
+        let error = page(body, &[("local-box", template)]).unwrap_err();
+        assert_eq!(error.path(), Path::new("kit/local-box.html"));
+        assert!(error.message().contains(message), "{error}");
+    }
+}
+
+#[test]
+/// Emit independent private IDs, default-true flags and the same owned visibility in projected content.
+fn state_slots_forward_their_owners_and_defaults() {
+    let parts=[
+        ("local-box","<template state='expanded=true'><div><view-part flag='{expanded}'/><slot/></div></template>"),
+        ("view-part","<template props='flag:bool'><p data-if='{flag}'>Detail</p></template>"),
+    ];
+    let (rust, html) = page("<local-box/><local-box/>", &parts).unwrap();
+    assert!(
+        rust.contains("state.local_flag(0, true)") && rust.contains("state.local_flag(1, true)")
+    );
+    assert!(!rust.contains("pub expanded:"));
+    assert!(html.contains("data-rui-if=\"0:true\"") && html.contains("data-rui-if=\"1:true\""));
+}

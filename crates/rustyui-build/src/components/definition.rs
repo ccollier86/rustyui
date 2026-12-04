@@ -10,6 +10,7 @@ use std::{collections::BTreeMap, path::Path};
 pub(super) struct Definition {
     pub params: BTreeMap<String, Parameter>,
     pub root: Element,
+    pub flags: BTreeMap<String, bool>,
     pub prefix: String,
     pub css: String,
 }
@@ -31,6 +32,16 @@ pub(super) fn load(
         &template.attrs.remove("props").unwrap_or_default(),
         &template.origin,
     )?;
+    let flags = super::local_state::parse(
+        &template.attrs.remove("state").unwrap_or_default(),
+        &params,
+        &template.origin,
+    )?;
+    if theme.responsive && !flags.is_empty() {
+        return Err(template
+            .origin
+            .error("component-local flags currently require a fixed-layout page"));
+    }
     template.no_attributes()?;
     let css = match template.stylesheet()? {
         Some((css, at)) => theme.scoped(&css, &at, &prefix)?,
@@ -51,6 +62,7 @@ pub(super) fn load(
     Ok(Definition {
         root: root.ok_or_else(|| template.origin.error("missing component root"))?,
         params,
+        flags,
         prefix,
         css,
     })

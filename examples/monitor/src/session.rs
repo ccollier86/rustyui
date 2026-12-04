@@ -10,6 +10,7 @@ pub(crate) struct Session {
     pub title: Option<String>,
     pub source_label: Option<String>,
     pub(crate) settings_open: bool,
+    pub(crate) playback_open: bool,
     file: Option<PathBuf>,
     pub(crate) transport: Transport,
 }
@@ -48,11 +49,9 @@ impl Session {
     /// Select a dropped file, or refresh its details when the compiled button emits InspectSession.
     pub fn update(&mut self, event: AppEvent<'_>) -> bool {
         if self.settings_open {
-            if let Some(crate::views::settings::Change::Volume(value)) =
-                event.change(crate::views::settings::change)
-            {
-                self.transport.volume = value;
-                return true;
+            use crate::views::settings::{self, Model};
+            if let Some(edit) = event.edit(settings::edit) {
+                return self.apply_change(edit);
             }
         }
         match event {

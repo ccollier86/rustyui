@@ -54,6 +54,11 @@ pub(crate) fn generate(
         .controls
         .emit(section.unwrap_or(title))
         .map_err(|m| builder.error(main, m))?;
+    let borrowed = builder.fields.values().any(|ty| ty.starts_with("&'a "));
+    let controls = controls + &builder.controls.edits.emit(borrowed);
+    builder
+        .availability
+        .push_str(&builder.controls.edits.sync());
     builder.lines.push_str(&builder.overlays);
     Ok(crate::screen_output::module(
         (w, h),
@@ -138,6 +143,7 @@ impl Lowering<'_> {
                         | "aria-label"
                         | "role"
                         | "data-if"
+                        | "data-rui-if"
                         | "hidden"
                         | "data-flow"
                         | "data-place"
@@ -147,6 +153,8 @@ impl Lowering<'_> {
                         "type"
                             | "disabled"
                             | "data-disabled"
+                            | "data-rui-disabled"
+                            | "data-rui-toggle"
                             | "popovertarget"
                             | "data-action"
                             | "command"
@@ -154,6 +162,7 @@ impl Lowering<'_> {
                             | "aria-controls"
                             | "aria-selected"
                     )
+                    || crate::screen_widgets::overlay(n) && a.name() == "data-open"
                     || is_text && a.name() == "data-text"
                     || tag == "input"
                         && matches!(
@@ -166,6 +175,7 @@ impl Lowering<'_> {
                                 | "data-value"
                                 | "disabled"
                                 | "data-disabled"
+                                | "data-rui-disabled"
                         )
                     || tag == "i" && a.name() == "data-fill"
                     || tag == "div" && a.name() == "data-samples"
@@ -316,6 +326,27 @@ impl Lowering<'_> {
         if let Some(test) = &visibility {
             self.lines.push_str(&format!("    if {test} {{\n"));
         }
+        if let Some(field) = n.attribute("data-open") {
+            crate::binding::variant(field).map_err(|e| self.error(n, e))?;
+            if draw {
+                self.field(n, field, "bool")?;
+                if self
+                    .controls
+                    .edits
+                    .panels
+                    .iter()
+                    .any(|(_, name)| name == field)
+                {
+                    return Err(
+                        self.error(n, "each controlled overlay requires its own boolean field")
+                    );
+                }
+                self.controls
+                    .edits
+                    .panels
+                    .push((id.expect("validated overlay ID").into(), field.into()));
+            }
+        }
         let previous = if panel && inside {
             let id = id.expect("validated popover id");
             self.controls.panel(id, bounds, n.has_tag_name("dialog"));
@@ -366,7 +397,9 @@ impl Lowering<'_> {
                         b,
                         &self.rules,
                         n.attribute("class").unwrap_or(""),
-                        n.has_attribute("data-disabled") || n.has_attribute("disabled"),
+                        n.has_attribute("data-disabled")
+                            || n.has_attribute("data-rui-disabled")
+                            || n.has_attribute("disabled"),
                     ),
                     None => format!("0x{rgb:06x}"),
                 };
@@ -389,8 +422,11 @@ impl Lowering<'_> {
         }
         if let Some((slider, index)) = slider.zip(button) {
             let field = self.field(n, slider.field, "i32")?;
-            let change = crate::binding::variant(slider.field).map_err(|e| self.error(n, e))?;
-            self.controls.changes.push((index, change));
+            crate::binding::variant(slider.field).map_err(|e| self.error(n, e))?;
+            self.controls
+                .edits
+                .ranges
+                .push((index, slider.field.into()));
             let spec = &slider.spec;
             let value = format!("props.{field}.unwrap_or({})", slider.initial);
             self.availability.push_str(&format!(

@@ -33,7 +33,7 @@ impl Scope {
             let value = match self.argument(name, Kind::Choice, at)? {
                 Value::Literal(v) => v,
                 Value::Missing => continue,
-                Value::Binding(_) => {
+                Value::Binding(_) | Value::Local(_) => {
                     return Err(at.error("class variants require a build-time enum choice"))
                 }
             };
@@ -61,6 +61,11 @@ impl Scope {
     }
     /// Resolve IDs, class names, constants and live data references on one native element.
     pub fn native(&self, e: &mut Element, theme: &Theme) -> Result<(), Diagnostic> {
+        if e.attrs.keys().any(|name| name.starts_with("data-rui-")) {
+            return Err(e
+                .origin
+                .error("data-rui- attributes are reserved for the compiler"));
+        }
         if let Some(v) = e.attrs.get_mut("id") {
             *v = self.id(v);
         }
@@ -74,6 +79,8 @@ impl Scope {
             ("data-text", Kind::Text),
             ("data-fill", Kind::Ratio),
             ("data-value", Kind::Number),
+            ("data-open", Kind::Bool),
+            ("data-toggle", Kind::Bool),
             ("data-if", Kind::Bool),
             ("data-disabled", Kind::Bool),
             ("data-samples", Kind::Samples),
@@ -101,11 +108,30 @@ impl Scope {
             };
             match value {
                 Value::Missing => (),
+                Value::Local(slot) => {
+                    let key = match attr {
+                        "data-if" => "data-rui-if",
+                        "data-disabled" => "data-rui-disabled",
+                        "data-toggle" => "data-rui-toggle",
+                        _ => {
+                            return Err(e
+                                .origin
+                                .error(format!("component state cannot supply {attr}")))
+                        }
+                    };
+                    e.attrs.insert(key.into(), slot);
+                }
+                _ if attr == "data-toggle" => {
+                    return Err(e.origin.error("toggle requires a component-local {flag}"))
+                }
                 Value::Binding(v) => {
                     e.attrs.insert(attr.into(), v);
                 }
                 Value::Literal(v) if kind == Kind::Text => {
                     e.children = vec![Child::Text(v)];
+                }
+                Value::Literal(_) if attr == "data-open" => {
+                    return Err(e.origin.error("open requires a writable {field}"))
                 }
                 Value::Literal(v) if kind == Kind::Bool => {
                     let (html, set) = if attr == "data-if" {

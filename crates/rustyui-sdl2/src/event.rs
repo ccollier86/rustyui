@@ -12,9 +12,20 @@ pub enum AppEvent<'a> {
     RowButton(usize, u64),
     /// A range control proposed a new stepped value.
     Value(usize, i32),
+    /// A user opened or dismissed a native overlay.
+    Overlay(&'static str, bool),
 }
 
 impl AppEvent<'_> {
+    /// Decode any user-proposed field change through the active page's generated edit function.
+    pub fn edit<C>(&self, lookup: impl FnOnce(rustyui_canvas::Edit) -> Option<C>) -> Option<C> {
+        use rustyui_canvas::Edit;
+        match *self {
+            Self::Value(control, value) => lookup(Edit::Range { control, value }),
+            Self::Overlay(panel, open) => lookup(Edit::Open { panel, open }),
+            _ => None,
+        }
+    }
     /// Map a form edit to the current view's generated typed change enum.
     pub fn change<C>(&self, lookup: impl FnOnce(usize, i32) -> Option<C>) -> Option<C> {
         match self {

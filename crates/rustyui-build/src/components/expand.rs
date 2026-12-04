@@ -16,6 +16,7 @@ pub(super) struct Expansion<'a> {
     loaded: BTreeMap<String, Rc<Definition>>,
     active: Vec<String>,
     serial: usize,
+    next_flag: usize,
     count: usize,
 }
 impl<'a> Expansion<'a> {
@@ -27,6 +28,7 @@ impl<'a> Expansion<'a> {
             loaded: BTreeMap::new(),
             active: Vec::new(),
             serial: 0,
+            next_flag: 0,
             count: 0,
         }
     }
@@ -217,6 +219,11 @@ impl<'a> Expansion<'a> {
                         match caller.argument(t.trim(), Kind::Text, &call.origin)? {
                             Value::Binding(key) => Child::BoundText(key, call.origin.clone()),
                             Value::Literal(text) => Child::Text(text),
+                            Value::Local(_) => {
+                                return Err(call
+                                    .origin
+                                    .error("a boolean flag cannot supply slot text"))
+                            }
                             Value::Missing => continue,
                         }
                     } else {
@@ -241,6 +248,7 @@ impl<'a> Expansion<'a> {
             )));
         }
         self.serial += 1;
+        super::local_state::mount(&def.flags, &mut self.next_flag, &mut args);
         let mut scope = Scope {
             row_alias: None,
             args: Some(args),

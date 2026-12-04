@@ -64,7 +64,11 @@ pub(crate) fn accepts(css: &str, w: i32, h: i32, root: Node<'_, '_>) -> bool {
                 6
             } else if n.has_tag_name("input") {
                 5
-            } else if n.has_attribute("hidden") || n.has_attribute("disabled") {
+            } else if n.has_attribute("hidden")
+                || n.has_attribute("disabled")
+                || n.has_attribute("data-rui-if")
+                || n.has_attribute("data-rui-disabled")
+            {
                 4
             } else if n.has_tag_name("dialog") || n.has_attribute("role") {
                 3

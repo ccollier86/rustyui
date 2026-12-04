@@ -134,6 +134,17 @@ pub fn run_app<'a, M>(
                     break;
                 }
                 let changed = translate(&event).is_some_and(|input| state.handle_page(page, input));
+                for edit in state.take_open_edits() {
+                    if let rustyui_canvas::Edit::Open { panel, open } = edit {
+                        dirty |= update(&mut model, AppEvent::Overlay(panel, open));
+                        if !std::ptr::eq(page_for(&model), page) {
+                            break;
+                        }
+                    }
+                }
+                if !std::ptr::eq(page_for(&model), page) {
+                    break;
+                }
                 if let Some(action) = state.take_action() {
                     let event = match action.key {
                         Some(key) => AppEvent::RowButton(action.control, key),

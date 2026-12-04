@@ -4,7 +4,28 @@ use roxmltree::Node;
 
 /// Reject conditions on structures whose native lifetime is controlled by a different feature.
 pub(crate) fn validate(n: Node<'_, '_>) -> Result<(), &'static str> {
-    if n.has_attribute("data-if") || n.has_attribute("hidden") {
+    for (marker, ordinary) in [
+        ("data-rui-if", "hidden"),
+        ("data-rui-disabled", "disabled"),
+        ("data-rui-toggle", ""),
+    ] {
+        if let Some(slot) = n.attribute(marker) {
+            if local(slot).is_none() {
+                return Err("invalid private boolean slot");
+            }
+            if n.has_attribute(ordinary) {
+                return Err("a private flag already supplies the initial state");
+            }
+        }
+    }
+    if n.has_attribute("data-rui-toggle")
+        && ["command", "popovertarget", "role"]
+            .iter()
+            .any(|a| n.has_attribute(*a))
+    {
+        return Err("a local toggle button cannot also control a tab or overlay");
+    }
+    if n.has_attribute("data-if") || n.has_attribute("data-rui-if") || n.has_attribute("hidden") {
         if n.has_tag_name("main")
             || n.descendants()
                 .any(|c| c.attribute("role").is_some() || crate::screen_widgets::overlay(c))
@@ -23,15 +44,31 @@ pub(crate) fn validate(n: Node<'_, '_>) -> Result<(), &'static str> {
         }
     }
     if n.attribute("role") == Some("tab")
-        && (n.has_attribute("data-disabled") || n.has_attribute("disabled"))
+        && (n.has_attribute("data-disabled")
+            || n.has_attribute("data-rui-disabled")
+            || n.has_attribute("disabled"))
     {
         return Err("disabled tabs are unsupported");
     }
     Ok(())
 }
 
+/// Decode a generated flag descriptor, validating both parts before emitting Rust.
+pub(crate) fn local(token: &str) -> Option<(usize, bool)> {
+    let (slot, default) = token.split_once(':')?;
+    Some((slot.parse().ok()?, default.parse().ok()?))
+}
+
 /// Produce a typed boolean read with the authored HTML default for omitted Rust props.
 fn predicate(n: Node<'_, '_>, attribute: &str, default: bool) -> Option<String> {
+    let marker = if attribute == "data-if" {
+        "data-rui-if"
+    } else {
+        "data-rui-disabled"
+    };
+    if let Some((slot, initial)) = n.attribute(marker).and_then(local) {
+        return Some(format!("state.local_flag({slot}, {initial})"));
+    }
     n.attribute(attribute).map(|name| {
         let field = binding::rust_name(name);
         format!("props.{field}.unwrap_or({default})")

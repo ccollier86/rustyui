@@ -1,7 +1,13 @@
 //! Route the shared studio session between its monitor and native settings page.
 use crate::{screen, session::Session, views::settings};
 use rustyui_canvas::{Interaction, Page, Painter};
+use settings::Model;
 use std::time::Instant;
+
+rustyui_sdl2::bind_model!(settings for Session {
+    playback_open,
+    volume => transport.volume,
+});
 
 impl Session {
     /// Select the generated logical canvas and controls for this session's active page.
@@ -22,8 +28,8 @@ impl Session {
                     status: Some(self.transport.status()),
                     play_label: Some(self.transport.play_label()),
                     sound_label: Some(self.transport.sound_label()),
-                    volume: Some(self.transport.volume),
                     volume_label: Some(&format!("{}%", self.transport.volume)),
+                    ..self.bound_props()
                 },
             )
         } else {

@@ -23,6 +23,7 @@ pub(crate) fn validate(n: Node<'_, '_>) -> Result<(), &'static str> {
         }
         let Some(target) = n.attribute("popovertarget") else {
             return (n.has_attribute("data-action")
+                || n.has_attribute("data-rui-toggle")
                 || n.has_attribute("command")
                 || n.attribute("role") == Some("tab"))
             .then_some(())
@@ -48,7 +49,7 @@ pub(crate) struct Controls {
     buttons: Vec<Button>,
     panels: Vec<(String, [i32; 4])>,
     modals: Vec<String>,
-    pub(crate) changes: Vec<(usize, String)>,
+    pub(crate) edits: crate::screen_edits::Sites,
 }
 
 struct Button {
@@ -142,7 +143,7 @@ impl Controls {
             String::new()
         };
         output.push_str(&format!("/// Title, canvas size and interaction metadata for the native host.\npub static PAGE: rustyui_canvas::Page<'static> = rustyui_canvas::Page {{ title: {title:?}, size: SIZE, controls: &CONTROLS, behaviors: &[{behavior}], reflow: None, button_nodes: &[], modals: &{:?} }};\n", self.modals));
-        output.push_str(&crate::screen_range::changes(&self.changes));
+
         Ok(output)
     }
 }

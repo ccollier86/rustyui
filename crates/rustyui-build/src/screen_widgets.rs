@@ -193,6 +193,11 @@ impl Widgets {
             .and_then(|p| self.tab(p));
         let command = if let Some(spec) = range {
             format!("Range({spec})")
+        } else if let Some((slot, _)) = n
+            .attribute("data-rui-toggle")
+            .and_then(crate::screen_conditions::local)
+        {
+            format!("Toggle({slot})")
         } else if let Some(t) = self.tab(n) {
             format!("Select({t})")
         } else if let Some(id) = n.attribute("commandfor") {

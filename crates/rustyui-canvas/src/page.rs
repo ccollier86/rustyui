@@ -55,6 +55,8 @@ pub enum Command {
     /// An ordinary action or a standard popover toggle.
     #[default]
     Button,
+    /// Flip the private boolean slot of this component instance.
+    Toggle(usize),
     /// Open the named modal.
     Show(&'static str),
     /// Close the named modal.

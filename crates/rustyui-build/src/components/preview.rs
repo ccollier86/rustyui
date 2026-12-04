@@ -32,7 +32,7 @@ impl Preview {
             screen_document::viewport_css(w, h)
         };
         let title = escaped(title);
-        let tabs = if root.has_role("tablist") {
+        let mut tabs = if root.has_attr("role", Some("tablist")) {
             format!(
                 "<script data-rustyui=\"tabs\">{}</script>\n",
                 screen_document::TAB_PREVIEW
@@ -40,6 +40,17 @@ impl Preview {
         } else {
             String::new()
         };
+        if ["data-rui-toggle", "data-rui-if", "data-rui-disabled"]
+            .iter()
+            .any(|attr| root.has_attr(attr, None))
+        {
+            writeln!(
+                tabs,
+                "<script data-rustyui=\"flags\">{}</script>",
+                screen_document::FLAGS_PREVIEW
+            )
+            .unwrap();
+        }
         let html = format!(
             r#"<!-- Standalone RustyUI preview generated from the authored view. -->
 <!DOCTYPE html>

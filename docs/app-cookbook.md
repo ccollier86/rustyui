@@ -63,7 +63,7 @@ cargo run --locked -p monitor
 cargo test --locked -p monitor --features verify-composition
 ```
 
-Open **Settings**, change the volume, use the tabs in the popover, then return to the monitor. The app keeps one Rust session and one SDL window. Its page selector returns either generated `PAGE`. Its draw callback builds props for that page from the same session. Match an activation against the active page’s action map. A range input instead emits a value edit through `event.change(settings::change)`. Commit that value to the model and return `true` to redraw.
+Open **Settings**, change the volume, use the tabs in the popover, then return to the monitor. The app keeps one Rust session and one SDL window. Its page selector returns either generated `PAGE`. Its draw callback builds props for that page from the same session. Match an activation against the active page’s action map. The settings page maps its drawer and slider to existing session fields with `bind_model!`. Its update callback decodes `event.edit(settings::edit)` and applies the proposed value. [Connect controls to the model](component-state.md)
 
 Dialogs and drawers in this example use the fixed-layout backend. It supplies focus entry and restoration, dismissal and modal background blocking. A route switch resets transient input. Keep settings, preferences and domain state in the application to retain them across navigation. [Settings markup](../examples/monitor/views/settings.html) · [Routing and painting](../examples/monitor/src/settings.rs) · [Native test](../examples/monitor/src/navigation_test.rs)
 

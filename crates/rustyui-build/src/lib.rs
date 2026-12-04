@@ -18,6 +18,7 @@ mod screen_conditions;
 mod screen_controls;
 mod screen_crop;
 mod screen_document;
+mod screen_edits;
 mod screen_flow;
 mod screen_lowering;
 mod screen_output;

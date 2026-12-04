@@ -2,6 +2,9 @@
 #![deny(missing_docs)]
 mod collection;
 mod controls;
+mod edits;
+mod model;
+pub use edits::Edit;
 mod geometry;
 pub use geometry::PageGeometry;
 mod input;

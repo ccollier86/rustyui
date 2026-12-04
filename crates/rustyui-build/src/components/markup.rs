@@ -35,12 +35,14 @@ pub(super) struct Element {
 }
 impl Element {
     /// Check if this expanded subtree needs behavior supplied by a browser preview.
-    pub fn has_role(&self, role: &str) -> bool {
-        self.attrs.get("role").is_some_and(|v| v == role)
+    pub fn has_attr(&self, key: &str, value: Option<&str>) -> bool {
+        self.attrs
+            .get(key)
+            .is_some_and(|v| value.is_none_or(|needle| v == needle))
             || self
                 .children
                 .iter()
-                .any(|c| matches!(c, Child::Element(e) if e.has_role(role)))
+                .any(|c| matches!(c, Child::Element(e) if e.has_attr(key, value)))
     }
     /// Consume a required attribute and report the element that omitted it.
     pub fn require(&mut self, key: &str) -> Result<String, Diagnostic> {

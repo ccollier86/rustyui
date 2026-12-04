@@ -1,5 +1,6 @@
 //! Dispatch native page input against visible controls, preserving overlay ownership and focus.
 mod collection;
+mod overlay;
 mod scroll;
 mod scrollbar;
 use crate::{Command, Controls, Input, Page, Tab};
@@ -10,7 +11,9 @@ pub struct Interaction {
     activated: Option<usize>,
     open: Option<&'static str>,
     opener: Option<usize>,
+    open_edits: (Option<&'static str>, Option<&'static str>),
     selected: Vec<Tab>,
+    flipped: Vec<usize>,
     unavailable: Vec<usize>,
     ranges: Vec<(usize, i32)>,
     change: Option<(usize, i32)>,
@@ -159,6 +162,10 @@ impl Interaction {
         }
         self.hovered = self.pointer.and_then(|p| self.hit(page, p));
     }
+    /// Read a component-private flag using its declared initial value until toggled.
+    pub fn local_flag(&self, slot: usize, initial: bool) -> bool {
+        initial ^ self.flipped.contains(&slot)
+    }
     /// Resolve a tab panel against this page instance's chosen tab or its authored default.
     pub fn tab_selected(&self, tab: Tab) -> bool {
         self.selected
@@ -246,14 +253,14 @@ impl Interaction {
         self.space = None;
     }
     /// Open a top layer and move focus inside a dialog or an interactively opened keyboard popover.
-    fn show(&mut self, page: &Page<'_>, id: &'static str, button: usize) {
+    fn show(&mut self, page: &Page<'_>, id: &'static str, button: Option<usize>) {
         self.open = Some(id);
-        self.opener = Some(button);
+        self.opener = button;
         if self.modal(page) || self.keyboard {
             let first = (0..self.button_count(page)).find(|i| {
                 page.behavior(self.source_button(*i)).overlay == Some(id) && self.tabbable(page, *i)
             });
-            self.focus = first.or_else(|| (!self.modal(page)).then_some(button));
+            self.focus = first.or(button.filter(|_| !self.modal(page)));
         }
     }
     /// Apply the selected button's compiled command and record its application activation.
@@ -268,15 +275,23 @@ impl Interaction {
         }
         self.activated = Some(button);
         match page.behavior(self.source_button(button)).command {
+            Command::Toggle(slot) => {
+                if let Some(i) = self.flipped.iter().position(|s| *s == slot) {
+                    self.flipped.swap_remove(i);
+                } else {
+                    self.flipped.push(slot);
+                }
+                return true;
+            }
             Command::Select(tab) => return self.select_tab(tab),
-            Command::Show(id) => self.show(page, id, button),
+            Command::Show(id) => self.show(page, id, Some(button)),
             Command::Close(id) if self.is_open(id) => self.dismiss(),
             Command::Button => {
                 if let Some(id) = page.controls.buttons[self.source_button(button)].target {
                     if self.is_open(id) {
                         self.dismiss()
                     } else {
-                        self.show(page, id, button)
+                        self.show(page, id, Some(button))
                     }
                 } else if page.behavior(self.source_button(button)).overlay.is_none()
                     && self.open.is_some()
@@ -297,6 +312,7 @@ impl Interaction {
     pub fn handle_page(&mut self, page: &Page<'_>, input: Input) -> bool {
         self.activated = None;
         self.change = None;
+        self.open_edits = (None, None);
         let before = self.visual_state();
         if let Some(moved) = self.scrollbar_input(input) {
             self.hovered = self.pointer.and_then(|p| self.hit(page, p));
@@ -417,6 +433,9 @@ impl Interaction {
             Input::Escape => self.dismiss(),
         }
         self.hovered = self.pointer.and_then(|p| self.hit(page, p));
+        if before.0 != self.open {
+            self.open_edits = (before.0, self.open);
+        }
         changed || before != self.visual_state()
     }
 

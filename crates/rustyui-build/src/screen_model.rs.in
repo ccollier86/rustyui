@@ -1,0 +1,38 @@
+// Generate the typed two-way field projection for this page.
+/// Props populated by the application's field bindings.
+pub type BoundProps<'a> = {props};
+
+/// Writable application fields borrowed for the duration of one edit.
+pub struct EditTargets<'a> {{
+{targets}}}
+
+/// Project an application's fields into this page. Use bind_model! for ordinary fields.
+pub trait Model {{
+    /// Read the current writable values for painting.
+    fn bound_props(&self) -> BoundProps<'_>;
+
+    /// Borrow the writable model fields for one edit.
+    fn edit_targets(&mut self) -> EditTargets<'_>;
+
+    /// Apply a proposed change and report whether the stored value changed.
+    fn apply_change(&mut self, edit: Change) -> bool {{
+        /// Replace the target only if it holds a different value.
+        fn set<T: PartialEq>(target: &mut T, value: T) -> bool {{
+            if *target == value {{
+                return false;
+            }}
+            *target = value;
+            true
+        }}
+        let targets = self.edit_targets();
+        match edit {{
+{apply}        }}
+    }}
+}}
+
+/// Owned writable fields for applications that want a ready-made form model.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FormState {{
+{owned}}}
+
+rustyui_canvas::bind_model!(self for FormState {{ {names} }});

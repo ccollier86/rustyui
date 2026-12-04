@@ -1,7 +1,6 @@
 //! Check HTML range inputs and generate typed Rust edits for their application-owned values.
 use crate::binding;
 use roxmltree::Node;
-use std::collections::BTreeSet;
 
 pub(crate) struct Slider<'a> {
     pub field: &'a str,
@@ -57,26 +56,4 @@ pub(crate) fn read<'a>(n: Node<'a, '_>, bounds: [i32; 4]) -> Result<Slider<'a>, 
         ),
         initial,
     })
-}
-
-/// Emit one typed change variant per field and map all its input sites to the same variant.
-pub(crate) fn changes(sites: &[(usize, String)]) -> String {
-    if sites.is_empty() {
-        return String::new();
-    }
-    let variants: BTreeSet<_> = sites.iter().map(|(_, name)| name).collect();
-    let mut out=String::from("/// Application edits issued by the form controls in this page.\n#[derive(Debug, Copy, Clone, PartialEq, Eq)]\npub enum Change {\n");
-    for name in variants {
-        out.push_str(&format!(
-            "    /// New value for {name}.\n    {name}(i32),\n"
-        ));
-    }
-    out.push_str("}\n/// Convert a native value edit to this view's typed model change.\npub fn change(index:usize,value:i32)->Option<Change>{\n    match index {\n");
-    for (index, name) in sites {
-        out.push_str(&format!(
-            "        {index} => Some(Change::{name}(value)),\n"
-        ));
-    }
-    out.push_str("        _ => None,\n    }\n}\n");
-    out
 }

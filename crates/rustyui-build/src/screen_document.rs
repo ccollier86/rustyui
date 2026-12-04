@@ -7,6 +7,7 @@ use crate::{
 use roxmltree::Node;
 use std::path::Path;
 
+pub(crate) const FLAGS_PREVIEW: &str = include_str!("components/flags-preview.js");
 pub(crate) const TAB_PREVIEW: &str = include_str!("components/tabs-preview.js");
 pub(crate) use crate::screen_viewport::viewport_css;
 
@@ -94,8 +95,10 @@ pub(crate) fn parts<'a, 'i>(
         match n.tag_name().name() {
             "title" => (),
             "script"
-                if n.attribute("data-rustyui") == Some("tabs") && n.text() == Some(TAB_PREVIEW) => {
-            }
+                if (n.attribute("data-rustyui") == Some("tabs")
+                    && n.text() == Some(TAB_PREVIEW))
+                    || (n.attribute("data-rustyui") == Some("flags")
+                        && n.text() == Some(FLAGS_PREVIEW)) => {}
             "meta"
                 if n.attribute("charset") == Some("utf-8")
                     || n.attribute("name") == Some("viewport") => {}

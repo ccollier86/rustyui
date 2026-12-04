@@ -82,6 +82,7 @@ On an Apple M3 Pro, the signed Cue Queue release executable measured **904,272 b
 
 ## Documentation
 
+- [Component state](docs/component-state.md) binds a drawer and slider to ordinary Rust fields and gives reusable components private UI state.
 - [Getting started](docs/getting-started.md) builds a complete counter and tests its keyboard action.
 - [Components and kits](docs/components.md) covers typed props, slots, themes, and sharing a kit between apps.
 - [Application cookbook](docs/app-cookbook.md) connects views to data, forms, navigation, and a host event loop.

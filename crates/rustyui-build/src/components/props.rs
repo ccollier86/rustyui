@@ -25,6 +25,7 @@ pub(super) struct Parameter {
 pub(super) enum Value {
     Literal(String),
     Binding(String),
+    Local(String),
     Missing,
 }
 pub(super) type Arguments = BTreeMap<String, (Kind, Value)>;

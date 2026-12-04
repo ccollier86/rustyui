@@ -1,11 +1,11 @@
 <!-- A top-layer panel with a heading and a default slot for caller-owned content. -->
-<template props="heading:text place?:enum(center,right)">
+<template props="heading:text open?:bool place?:enum(center,right)">
   <style>
     .panel { width:328rem; height:174rem; background-color:var(--panel-bg, #e1e6d6) }
     .accent { left:0; top:0; width:5rem; height:174rem; background-color:var(--accent, #cafa7a) }
     .heading { font-size:27rem; font-weight:700; color:var(--panel-ink, #1c2619) }
   </style>
-  <section popover="auto" class="panel" data-place="{place}">
+  <section popover="auto" data-open="{open}" class="panel" data-place="{place}">
     <i class="accent"></i>
     <slot name="caption"></slot>
     <h2 data-text="{heading}" class="heading" style="left:24rem;top:48rem">Details</h2>

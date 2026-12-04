@@ -1,0 +1,7 @@
+<!-- Toggle caller-supplied content with an instance-private flag on a fixed page. -->
+<template props="label:text" state="expanded=false">
+  <div style="width:160rem;height:110rem">
+    <ui-button label="{label}" toggle="{expanded}" style="width:152rem"/>
+    <div data-if="{expanded}" style="top:54rem"><slot/></div>
+  </div>
+</template>

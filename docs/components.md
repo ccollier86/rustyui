@@ -168,3 +168,7 @@ cargo test --locked --workspace --features monitor/verify-composition
 ```
 
 The optional Cargo subcommand uses the current package or an explicit `-p` and reads Cargo's build-script output. Omit the page name in a single-page app. The new-project command creates a new directory using the installed tool’s original RustyUI checkout, or an explicit `--library PATH`. The HTML preview is a self-contained file that can be opened offline and exercises browser hover, focus and popovers. App actions and timed data updates run in the native executable. The parity test compares Signal Desk's generated module, native framebuffer and emitted actions with its standalone reference. The counter test checks a native button changing the model, the painted label and keyboard popover dismissal.
+
+## Component state
+
+A fixed-layout component can declare private boolean flags with `state="expanded=false"` and expose typed inputs through its usual props. Use `bind_model!` to connect shared drawer visibility and slider values to an existing Rust struct. [Model and local state walkthrough](component-state.md)

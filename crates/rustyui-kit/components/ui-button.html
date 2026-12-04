@@ -1,5 +1,5 @@
 <!-- A native action or popover trigger with shared pointer and keyboard styling. -->
-<template props="label?:text action?:action target?:id dialog?:id command?:enum(show-modal,close) disabled?:bool variant?:enum(quiet,accent)">
+<template props="label?:text action?:action toggle?:bool target?:id dialog?:id command?:enum(show-modal,close) disabled?:bool variant?:enum(quiet,accent)">
   <style>
     .button { width:192rem; height:42rem; background-color:var(--button-bg, #34422b) }
     .button:hover { background-color:var(--button-hover, #526d38) }
@@ -9,7 +9,7 @@
     .accent { background-color:var(--button-accent, #486135) }
     .label { font-size:17rem; font-weight:700; color:var(--button-text, #f3f7e8) }
   </style>
-  <button type="button" class="button {variant}" data-disabled="{disabled}" data-action="{action}" popovertarget="{target}" commandfor="{dialog}" command="{command}">
+  <button type="button" class="button {variant}" data-disabled="{disabled}" data-action="{action}" data-toggle="{toggle}" popovertarget="{target}" commandfor="{dialog}" command="{command}">
     <span class="label" data-text="{label}" style="left:18rem;top:12rem"><slot>Button</slot></span>
   </button>
 </template>

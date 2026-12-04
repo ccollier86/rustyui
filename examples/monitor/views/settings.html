@@ -48,7 +48,7 @@
     <ui-button dialog="restart-confirm" command="show-modal" variant="quiet" style="width:227rem">Restart transport…</ui-button>
   </div>
 
-  <ui-drawer id="preferences" heading="Playback controls" aria-label="Playback controls" place="right">
+  <ui-drawer open="{playback_open}" id="preferences" heading="Playback controls" aria-label="Playback controls" place="right">
     <p class="fine" style="left:24rem;top:94rem">Transport</p>
     <p class="fine" data-text="status" style="left:24rem;top:123rem">Playing</p>
     <ui-button action="toggle_play" label="{play_label}" style="left:24rem;top:163rem">Pause</ui-button>
@@ -57,6 +57,12 @@
     <p class="fine" style="left:24rem;top:377rem">Preview volume</p>
     <p class="fine" data-text="volume_label" style="left:282rem;top:377rem">50%</p>
     <ui-slider value="{volume}" aria-label="Preview volume" style="left:24rem;top:410rem;width:296rem"/>
+    <ui-disclosure label="Gain help" style="left:24rem;top:476rem">
+      <p class="fine">Sets preview volume.</p>
+    </ui-disclosure>
+    <ui-disclosure label="Meter help" style="left:192rem;top:476rem">
+      <p class="fine">Shows stereo peaks.</p>
+    </ui-disclosure>
     <ui-button dialog="preferences" command="close" style="left:24rem;top:641rem">Done</ui-button>
   </ui-drawer>
 
