@@ -113,6 +113,8 @@ A kit slider is `<ui-slider value="{volume}" aria-label="Preview volume"/>`. Rea
 
 ## Collections owned by Rust
 
+Nested collections can bind a reusable component directly to a child slice such as `entries="{shelf.cards}"`. Rows can supply text, boolean conditions, selection and progress. [Nested model and binding examples](discover.md)
+
 A responsive page can pass its collection to a component with `<cue-queue entries="{cues}"/>`. The reusable component declares the collection once. Its row can itself come from another kit.
 
 ```html

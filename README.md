@@ -60,7 +60,9 @@ Responsive pages support flexbox, grid, scrolling, keyboard focus, and virtual l
 
 TV-style pages can keep focus on a keyed item, pin a scrolling season picker, and paint textures from your own artwork cache or player. Run `cargo run -p cue-library --example tv_browser` to try the episode browser and guide with arrow keys. [TV views walkthrough](docs/tv-views.md)
 
-For fixed-layout screens, the kit includes sliders, tabs, popovers, dialogs, and drawers. RustyUI supports a subset of HTML and CSS today. Tailwind, editable text inputs, and OS screen-reader integration are on the roadmap. [Fixed-layout controls](docs/native-screen.md#supported-fixed-screen-authoring) · [Supported CSS](docs/responsive-layout.md#current-authoring-surface) · [Roadmap](docs/frontend-roadmap.md)
+Discover composes searchable shelves from your own Rust records. The same title can appear in two shelves, keep its own focus in each, and share watch progress through the app model. Try `cargo run -p cue-library --example discover`. [Search, shelves, and playback controls](docs/discover.md)
+
+For fixed-layout screens, the kit includes sliders, tabs, popovers, dialogs, and drawers. RustyUI supports a subset of HTML and CSS today. Tailwind and OS screen-reader integration are on the roadmap. [Fixed-layout controls](docs/native-screen.md#supported-fixed-screen-authoring) · [Supported CSS](docs/responsive-layout.md#current-authoring-surface) · [Roadmap](docs/frontend-roadmap.md)
 
 ## License
 

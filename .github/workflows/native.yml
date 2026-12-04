@@ -19,7 +19,7 @@ jobs:
       - name: Test native hosts and compiler
         run: cargo test --locked --workspace -- --test-threads=1
       - name: Exercise remote navigation and typed worker delivery
-        run: cargo test --locked -p cue-library --example tv_browser -- --test-threads=1
+        run: cargo test --locked -p cue-library --example tv_browser --example discover -- --test-threads=1
       - name: Compare generated TV preview with Chromium
         shell: bash
         run: |
@@ -32,6 +32,7 @@ jobs:
           export RUSTYUI_PLAYWRIGHT="$fixture/node_modules/playwright-core"
           export RUSTYUI_CHROMIUM="$(command -v google-chrome)"
           node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
+          node scripts/check-discover-preview.mjs "$(python3 scripts/view-output preview discover -p cue-library)"
       - name: Build release TV example
         run: cargo build --locked --release -p cue-library --example tv_browser
       - name: Verify independent apps against the public starter revision
@@ -54,7 +55,7 @@ jobs:
       - name: Test TV views on Apple Silicon
         run: |
           test "$(uname -m)" = arm64
-          cargo test --locked -p cue-library --test tv_details --test tv_live --test discover --test shelves --example tv_browser -- --test-threads=1
+          cargo test --locked -p cue-library --test tv_details --test tv_live --test discover --test shelves --example tv_browser --example discover -- --test-threads=1
       - name: Package native demo and its HTML and generated Rust
         shell: bash
         run: |

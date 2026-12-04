@@ -27,6 +27,10 @@ The set-list fixture uses the same page in three places. The standalone preview 
 
 The worker helper starts a thread per call and lets in-flight work finish when a window closes. For a persistent device listener or a burst of queries, the application can manage cancellation, reuse a thread or use its existing executor. The native regression sends two progress messages and a final result to a sleeping SDL window, then checks that a retained sender rejects work after shutdown. [Worker test](../examples/library/src/bin/tracks/worker_test.rs) · [Portable starter check](../scripts/check-starters)
 
+## Catalog integration
+
+Stupify’s episode browser uses a disabled state while loading and displays watch progress for each episode. Its guide keeps a search draft in application state. Discover exercises those same interactions through the generated Rust model. The borrowed child-slice interface follows the typed model approach described above. Paint can update a progress bar without rebuilding layout, and caret measurement is cached per editing session. Tests check a shared title in two shelves, model updates during a press, and a seek after resize. [Discover model](../examples/library/examples/discover/model.rs) · [Native regressions](../examples/library/tests/discover.rs)
+
 ## Developer acceptance
 
 The responsive starter creates the consuming app and its own independent component kit together. A kit author can scaffold a package and create a new public tag by adding an HTML file. An app author registers the package once in its build script. Multiple apps can change colors using their own theme files and supply live data through the same component. The Cue Library app exercises the sequence from a Cargo kit through a page-local cue card to typed Rust selection. The standard kit uses the same file discovery API as third-party kits. [Kit workflow](components.md#export-a-kit) · [Responsive fixture and timing](responsive-layout.md)
