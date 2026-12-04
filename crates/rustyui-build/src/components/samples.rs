@@ -145,7 +145,7 @@ impl Samples {
                     let each = e.require("each")?;
                     let decl =
                         Each::parse(&each, &e.require("key")?).map_err(|m| e.origin.error(m))?;
-                    let Some(value) = self.fields.get(&decl.list) else {
+                    let Some(value) = self.lookup(&decl.list, row)? else {
                         continue;
                     };
                     let rows = value.as_array().ok_or_else(|| {

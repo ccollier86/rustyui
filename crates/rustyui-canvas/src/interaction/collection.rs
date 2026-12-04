@@ -43,6 +43,20 @@ impl Interaction {
         version: Option<crate::RowVersion<'_>>,
         model: Option<&crate::ModelConditions<'_>>,
     ) -> Result<(), String> {
+        self.reconcile_rows(page, template, rows, rules, version, model, &[])
+    }
+    /// Atomically publish row geometry with the supplied parent-specific child ranges.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn reconcile_rows(
+        &mut self,
+        page: &Page<'_>,
+        template: &'static CollectionTemplate,
+        rows: &[RowKeys<'_>],
+        rules: &crate::RowRules,
+        version: Option<crate::RowVersion<'_>>,
+        model: Option<&crate::ModelConditions<'_>>,
+        segments: &[crate::ChildRange<'_>],
+    ) -> Result<(), String> {
         if template.repeats.len() != rows.len() {
             return Err("collection input count disagrees with its template".into());
         }
@@ -84,7 +98,7 @@ impl Interaction {
             Some(c) => c.keys.clone(),
             None => Collection::checked_keys(rows)?,
         };
-        let mut next = Collection::mount(template, keys.clone(), window)?;
+        let mut next = Collection::mount_ranges(template, keys.clone(), window, segments)?;
         next.revision = revision;
         for node in &mut next.nodes {
             let read = |flag: &crate::Flag| -> Result<bool, &'static str> {
@@ -188,17 +202,25 @@ impl Interaction {
     }
     /// Look up the authored button and optional model key for a live collection control.
     pub fn row_target(&self, button: usize) -> Option<Activation> {
+        let mut target = self.internal_target(button)?;
+        if let Some(path) = self.row_path(button) {
+            target.key = path.last().copied();
+        }
+        Some(target)
+    }
+    /// Return the private reconciliation identity, distinct for identical keys in separate shelves.
+    pub(super) fn internal_target(&self, button: usize) -> Option<Activation> {
         self.collection
             .as_ref()?
             .buttons
             .get(button)
-            .map(|(id, _)| *id)
+            .map(|(a, _)| *a)
     }
     /// Consume a native activation including the stable row key for a repeated control.
     pub fn take_action(&mut self) -> Option<Activation> {
         let index = self.activated.take()?;
         match &self.collection {
-            Some(c) => c.buttons.get(index).map(|(target, _)| *target),
+            Some(_) => self.row_target(index),
             None => Some(Activation {
                 control: index,
                 key: None,

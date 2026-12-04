@@ -2,6 +2,7 @@
 mod accessibility;
 mod collection;
 mod directional;
+mod nested;
 pub use directional::NavigationKey;
 mod horizontal;
 mod overlay;
@@ -22,6 +23,7 @@ pub struct Interaction {
     open_edits: (Option<&'static str>, Option<&'static str>),
     selected: Vec<Tab>,
     flipped: Vec<usize>,
+    nested: Option<Box<nested::Index>>,
     row_state: crate::row_state::RowState,
     unavailable: Vec<usize>,
     hidden_controls: std::collections::BTreeSet<usize>,
@@ -312,7 +314,7 @@ impl Interaction {
         self.activated = Some(button);
         match page.behavior(self.source_button(button)).command {
             Command::ToggleRow { group, slot } => {
-                if let Some(key) = self.row_target(button).and_then(|a| a.key) {
+                if let Some(key) = self.internal_target(button).and_then(|a| a.key) {
                     self.row_state.toggle(group, key, slot);
                     return true;
                 }

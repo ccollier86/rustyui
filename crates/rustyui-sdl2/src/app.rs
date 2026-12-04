@@ -206,10 +206,15 @@ where
                 if changed(&model, page, &key) {
                     break;
                 }
+                let path = state.activated_row_path().map(<[u64]>::to_vec);
                 if let Some(action) = state.take_action() {
-                    let event = match action.key {
-                        Some(key) => AppEvent::RowButton(action.control, key),
-                        None => AppEvent::Button(action.control),
+                    let event = if let Some(keys) = path {
+                        AppEvent::NestedButton(action.control, keys)
+                    } else {
+                        match action.key {
+                            Some(key) => AppEvent::RowButton(action.control, key),
+                            None => AppEvent::Button(action.control),
+                        }
                     };
                     dirty |= update(&mut model, event);
                 }

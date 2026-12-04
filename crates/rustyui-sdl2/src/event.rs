@@ -12,6 +12,8 @@ pub enum AppEvent<'a> {
     Button(usize),
     /// An action originating in a row, identified by authored control and application key.
     RowButton(usize, u64),
+    /// A nested row activation with outermost-to-innermost application keys.
+    NestedButton(usize, Vec<u64>),
     /// A range control proposed a new stepped value.
     Value(usize, i32),
     /// A user opened or dismissed a native overlay.
@@ -42,6 +44,7 @@ impl AppEvent<'_> {
     ) -> Option<A> {
         let (control, key) = match *self {
             Self::Button(i) => (i, None),
+            Self::NestedButton(i, ref keys) => (i, Some(*keys.last()?)),
             Self::RowButton(i, key) => (i, Some(key)),
             _ => return None,
         };

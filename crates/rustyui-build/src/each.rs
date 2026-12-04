@@ -18,7 +18,9 @@ impl Each {
         if words.next().is_some() {
             return Err("each expects a collection and one row alias".into());
         }
-        binding::name(list)?;
+        for part in list.split('.') {
+            binding::name(part)?;
+        }
         binding::name(alias)?;
         let (owner, field) = key
             .split_once('.')

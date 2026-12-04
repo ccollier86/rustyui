@@ -1,6 +1,7 @@
 //! Compile a responsive component tree into typed native constraints, paint operations and actions.
 mod conditions;
 mod emit;
+mod hierarchy;
 mod icon;
 mod media;
 mod model_fields;
@@ -237,13 +238,15 @@ pub(super) fn compile(
         let inherited = boxes.get(parent);
         let inherited_group = inherited.and_then(|p| p.group);
         let group = if let Some(each) = n.attribute("each") {
-            if inherited_group.is_some() {
-                return Err(err(n, "nested each blocks are unsupported".into()));
-            }
             let decl = crate::each::Each::parse(each, n.attribute("key").unwrap_or(""))
+                .map_err(|e| err(n, e))?;
+            let (name, member) = hierarchy::name(&decl, inherited_group.map(|g| &groups[g]))
                 .map_err(|e| err(n, e))?;
             let index = groups.len();
             groups.push(rows::Group {
+                parent: inherited_group,
+                name,
+                member,
                 decl,
                 start: boxes.len(),
                 end: boxes.len() + 1,
@@ -252,8 +255,10 @@ pub(super) fn compile(
         } else {
             inherited_group
         };
-        if let Some(index) = group {
+        let mut ancestor = group;
+        while let Some(index) = ancestor {
             groups[index].end = boxes.len() + 1;
+            ancestor = groups[index].parent;
         }
         let size = d
             .get("font-size")

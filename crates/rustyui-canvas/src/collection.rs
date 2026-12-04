@@ -140,11 +140,10 @@ impl Collection {
         for pane in &mut geometry.panes {
             let node = &self.nodes[pane.node];
             let groups = self.template.repeats;
-            let group = groups.partition_point(|&(_, end)| end <= node.template);
             let key = groups
-                .get(group)
-                .filter(|&&(start, _)| start <= node.template)
-                .map(|_| self.keys[group][node.row]);
+                .iter()
+                .rposition(|&(start, end)| (start..end).contains(&node.template))
+                .map(|g| self.keys[g][node.row]);
             pane.identity = (node.template, key);
         }
         if let Some(w) = &self.window {
@@ -164,32 +163,70 @@ impl Collection {
         keys: std::sync::Arc<Vec<Vec<u64>>>,
         window: Option<crate::windowed::Window>,
     ) -> Result<Self, String> {
+        Self::mount_ranges(template, keys, window, &[])
+    }
+    /// Expand each child slice inside its owning parent occurrence.
+    pub fn mount_ranges(
+        template: &'static CollectionTemplate,
+        keys: std::sync::Arc<Vec<Vec<u64>>>,
+        window: Option<crate::windowed::Window>,
+        segments: &[crate::ChildRange<'_>],
+    ) -> Result<Self, String> {
         let mut next = Self {
             template,
-            keys: keys.clone(),
+            keys,
             revision: None,
             window,
-            nodes: Vec::new(),
-            buttons: Vec::new(),
+            nodes: vec![],
+            buttons: vec![],
         };
         let mut latest = vec![0; template.parents.len()];
-        let mut cursor = 0;
-        for (&(start, end), source) in template.repeats.iter().zip(keys.iter()) {
-            if start == 0 || start < cursor || start >= end || end > latest.len() {
+        next.expand(0..latest.len(), 0, None, None, segments, &mut latest)?;
+        Ok(next)
+    }
+    /// Append static spans and recursively expand child templates in document order.
+    fn expand(
+        &mut self,
+        span: std::ops::Range<usize>,
+        row: usize,
+        key: Option<u64>,
+        owner: Option<usize>,
+        segments: &[crate::ChildRange<'_>],
+        latest: &mut [usize],
+    ) -> Result<(), String> {
+        let mut cursor = span.start;
+        let repeats = self.template.repeats;
+        let mut g = owner.map_or(0, |g| g + 1);
+        while let Some(&(start, end)) = repeats.get(g) {
+            if start >= span.end {
+                break;
+            }
+            if start == 0 || start < cursor || end > span.end || end <= start {
                 return Err("invalid collection template range".into());
             }
-            next.append(cursor..start, 0, None, &mut latest)?;
-            let range = next
-                .window
-                .as_ref()
-                .map_or(0..source.len(), |w| w.rows.clone());
-            for row in range {
-                next.append(start..end, row, Some(source[row]), &mut latest)?;
+            self.append(cursor..start, row, key, latest)?;
+            let rows = if let Some((parent, ends)) = segments.get(g).copied().flatten() {
+                if owner != Some(parent) {
+                    return Err("nested collection has the wrong parent".into());
+                }
+                let end = *ends.get(row).ok_or("missing parent row")?;
+                row.checked_sub(1).map_or(0, |i| ends[i])..end
+            } else {
+                self.window
+                    .as_ref()
+                    .map_or(0..self.keys[g].len(), |w| w.rows.clone())
+            };
+            for child in rows {
+                let key = *self.keys[g].get(child).ok_or("invalid child range")?;
+                self.expand(start..end, child, Some(key), Some(g), segments, latest)?;
             }
             cursor = end;
+            g += 1;
+            while g < repeats.len() && repeats[g].0 < end {
+                g += 1;
+            }
         }
-        next.append(cursor..template.parents.len(), 0, None, &mut latest)?;
-        Ok(next)
+        self.append(cursor..span.end, row, key, latest)
     }
     /// Append nodes for a static span or one keyed row, rebasing parent and control indexes.
     fn append(

@@ -129,3 +129,6 @@ pub trait Painter {
 
 /// Compiled reader of model-owned (hidden, disabled) values at a mounted node.
 pub type ModelConditions<'a> = dyn Fn(&InstanceNode) -> (bool, bool) + 'a;
+
+/// Optional parent group and exclusive child endpoints in parent-row order.
+pub type ChildRange<'a> = Option<(usize, &'a [usize])>;

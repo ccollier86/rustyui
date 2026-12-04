@@ -1,0 +1,7 @@
+{
+  "$comment":"Example data for the Discover catalog preview.",
+  "shelves":[
+    {"id":4,"title":"Continue watching","cards":[{"id":7,"title":"Northern Lights","progress":0.4,"locked":false,"selected":true},{"id":8,"title":"Southbound","progress":0,"locked":true,"selected":false}]},
+    {"id":2,"title":"Your favorites","cards":[{"id":7,"title":"Northern Lights","progress":0.4,"locked":false,"selected":false}]}
+  ]
+}

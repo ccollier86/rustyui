@@ -53,21 +53,19 @@ impl<'a> Expansion<'a> {
             if !self.theme.responsive || matches!(e.tag.as_str(), "main" | "slot") {
                 return Err(at.error("each requires a child element of a responsive page"));
             }
-            if scope.row_alias.is_some() {
-                return Err(at.error("nested each blocks are unsupported"));
-            }
             let decl =
                 crate::each::Each::parse(&each, &e.require("key")?).map_err(|e| at.error(e))?;
             let list = match scope.argument(&format!("{{{}}}", decl.list), Kind::Rows, &at)? {
                 Value::Binding(name) => name,
                 _ => return Err(at.error("each needs a bound collection")),
             };
-            scope.row_alias = Some(decl.alias.clone());
+            let previous_alias = scope.row_alias.replace(decl.alias.clone());
+            let previous_row = self.in_row;
             let virtual_mode = e.attrs.remove("virtual");
             self.in_row = true;
             let expanded = self.element(e, scope);
-            self.in_row = false;
-            scope.row_alias = None;
+            self.in_row = previous_row;
+            scope.row_alias = previous_alias;
             let mut expanded = expanded?;
             let [Child::Element(root)] = expanded.as_mut_slice() else {
                 return Err(at.error("each needs one component or element root"));

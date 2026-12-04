@@ -1,0 +1,14 @@
+<!-- Compose a named catalog shelf from reusable, model-driven cards. -->
+<template props="heading:text entries:rows">
+  <style>
+    .section {display:flex; flex-direction:column; flex-shrink:0; gap:4px}
+    .rail {display:flex; overflow-x:auto; gap:8px; height:60px}
+    .heading {font-size:16px; font-weight:700}
+  </style>
+  <section class="section">
+    <h2 class="heading">{heading}</h2>
+    <div class="rail">
+      <media-choice each="entries as card" key="card.id" title="{card.title}" locked="{card.locked}" chosen="{card.selected}" progress="{card.progress}" action="open"/>
+    </div>
+  </section>
+</template>
