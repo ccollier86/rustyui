@@ -11,11 +11,17 @@ Open **Details** on track 0002. Choose **Filter favorites** to hide even-numbere
 
 ## Author a row once
 
-The page names a collection, a stable key, and the fields a component takes. The build generates a `TracksRow` trait from those uses. Implement it on a domain type or use the generated borrowed `TracksItem`. The application passes an ordinary slice.
+The page names a collection, a stable key, and the fields a component takes. The build generates a `TracksRow` trait from those uses. Bind it directly to the fields of your domain type, or use the generated borrowed `TracksItem`. The application passes an ordinary slice.
 
 ```html
 <track-entry each="tracks as track" key="track.id" virtual="true"
              title="{track.title}" detail="{track.detail}"/>
+```
+
+Map the key and labels once in Rust. A differently named field can use `title => metadata.name`. A computed value can still use a handwritten implementation of the generated trait.
+
+```rust
+rustyui_sdl2::bind_row!(catalog::TracksRow for Track { key id; title, detail });
 ```
 
 A template can declare `state="expanded=false"`, pass `toggle="{expanded}"` to a kit action, and put `data-if="{expanded}"` on the details. The generated dependency table identifies the elements controlled by that flag. Native layout removes hidden boxes from the flow. An ordinary action inside the same row delivers `catalog::Action::OpenAlbum { key }`. Page-level declarations use the same `state` syntax. A flag passed into a child retains its declaring component's scope. [Row markup](../examples/library/views/components/track-entry.html) · [Generated interface in use](../examples/library/src/bin/tracks/model.rs)
@@ -44,21 +50,20 @@ Import `RowVersion` from `rustyui_sdl2::canvas`. The first membership argument i
 
 ## Deliver a background result
 
-`run_frontend` gives its startup callback the model and a `UiSender<T>`. Keep a sender on the model if later actions need to start work. Move a clone into a worker that reads the database, decodes player metadata or listens to a device. Choose a struct or enum for `T`, including an error variant when the operation can fail. The example sends its whole initial result as one message.
+`run_frontend` gives its startup callback the model and a `UiSender<T>`. Keep a sender on the model if later actions need to start work. Call `run_task` for a single query. A long-lived producer such as a device listener can keep a clone and call `send` for each update. Choose a struct or enum for `T`, including an error variant when the operation can fail. The example sends its whole initial result as one message.
 
 ```rust
 rustyui_sdl2::run_frontend(
     App::new(),
     |app| app.history.screen(),
     |_| None,
-    |_, sender| {
-        std::thread::spawn(move || { let _ = sender.send(Track::demo()); });
-        Ok(())
-    },
+    |_, ui| ui.run_task("catalog", Track::demo),
     App::update,
     |app, state, painter| app.draw(state, painter),
 )
 ```
+
+`run_task` starts one detached native thread. Its return value becomes a message. A launch error returns to the caller immediately. An in-flight task can finish after the window closes. For streaming producers or explicit handling of an undelivered value, use `UiSender::send` directly.
 
 The SDL loop sleeps between events when the deadline returns `None`. The first queued message wakes it. A burst shares that wake and the UI thread applies queued messages in order. Return `true` from the update callback when the model needs repainting. A send after the window closes returns `Err(value)`. The inbox retains every queued message until delivery. For a high-rate meter, aggregate samples before sending if you only display the latest reading. [Message channel](../crates/rustyui-sdl2/src/messages.rs)
 

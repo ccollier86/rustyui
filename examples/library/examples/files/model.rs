@@ -1,6 +1,6 @@
 //! Keep the folder snapshot, selected file and pending refresh in a Rust-owned model.
 use super::{scan, view};
-use std::{collections::BTreeMap, ffi::OsString, io, path::PathBuf, thread};
+use std::{collections::BTreeMap, ffi::OsString, io, path::PathBuf};
 
 pub(super) struct FileRow {
     filename: OsString,
@@ -9,20 +9,7 @@ pub(super) struct FileRow {
     size: String,
 }
 
-impl view::FilesRow for FileRow {
-    /// Return the same ID while this file remains in consecutive snapshots.
-    fn id(&self) -> u64 {
-        self.id
-    }
-    /// Borrow the display name without transferring filesystem ownership to the UI.
-    fn name(&self) -> &str {
-        &self.label
-    }
-    /// Borrow the human-readable byte count.
-    fn size(&self) -> &str {
-        &self.size
-    }
-}
+rustyui_sdl2::bind_row!(view::FilesRow for FileRow { key id; name => label, size });
 
 pub(super) type Snapshot = io::Result<Vec<(OsString, u64)>>;
 
@@ -55,28 +42,23 @@ impl Folder {
         let Some(sender) = self.sender.clone() else {
             return false;
         };
-        self.request(move |snapshot| {
-            let _ = sender.send(snapshot);
-        })
-    }
-
-    /// Read on a worker and deliver its complete result to the supplied UI or test inbox.
-    pub fn request(&mut self, deliver: impl FnOnce(Snapshot) + Send + 'static) -> bool {
-        if self.pending {
+        let Some(path) = self.begin() else {
             return false;
-        }
-        let path = self.path.clone();
-        match thread::Builder::new()
-            .name("folder-read".into())
-            .spawn(move || deliver(scan::read(&path)))
-        {
-            Ok(_) => {
-                self.pending = true;
-                self.status = "Reading folder…".into();
-            }
-            Err(e) => self.status = format!("Could not start folder read: {e}"),
+        };
+        if let Err(error) = sender.run_task("folder-read", move || scan::read(&path)) {
+            self.finish(Err(io::Error::other(error)));
         }
         true
+    }
+
+    /// Mark a read pending and return its path once, even if Refresh is pressed repeatedly.
+    pub fn begin(&mut self) -> Option<PathBuf> {
+        if self.pending {
+            return None;
+        }
+        self.pending = true;
+        self.status = "Reading folder…".into();
+        Some(self.path.clone())
     }
 
     /// Apply one delivered snapshot on the window thread and release the pending request.

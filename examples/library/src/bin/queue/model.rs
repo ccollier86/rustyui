@@ -16,20 +16,7 @@ pub(super) struct Cue {
     pub detail: String,
 }
 
-impl queue::CuesRow for Cue {
-    /// Return the application's persistent cue identity.
-    fn id(&self) -> u64 {
-        self.id
-    }
-    /// Borrow the title directly from the domain model.
-    fn title(&self) -> &str {
-        &self.title
-    }
-    /// Borrow the current mix information.
-    fn detail(&self) -> &str {
-        &self.detail
-    }
-}
+rustyui_sdl2::bind_row!(queue::CuesRow for Cue { key id; title, detail });
 
 #[derive(Default)]
 pub(super) struct SetList {

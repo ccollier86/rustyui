@@ -18,13 +18,14 @@ fn worker_wakes_idle_window() -> Result<(), String> {
         |_| Some(deadline),
         |_, sender| {
             sender_after = Some(sender.clone());
-            std::thread::spawn(move || {
+            let progress = sender.clone();
+            sender.run_task("ordered updates", move || {
                 std::thread::sleep(Duration::from_millis(25));
-                for n in 1..=3 {
-                    sender.send(n).unwrap();
+                for n in 1..3 {
+                    progress.send(n).unwrap();
                 }
-            });
-            Ok(())
+                3
+            })
         },
         |seen, event| match event {
             Update::Message(n) => {
@@ -46,6 +47,10 @@ fn worker_wakes_idle_window() -> Result<(), String> {
         },
     )?;
     assert!(frames >= 2);
-    assert_eq!(sender_after.unwrap().send(4), Err(4));
+    let closed = sender_after.unwrap();
+    assert_eq!(closed.send(4), Err(4));
+    assert!(closed
+        .run_task("closed", || panic!("started work after shutdown"))
+        .is_err());
     Ok(())
 }

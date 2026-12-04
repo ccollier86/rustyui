@@ -23,6 +23,38 @@ impl<T> Clone for UiSender<T> {
     }
 }
 impl<T: Send> UiSender<T> {
+    /// Run one named, detached OS thread and send its return value through the UI inbox.
+    /// Returns a launch error immediately. Window closure or an SDL wake failure discards the result.
+    /// Use [`Self::send`] directly when the producer needs to recover an undelivered value.
+    /// Use a result or an application message enum as `T` to deliver worker errors to the model.
+    pub fn run_task(
+        &self,
+        name: &str,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Result<(), String>
+    where
+        T: 'static,
+    {
+        if name.contains('\0') {
+            return Err("worker name contains a null character".into());
+        }
+        if self
+            .0
+            .upgrade()
+            .is_none_or(|q| q.lock().expect("UI inbox mutex poisoned").closed)
+        {
+            return Err("UI inbox is closed".into());
+        }
+        let sender = self.clone();
+        std::thread::Builder::new()
+            .name(name.into())
+            .spawn(move || {
+                let _ = sender.send(work());
+            })
+            .map(|_| ())
+            .map_err(|e| format!("could not start worker '{name}': {e}"))
+    }
+
     /// Queue a value and wake SDL once. A closed window or failed SDL wake returns the unsent value.
     pub fn send(&self, value: T) -> Result<(), T> {
         let Some(owner) = self.0.upgrade() else {

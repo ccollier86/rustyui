@@ -18,20 +18,7 @@ impl Track {
             .collect()
     }
 }
-impl catalog::TracksRow for Track {
-    /// Return the record ID independently of its visible position.
-    fn id(&self) -> u64 {
-        self.id
-    }
-    /// Borrow the display title.
-    fn title(&self) -> &str {
-        &self.title
-    }
-    /// Borrow the expanded label.
-    fn detail(&self) -> &str {
-        &self.detail
-    }
-}
+rustyui_sdl2::bind_row!(catalog::TracksRow for Track { key id; title, detail });
 #[derive(Default)]
 pub(super) struct Library {
     tracks: Vec<Track>,

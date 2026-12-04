@@ -3,14 +3,13 @@ use super::{
     model::Folder,
     view::{Action, FilesRow},
 };
-use std::{path::Path, sync::mpsc, time::Duration};
+use std::path::Path;
 
-/// Wait for one real worker result, rejecting duplicate refreshes while the read is outstanding.
+/// Exercise the same filesystem scan and model transitions as a completed worker, including duplicate requests.
 fn refresh(folder: &mut Folder) {
-    let (tx, rx) = mpsc::channel();
-    assert!(folder.request(move |data| tx.send(data).unwrap()));
-    assert!(!folder.request(|_| panic!("duplicate request")));
-    assert!(folder.finish(rx.recv_timeout(Duration::from_secs(5)).unwrap()));
+    let path = folder.begin().expect("start a read");
+    assert!(folder.begin().is_none());
+    assert!(folder.finish(super::scan::read(&path)));
 }
 
 #[test]

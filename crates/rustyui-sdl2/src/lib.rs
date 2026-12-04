@@ -18,4 +18,4 @@ pub use sdl2::event::Event;
 pub use window::with_canvas;
 
 /// Canvas primitives and the generated views macro for SDL applications.
-pub use rustyui_canvas::{self as canvas, bind_model, views};
+pub use rustyui_canvas::{self as canvas, bind_model, bind_row, views};

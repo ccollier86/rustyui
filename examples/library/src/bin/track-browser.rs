@@ -82,15 +82,7 @@ fn main() -> Result<(), String> {
         App::new(),
         |app| app.history.screen(),
         |_| None,
-        |_, sender| {
-            std::thread::Builder::new()
-                .name("catalog".into())
-                .spawn(move || {
-                    let _ = sender.send(Track::demo());
-                })
-                .map_err(|e| e.to_string())?;
-            Ok(())
-        },
+        |_, ui| ui.run_task("catalog", Track::demo),
         App::update,
         |app, state, p| app.draw(state, p),
     )

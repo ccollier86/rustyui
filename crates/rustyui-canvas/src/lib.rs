@@ -19,6 +19,7 @@ mod navigation;
 mod page;
 pub use navigation::{Destination, History, Screen};
 mod range;
+mod row_binding;
 mod row_state;
 mod row_version;
 pub use row_version::RowVersion;
