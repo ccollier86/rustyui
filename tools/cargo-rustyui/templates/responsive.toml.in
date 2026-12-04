@@ -1,0 +1,21 @@
+# Native responsive Rust application and its design kit.
+[package]
+name = {name:?}
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+
+[workspace]
+exclude = ["ui-kit"]
+
+[dependencies]
+rustyui-sdl2 = {{ {host}, features = ["responsive"] }}
+
+[build-dependencies]
+rustyui-kit = {{ {builtin} }}
+studio-kit = {{ path = "ui-kit" }}
+
+[dev-dependencies]
+sdl2 = {{ version = "=0.38.0", features = ["use-pkgconfig"] }}
+
+{profile}

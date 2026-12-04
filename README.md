@@ -55,20 +55,27 @@ Here's the list component from Cue Queue. Its parent passes in a collection with
 </template>
 ```
 
+Connect your own records to that component in one line.
+
+```rust
+rustyui_sdl2::bind_row!(queue::CuesRow for Cue { key id; title, detail });
+```
+
 The application's `Vec<Cue>` stays in Rust. The generated props borrow it for a draw, and a click comes back as `queue::Action::Select { key }`. Changing a field name in the markup changes the generated Rust interface, so the compiler points you to the model code that needs updating. The card itself composes a shared button from a separate Cargo package. [List component](examples/library/views/components/cue-queue.html) · [Card](examples/library/views/components/cue-card.html) · [Rust event handler and draw call](examples/library/src/bin/cue-queue.rs) · [Application model](examples/library/src/bin/queue/model.rs)
 
 ## Start your own app
 
-From the checkout, install the optional Cargo command and create an app next to RustyUI. Keep the checkout available while using the starter’s local path dependencies.
+Install the Cargo command and create a project wherever you keep your apps. The starter pins RustyUI to a public Git revision. You can commit the generated app and its `Cargo.lock` and build them on another machine with the same native prerequisites.
 
 ```sh
-cargo install --locked --path tools/cargo-rustyui
-cd ..
+cargo install --locked --git https://github.com/ccollier86/rustyui cargo-rustyui
 cargo rustyui new my-studio
 cd my-studio
 cargo test
 cargo run
 ```
+
+Use `cargo rustyui new-kit studio-kit` to start a standalone component library. When developing against a local RustyUI checkout, pass `--library /path/to/rustyui` to either starter.
 
 Edit a page in `views/`, a local component in `views/components/`, or a shared component in `ui-kit/components/`. A normal Cargo build picks up the change. To inspect either side of the compiler, run `cargo rustyui preview queue --open` for the standalone HTML or `cargo rustyui source queue` for the generated Rust path.
 

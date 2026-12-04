@@ -44,3 +44,16 @@ The [SDL2 proof](native-screen.md) has measured release sizes, frame times and f
 Add a monotonic timestamp before native host initialization and another on the first successful presentation. Report at least 20 fresh-process warm launches, median and p95. Label cold-cache launches separately. For memory, sample the same OS resident-set metric after a settled 30-second idle and under a repeatable scrolling workload. For GPU time, use a supported GPU timer or a documented synchronized diagnostic path. Count presented frames, UI-requested repaints and OS wakeups separately. Keep asset sizes and host backend fixed across pairs.
 
 Record the compiler's own costs separately with an uncached build, a no-change rebuild and a one-component edit. Compare generated source size and linked executable growth for distinct components versus repeated instances. A release report names the target, exact feature set, measurements, limitations and each remaining unverified claim.
+
+## Check the starter before publishing a CLI change
+
+Build the CLI, then pass its executable to the starter check. The script uses Python 3.11 or later, Cargo and the same SDL2 development dependencies as the examples. Cargo needs access to GitHub for a revision it has not fetched yet.
+
+```sh
+cargo build --locked -p cargo-rustyui
+python3 scripts/check-starters target/debug/cargo-rustyui
+```
+
+Use the executable under your configured Cargo target directory if you override the default. The check moves a generated responsive app, verifies one public RustyUI revision across both app variants and both kinds of kit, runs the native consumer tests, locates the HTML and Rust output, and rebuilds the moved app from its lockfile offline. The applications share a fixture-owned Cargo target. The fixture and its builds are removed on exit.
+
+When a bundled template starts using a new RustyUI API, land that API first. Update the [starter revision](../tools/cargo-rustyui/src/scaffold/dependency.rs) and the [existing-app instructions](getting-started.md#add-one-view-to-an-existing-crate) to its published commit. Run this check against the new revision before shipping the updated CLI.

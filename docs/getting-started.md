@@ -1,22 +1,23 @@
-<!-- Take a Rust developer from a checkout to a tested, model-driven native page in an ordinary Cargo application. -->
+<!-- Take a Rust developer from installation to a tested, model-driven native page in an ordinary Cargo application. -->
 # Build your first native view
 
 A RustyUI app has three moving parts. HTML and CSS describe the view. A build script compiles that view to a Rust module. Your application lends the module values and handles its typed actions. This walkthrough ends with a native counter you can operate using a mouse or keyboard.
 
 ## Try the starter
 
-Use Rust 1.88 or newer, Cargo, and an SDL2 installation visible to `pkg-config`. Check the native dependency with `pkg-config --modversion sdl2`. The SDL painter uses platform fonts. The tested Mac configuration uses Arial and Menlo. The current Linux font paths are under `/usr/share/fonts/truetype/dejavu`. This checkout provides local Cargo packages. [Dependency manifests](../examples/library/Cargo.toml) · [Font lookup](../crates/rustyui-sdl2/src/typeface.rs)
+Use Rust 1.88 or newer, Cargo, and an SDL2 installation visible to `pkg-config`. Check the native dependency with `pkg-config --modversion sdl2`. The SDL painter uses platform fonts. The tested Mac configuration uses Arial and Menlo. The current Linux font paths are under `/usr/share/fonts/truetype/dejavu`. [Dependency manifests](../examples/library/Cargo.toml) · [Font lookup](../crates/rustyui-sdl2/src/typeface.rs)
 
-From the RustyUI checkout, install the optional starter, then create the app in a new sibling directory.
+Install the optional Cargo subcommand from the public repository, then create the app in a directory of your choice.
 
 ```sh
-cargo install --locked --path tools/cargo-rustyui
-cd ..
+cargo install --locked --git https://github.com/ccollier86/rustyui cargo-rustyui
 cargo rustyui new my-studio
 cd my-studio
 cargo test
 cargo run
 ```
+
+The app and its bundled kit reference the same public RustyUI revision. Commit `Cargo.lock` after the first build. Once Cargo has fetched the dependencies, `cargo test --locked --offline` works from the moved project. To develop against your own checkout, generate the project with `cargo rustyui new my-studio --library /path/to/rustyui` instead. In that mode the generated manifests point to that checkout.
 
 Select **Still Air**, choose **Reverse**, and then choose **Remove**. The selected cue moves and the Rust model removes that same cue. Narrow the window and add enough cues to overflow. Scroll using the wheel, grab the bar at the right, or press Tab to bring the next control into view. A held Space key shows the active button color and releasing it activates the button.
 
@@ -33,13 +34,15 @@ Run `cargo rustyui preview queue --open` to open the compiled standalone HTML. R
 
 ## Add one view to an existing crate
 
-The following complete example assumes the RustyUI checkout is a sibling of your application. Adjust the two dependency paths if you keep it elsewhere. If your crate already has a build script, add the view compilation call to it.
+Use the same revision of RustyUI for the host, the build dependencies and any component kit that exports RustyUI types. If your crate already has a build script, add the view compilation call to it.
 
 From the application directory, register the host and compiler and create the view directory.
 
 ```sh
-cargo add --path ../rustyui/crates/rustyui-sdl2 --features responsive
-cargo add --build --path ../rustyui/crates/rustyui-kit
+rustyui_repo=https://github.com/ccollier86/rustyui
+rustyui_rev=f48ec3086cc66d9b21bc2d8251f37223b69daed6
+cargo add rustyui-sdl2 --git "$rustyui_repo" --rev "$rustyui_rev" --features responsive
+cargo add rustyui-kit --build --git "$rustyui_repo" --rev "$rustyui_rev"
 mkdir -p views
 ```
 

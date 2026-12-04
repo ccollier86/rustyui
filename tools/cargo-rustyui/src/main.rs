@@ -8,7 +8,10 @@ const USAGE: &str =
 cargo rustyui new-kit <directory> [--library <RustyUI checkout>]
 cargo rustyui check|list [-p package]
 cargo rustyui preview [view] [-p package] [--open]
-cargo rustyui source [view] [-p package]";
+cargo rustyui source [view] [-p package]
+
+New apps and kits use a pinned RustyUI revision from GitHub. Pass --library PATH
+while developing RustyUI to use packages from a local checkout.";
 
 /// Parse a direct binary invocation or Cargo's leading subcommand name and carry out the request.
 fn run() -> Result<()> {

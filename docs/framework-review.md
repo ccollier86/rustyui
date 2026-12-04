@@ -17,6 +17,16 @@ Slint exposes repeatable data through a typed model interface with row access an
 
 The set-list fixture uses the same page in three places. The standalone preview renders a design-time sample, the native window displays real Rust state, and the geometry harness compares native and browser button bounds. Sorting during a keyboard or mouse press is an explicit regression case. These are verifiable criteria for authoring polish. [Page](../examples/library/views/queue.html) · [Native interaction tests](../examples/library/src/bin/queue/tests.rs)
 
+## Starting an app, connecting records and waking the window
+
+| Authoring task | Comparison | Change in RustyUI |
+| --- | --- | --- |
+| Hand a new project to another developer | Slint’s Rust starter is an independent Cargo app with a build script and UI files. [Slint Rust template](https://github.com/slint-ui/slint-rust-template) | Both app starters and standalone kits pin a public Git revision. The responsive app keeps its own kit in a relative directory. The starter check moves the project before building it. |
+| Display records an app already owns | Slint’s model trait gives a view typed access to row data. [Slint model API](https://docs.slint.dev/latest/docs/rust/slint/trait.Model) | RustyUI already infers a trait from a component’s bindings. `bind_row!` now implements it for matching, renamed or nested fields. Text stays borrowed and computed values can use a handwritten implementation. |
+| Deliver one query result | Azul documents how workers send results and how they stop. Slint provides an event-loop invocation API, and Blitz exposes a proxy for waking its event loop across threads. [Azul background tasks](https://azul.rs/ui/guide/data/background-tasks) · [Slint event loop](https://docs.slint.dev/latest/docs/rust/slint/fn.invoke_from_event_loop) · [Blitz event loop](https://docs.rs/blitz-shell/latest/blitz_shell/struct.EventLoop.html) | `UiSender::run_task` runs a closure on a named OS thread and delivers its return value through the existing typed inbox. Track Browser uses one call to load its catalog. For streaming, use the same sender from a producer you own. |
+
+The worker helper starts a thread per call and lets in-flight work finish when a window closes. For a persistent device listener or a burst of queries, the application can manage cancellation, reuse a thread or use its existing executor. The native regression sends two progress messages and a final result to a sleeping SDL window, then checks that a retained sender rejects work after shutdown. [Worker test](../examples/library/src/bin/tracks/worker_test.rs) · [Portable starter check](../scripts/check-starters)
+
 ## Developer acceptance
 
 The responsive starter creates the consuming app and its own independent component kit together. A kit author can scaffold a package and create a new public tag by adding an HTML file. An app author registers the package once in its build script. Multiple apps can change colors using their own theme files and supply live data through the same component. The Cue Library app exercises the sequence from a Cargo kit through a page-local cue card to typed Rust selection. The standard kit uses the same file discovery API as third-party kits. [Kit workflow](components.md#export-a-kit) · [Responsive fixture and timing](responsive-layout.md)

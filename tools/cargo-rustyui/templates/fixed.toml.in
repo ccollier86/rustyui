@@ -1,0 +1,16 @@
+# Standalone native UI application and its build-only HTML kit.
+[package]
+name = {name:?}
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+
+[workspace]
+
+[dependencies]
+rustyui-sdl2 = {{ {host} }}
+
+[build-dependencies]
+rustyui-kit = {{ {builtin} }}
+
+{profile}

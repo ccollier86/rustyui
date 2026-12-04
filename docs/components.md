@@ -5,7 +5,7 @@ Start with one page. Move a piece into a local component when it needs a name or
 
 ## Wire an app
 
-The [counter manifest](../examples/counter/Cargo.toml), [build script](../examples/counter/build.rs), [page](../examples/counter/views/home.html) and [Rust entry point](../examples/counter/src/main.rs) make up a runnable app. Use local path dependencies from this checkout. The supplied SDL2 host needs SDL2 and pkg-config. An app with its own rendering surface implements the small [Painter trait](../crates/rustyui-canvas/src/lib.rs) and feeds input to an Interaction.
+The [counter manifest](../examples/counter/Cargo.toml), [build script](../examples/counter/build.rs), [page](../examples/counter/views/home.html) and [Rust entry point](../examples/counter/src/main.rs) make up a runnable app. The example uses workspace paths. An independent app can use the [pinned Git dependencies](getting-started.md#add-one-view-to-an-existing-crate). The supplied SDL2 host needs SDL2 and pkg-config. An app with its own rendering surface implements the small [Painter trait](../crates/rustyui-canvas/src/lib.rs) and feeds input to an Interaction.
 
 A standard SDL app uses two path dependencies. Add `rustyui-sdl2` to `[dependencies]` and `rustyui-kit` to `[build-dependencies]`. The build dependency exports the shared components and their compiler. Applications supplying their own painter can use `rustyui-canvas` directly. Add `rustyui-build` to build dependencies when registering your own kits.
 
@@ -124,7 +124,7 @@ A responsive page can pass its collection to a component with `<cue-queue entrie
 </template>
 ```
 
-The compiler infers `CuesRow` from the fields actually used. Implement its accessors on a database or service model, then assign `cues: &model.cues` in the page props. For small views, construct the generated `CuesItem { id, title, detail }` directly. A single handler covers all rows.
+The compiler infers `CuesRow` from the fields actually used. `rustyui_sdl2::bind_row!(queue::CuesRow for Cue { key id; title, detail })` maps those accessors to a domain model. Use `title => metadata.name` for a nested field, or implement the trait for computed values. Assign `cues: &model.cues` in the page props. For small views, construct the generated `CuesItem { id, title, detail }` directly. A single handler covers all rows.
 
 ```rust
 if let Some(queue::Action::Select { key }) = event.action(queue::action) {
@@ -132,13 +132,13 @@ if let Some(queue::Action::Select { key }) = event.action(queue::action) {
 }
 ```
 
-A key is a unique `u64` within a collection. Sorting preserves focus on the same control and row. Removing the focused row clears focus. Changing the set or order cancels an outstanding press. Empty slices render zero rows. An unchanged key sequence reuses layout on a repaint at the same viewport. Each paint checks the supplied keys. All rows are mounted. Nested iteration, row-local IDs and row fields other than display strings and the key currently produce compiler errors. [Runnable model](../examples/library/src/bin/queue/model.rs) · [Native interaction scenarios](../examples/library/src/bin/queue/tests.rs)
+A key is a unique `u64` within a collection. Sorting preserves focus on the same control and row. Removing the focused row clears focus. Changing the set or order cancels an outstanding press. Empty slices render zero rows. An unchanged key sequence reuses layout on a repaint at the same viewport. The default `paint_with_props` checks the supplied keys on each paint and mounts every row in a regular list. For large collections, use the [fixed-height virtual list and `paint_versioned`](track-browser.md#bound-the-layout-work). Nested iteration, row-local IDs and row fields other than display strings and the key currently produce compiler errors. [Runnable model](../examples/library/src/bin/queue/model.rs) · [Native interaction scenarios](../examples/library/src/bin/queue/tests.rs)
 
 To design with sample data, put `queue.preview.json` next to `queue.html`. Top-level strings fill text props. An array of objects supplies the stable keys and row strings. Missing lists in a supplied fixture are empty. The build writes those example values only to the standalone browser preview. The app receives its real data from Rust. `cargo rustyui preview queue -p cue-library --open` opens that HTML, and `cargo rustyui source queue -p cue-library` locates its native implementation. [Example fixture](../examples/library/views/queue.preview.json)
 
 ## Export a kit
 
-For an app and its own ready-to-edit kit together, run `cargo rustyui new my-studio`. The responsive set list is the default for new apps. The existing `--responsive` flag selects it explicitly, and `--fixed` creates the fixed-layout counter. The responsive app already imports its `ui-kit/` package. Run `cargo test` inside the app to exercise row edits, keyboard focus and selection through the native window.
+For an app and its own ready-to-edit kit together, run `cargo rustyui new my-studio`. The responsive set list is the default for new apps. The existing `--responsive` flag selects it explicitly, and `--fixed` creates the fixed-layout counter. The responsive app already imports its `ui-kit/` package. When updating RustyUI, keep the app and any kits that export its types on the same source and revision. Run `cargo test` inside the app to exercise row edits, keyboard focus and selection through the native window.
 
 Create a kit with `cargo rustyui new-kit studio-kit`. Add templates under `components/` and Cargo exports them by their lowercase hyphenated filename. Subfolders organize templates. The tag name stays the same when a template moves between folders. Duplicate tags identify both files in the build error. The scaffold includes the build script, library entry point and package include list. One template can call another in the same kit. The standard controls use the same discovery mechanism. [Runnable kit](../examples/studio-kit)
 
@@ -158,7 +158,7 @@ The app supplies `project_title` through the page’s generated props and handle
 ## Inspect and verify
 
 ```sh
-cargo install --locked --path tools/cargo-rustyui
+cargo install --locked --git https://github.com/ccollier86/rustyui cargo-rustyui
 cargo rustyui new my-studio
 cargo rustyui check -p counter
 cargo rustyui list -p monitor
@@ -167,7 +167,7 @@ cargo rustyui source settings -p monitor
 cargo test --locked --workspace --features monitor/verify-composition
 ```
 
-The optional Cargo subcommand uses the current package or an explicit `-p` and reads Cargo's build-script output. Omit the page name in a single-page app. The new-project command creates a new directory using the installed tool’s original RustyUI checkout, or an explicit `--library PATH`. The HTML preview is a self-contained file that can be opened offline and exercises browser hover, focus and popovers. App actions and timed data updates run in the native executable. The parity test compares Signal Desk's generated module, native framebuffer and emitted actions with its standalone reference. The counter test checks a native button changing the model, the painted label and keyboard popover dismissal.
+The optional Cargo subcommand uses the current package or an explicit `-p` and reads Cargo's build-script output. Omit the page name in a single-page app. The project commands create a new directory with pinned Git dependencies. An explicit `--library PATH` uses that local checkout for each RustyUI package. The HTML preview is a self-contained file that can be opened offline and exercises browser hover, focus and popovers. App actions and timed data updates run in the native executable. The parity test compares Signal Desk's generated module, native framebuffer and emitted actions with its standalone reference. The counter test checks a native button changing the model, the painted label and keyboard popover dismissal.
 
 ## Component state
 

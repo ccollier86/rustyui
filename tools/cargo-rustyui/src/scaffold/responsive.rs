@@ -1,5 +1,5 @@
 //! Scaffold a complete responsive native app with its own reusable Cargo component kit.
-use super::{kit, output};
+use super::{dependency::Source, kit, output, RELEASE_PROFILE};
 use crate::Result;
 use std::path::Path;
 
@@ -14,20 +14,15 @@ const TESTS: &str = include_str!("../../../../examples/library/src/bin/queue/tes
 const WINDOW_TEST: &str = include_str!("../../../../examples/library/src/bin/queue/window_test.rs");
 
 /// Write both packages and their native resize and interaction tests under a new application directory.
-pub(super) fn create(dest: &Path, name: &str, checkout: &Path) -> Result<()> {
-    let path = |package: &str| -> Result<String> {
-        let path = checkout.join("crates").join(package);
-        if !path.join("Cargo.toml").is_file() {
-            return Err(format!("missing {} in RustyUI checkout", path.display()).into());
-        }
-        Ok(serde_json::to_string(
-            path.to_str().ok_or("checkout path requires UTF-8")?,
-        )?)
-    };
-    let host = path("rustyui-sdl2")?;
-    let builtin = path("rustyui-kit")?;
-    let manifest = format!("# Native responsive Rust application and its design kit.\n[package]\nname = {name:?}\nversion = \"0.1.0\"\nedition = \"2021\"\nrust-version = \"1.88\"\n\n[workspace]\nexclude = [\"ui-kit\"]\n\n[dependencies]\nrustyui-sdl2 = {{ path = {host}, features = [\"responsive\"] }}\n\n[build-dependencies]\nrustyui-kit = {{ path = {builtin} }}\nstudio-kit = {{ path = \"ui-kit\" }}\n\n[dev-dependencies]\nsdl2 = {{ version = \"=0.38.0\", features = [\"use-pkgconfig\"] }}\n");
-    let kit_manifest = kit::manifest("studio-kit", checkout)?;
+pub(super) fn create(dest: &Path, name: &str, source: &Source) -> Result<()> {
+    let manifest = format!(
+        include_str!("../../templates/responsive.toml.in"),
+        name = name,
+        host = source.dependency("rustyui-sdl2")?,
+        builtin = source.dependency("rustyui-kit")?,
+        profile = RELEASE_PROFILE,
+    );
+    let kit_manifest = kit::manifest("studio-kit", source)?;
     output::write(
         dest,
         &[

@@ -1,0 +1,6 @@
+# Keep release executables built by the starter aligned with the native examples.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

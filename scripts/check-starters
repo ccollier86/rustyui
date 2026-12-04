@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Build a moved app, a fixed app and a standalone kit from the public starter templates."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import uuid
+
+sys.dont_write_bytecode = True
+from managed_path import managed_path
+
+
+def public_source(manifest):
+    """Read every RustyUI dependency and require a single public Git revision."""
+    with manifest.open("rb") as stream:
+        config = tomllib.load(stream)
+    refs = []
+    for group in ("dependencies", "build-dependencies"):
+        for name, spec in config.get(group, {}).items():
+            if name.startswith("rustyui-"):
+                if spec.get("git") != "https://github.com/ccollier86/rustyui" or "path" in spec:
+                    raise ValueError(f"{manifest}: {name} needs a public Git source")
+                refs.append(spec["rev"])
+    if not refs:
+        raise ValueError(f"{manifest}: missing RustyUI packages")
+    return set(refs)
+
+
+def verify(cli, root, env):
+    """Generate through the real CLI, relocate before compiling, then rebuild the app offline."""
+    app = root / "stage"
+    fixed = root / "fixed-app"
+    kit = root / "shared-kit"
+    subprocess.run([cli, "new", app], env=env, check=True)
+    app = app.rename(root / "moved-app")
+    subprocess.run([cli, "new", fixed, "--fixed"], env=env, check=True)
+    subprocess.run([cli, "new-kit", kit], env=env, check=True)
+    revisions = set()
+    for package in (app, app / "ui-kit", fixed, kit):
+        revisions.update(public_source(package / "Cargo.toml"))
+    if len(revisions) != 1:
+        raise ValueError(f"expected one runtime revision, found {revisions}")
+    for package, command in ((app, "test"), (fixed, "test"), (kit, "check")):
+        subprocess.run(["cargo", command], cwd=package, env=env, check=True)
+    subprocess.run(["cargo", "test", "--offline", "--locked"], cwd=app, env=env, check=True)
+    for command, suffix in (("preview", ".html"), ("source", ".rs")):
+        artifact = Path(subprocess.check_output([cli, command, "queue"], cwd=app, env=env, text=True).strip())
+        if not artifact.is_file() or artifact.suffix != suffix:
+            raise ValueError(f"{command} did not locate the expected queue{suffix}")
+
+
+def main():
+    """Verify the supplied CLI using one owned fixture and remove its application builds on exit."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cli", type=Path, help="built or installed cargo-rustyui executable")
+    args = parser.parse_args()
+    owner = uuid.uuid4().hex
+    root = Path(tempfile.mkdtemp(prefix="starters-", dir=managed_path("scratch")))
+    marker = root / ".rustyui-owner"
+    try:
+        marker.write_text(owner)
+        env = dict(os.environ, TMPDIR=str(root), TMP=str(root), TEMP=str(root),
+                   SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+        env["CARGO_TARGET_DIR"] = str(root / "target")
+        verify(args.cli.resolve(), root, env)
+    finally:
+        if not root.is_symlink() and marker.is_file() and marker.read_text() == owner:
+            shutil.rmtree(root)
+
+
+if __name__ == "__main__":
+    main()

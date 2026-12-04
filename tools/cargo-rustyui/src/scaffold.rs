@@ -1,9 +1,12 @@
 //! Select an application or kit scaffold and provide the fixed-layout counter template.
+mod dependency;
 mod kit;
 mod output;
 mod responsive;
 use super::Result;
+use dependency::Source;
 use std::path::Path;
+const RELEASE_PROFILE: &str = include_str!("../templates/app-release.toml");
 const BUILD: &str = include_str!("../../../examples/counter/build.rs");
 const MAIN: &str = include_str!("../../../examples/counter/src/main.rs");
 const TESTS: &str = include_str!("../../../examples/counter/src/tests.rs");
@@ -29,26 +32,19 @@ pub(super) fn create(dest: &Path, checkout: Option<&Path>, kind: Kind) -> Result
     {
         return Err("choose a package name starting with a lowercase letter and using letters, digits, - or _".into());
     }
-    let default = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let root = checkout
-        .unwrap_or(&default)
-        .canonicalize()
-        .map_err(|e| format!("locate the RustyUI checkout with --library: {e}"))?;
+    let source = Source::new(checkout)?;
     match kind {
-        Kind::Kit => return kit::create(dest, name, &root),
-        Kind::Responsive => return responsive::create(dest, name, &root),
+        Kind::Kit => return kit::create(dest, name, &source),
+        Kind::Responsive => return responsive::create(dest, name, &source),
         Kind::Fixed => {}
     }
-    let kit = root.join("crates/rustyui-kit");
-    let sdl = root.join("crates/rustyui-sdl2");
-    for p in [&kit, &sdl] {
-        if !p.join("Cargo.toml").is_file() {
-            return Err(format!("missing {} in RustyUI checkout", p.display()).into());
-        }
-    }
-    let kit = serde_json::to_string(kit.to_str().ok_or("checkout path requires UTF-8")?)?;
-    let sdl = serde_json::to_string(sdl.to_str().ok_or("checkout path requires UTF-8")?)?;
-    let manifest=format!("# Standalone native UI application and its build-only HTML kit.\n[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\nrust-version = \"1.88\"\n\n[workspace]\n\n[dependencies]\nrustyui-sdl2 = {{ path = {sdl} }}\n\n[build-dependencies]\nrustyui-kit = {{ path = {kit} }}\n");
+    let manifest = format!(
+        include_str!("../templates/fixed.toml.in"),
+        name = name,
+        host = source.dependency("rustyui-sdl2")?,
+        builtin = source.dependency("rustyui-kit")?,
+        profile = RELEASE_PROFILE,
+    );
     output::write(
         dest,
         &["src", "views"],
