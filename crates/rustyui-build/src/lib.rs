@@ -1,6 +1,7 @@
 //! Compile HTML components and views into native Rust for a canvas or egui host.
 #![deny(missing_docs)]
 
+mod accessibility;
 mod binding;
 mod cascade;
 mod components;

@@ -10,33 +10,155 @@ impl Interaction {
         template: &'static CollectionTemplate,
         rows: &[RowKeys<'_>],
     ) -> Result<(), String> {
-        if self
-            .collection
-            .as_ref()
-            .is_some_and(|c| c.matches(template, rows))
-        {
-            return Ok(());
+        self.set_rows_with(page, template, rows, &crate::RowRules::default())
+    }
+    /// Synchronize checked keys, compiled flag dependencies and the visible layout window.
+    pub fn set_rows_with(
+        &mut self,
+        page: &Page<'_>,
+        template: &'static CollectionTemplate,
+        rows: &[RowKeys<'_>],
+        rules: &crate::RowRules,
+    ) -> Result<(), String> {
+        self.set_rows_versioned(page, template, rows, rules, None)
+    }
+    /// Reuse verified keys when the caller supplies the same revision, even during a virtual window change.
+    pub fn set_rows_versioned(
+        &mut self,
+        page: &Page<'_>,
+        template: &'static CollectionTemplate,
+        rows: &[RowKeys<'_>],
+        rules: &crate::RowRules,
+        version: Option<crate::RowVersion<'_>>,
+    ) -> Result<(), String> {
+        if template.repeats.len() != rows.len() {
+            return Err("collection input count disagrees with its template".into());
         }
+        let revision = version.map(|v| v.revision);
+        let same = self.collection.as_ref().filter(|c| match revision {
+            Some(_) => {
+                c.revision == revision
+                    && std::ptr::eq(c.template, template)
+                    && c.keys.iter().zip(rows).all(|(k, r)| k.len() == r.len)
+            }
+            None => c.revision.is_none() && c.matches(template, rows),
+        });
         let size = self
             .viewport
             .ok_or("resize the collection page before drawing")?;
-        let next = Collection::build(template, rows)?;
-        let geometry = (template.reflow)(size, &next.nodes)?;
+        let window = match rules.virtual_height {
+            Some(h) if h > 0 && rows.len() == 1 => Some(crate::windowed::Window::new(
+                rows[0].len,
+                h,
+                size.1,
+                self.scroll_y(),
+                rules.prefix_height,
+            )?),
+            Some(_) => {
+                return Err("virtual lists require one collection and a positive row height".into())
+            }
+            None => None,
+        };
+        if same.is_some_and(|c| c.window == window) && !self.row_state.dirty {
+            return Ok(());
+        }
+        let same_keys = same.is_some();
+        let keys = match same {
+            Some(c) => c.keys.clone(),
+            None => Collection::checked_keys(rows)?,
+        };
+        let mut next = Collection::mount(template, keys.clone(), window)?;
+        next.revision = revision;
+        for node in &mut next.nodes {
+            let read = |flag: &crate::Flag| -> Result<bool, &'static str> {
+                if let Some(group) = flag.group {
+                    let key = keys
+                        .get(group)
+                        .and_then(|rows| rows.get(node.row))
+                        .ok_or("compiled flag has no owning row")?;
+                    Ok(self.row_state.read(group, *key, flag.slot, flag.initial))
+                } else {
+                    Ok(self.local_flag(flag.slot, flag.initial))
+                }
+            };
+            if let Ok(i) = rules
+                .visibility
+                .binary_search_by_key(&node.template, |(id, _)| *id)
+            {
+                node.hidden = !read(&rules.visibility[i].1)?;
+            }
+            if let Ok(i) = rules
+                .disabled
+                .binary_search_by_key(&node.template, |(id, _)| *id)
+            {
+                node.disabled = read(&rules.disabled[i].1)?;
+            }
+        }
+        let geometry = next.geometry(size)?;
+        if !same_keys {
+            self.row_state.retain(|g, key| {
+                rows.get(g).is_some_and(|r| {
+                    version
+                        .and_then(|v| v.contains)
+                        .map_or_else(|| keys[g].contains(&key), |has| has(r.name, key))
+                })
+            });
+        }
+        self.row_state.dirty = false;
         let focused = self
             .focus
             .and_then(|i| self.collection.as_ref()?.buttons.get(i))
             .map(|(id, _)| *id);
         self.focus =
             focused.and_then(|id| next.buttons.iter().position(|(target, _)| *target == id));
+        let grab = self.thumb_grab;
         self.install_geometry(geometry);
+        if same_keys {
+            self.thumb_grab = grab;
+        }
         self.collection = Some(Box::new(next));
         self.pressed = None;
         self.space = None;
         self.activated = None;
         self.outside_down = false;
-        self.reveal_focus(page);
+        if self.focus.is_some_and(|i| !self.eligible(page, i)) {
+            self.focus = None;
+        }
+        if let Some(back) = self.focus_edge.take() {
+            self.focus =
+                super::cycle(self.button_count(page), None, back).find(|i| self.tabbable(page, *i));
+            self.reveal_focus(page);
+        } else if !same_keys {
+            self.reveal_focus(page);
+        }
         self.hovered = self.pointer.and_then(|p| self.hit(page, p));
         Ok(())
+    }
+    /// Detect document-wide tab wrap when the opposite end has no mounted controls yet.
+    pub(super) fn virtual_wrap(&self, back: bool, next: Option<usize>) -> bool {
+        let Some(c) = self.collection.as_ref() else {
+            return false;
+        };
+        let Some(window) = &c.window else {
+            return false;
+        };
+        let wraps = match (self.focus, next) {
+            (Some(old), Some(new)) => {
+                if back {
+                    new >= old
+                } else {
+                    new <= old
+                }
+            }
+            (None, Some(_)) => back,
+            _ => false,
+        };
+        wraps
+            && if back {
+                window.rows.end < c.keys[0].len()
+            } else {
+                window.rows.start > 0
+            }
     }
     /// Return the document-order occurrences of the last successful collection layout.
     pub fn instances(&self) -> &[InstanceNode] {

@@ -1,0 +1,9 @@
+{
+  "$comment": "Display sample track identities and labels in the standalone design preview.",
+  "summary": "Track library",
+  "tracks": [
+    {"id": 1, "title": "North Window", "detail": "Field recording · Album 1"},
+    {"id": 2, "title": "Still Air", "detail": "Room tone · Album 2"},
+    {"id": 3, "title": "Return Signal", "detail": "Live session · Album 3"}
+  ]
+}

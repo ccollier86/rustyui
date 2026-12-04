@@ -171,4 +171,4 @@ The optional Cargo subcommand uses the current package or an explicit `-p` and r
 
 ## Component state
 
-A fixed-layout component can declare private boolean flags with `state="expanded=false"` and expose typed inputs through its usual props. Use `bind_model!` to connect shared drawer visibility and slider values to an existing Rust struct. [Model and local state walkthrough](component-state.md)
+A component can declare private boolean flags with `state="expanded=false"` and expose typed inputs through its usual props. Use `bind_model!` to connect shared drawer visibility and slider values to an existing Rust struct. [Model and local state walkthrough](component-state.md) · [Responsive row state and kit controls](track-browser.md)

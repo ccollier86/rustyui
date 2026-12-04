@@ -53,6 +53,7 @@ pub(crate) struct Controls {
 }
 
 struct Button {
+    name: crate::accessibility::Name,
     target: Option<String>,
     action: Option<String>,
     behavior: Option<String>,
@@ -63,6 +64,7 @@ impl Controls {
     /// Append this trigger in document order and return its native state index.
     pub fn button(
         &mut self,
+        name: crate::accessibility::Name,
         target: Option<&str>,
         action: Option<String>,
         bounds: [i32; 4],
@@ -70,6 +72,7 @@ impl Controls {
     ) -> usize {
         let index = self.buttons.len();
         self.buttons.push(Button {
+            name,
             target: target.map(str::to_owned),
             action,
             bounds,
@@ -144,6 +147,9 @@ impl Controls {
         };
         output.push_str(&format!("/// Title, canvas size and interaction metadata for the native host.\npub static PAGE: rustyui_canvas::Page<'static> = rustyui_canvas::Page {{ title: {title:?}, size: SIZE, controls: &CONTROLS, behaviors: &[{behavior}], reflow: None, button_nodes: &[], modals: &{:?} }};\n", self.modals));
 
+        output.push_str(&crate::accessibility::emit(
+            self.buttons.iter().map(|b| &b.name),
+        ));
         Ok(output)
     }
 }

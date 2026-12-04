@@ -1,5 +1,5 @@
 //! Bind a background directory scan to a resizable native view of an application-owned folder model.
-use rustyui_sdl2::AppEvent;
+use rustyui_sdl2::Update;
 use std::path::PathBuf;
 rustyui_sdl2::views!();
 use views::files as view;
@@ -17,13 +17,18 @@ fn main() -> Result<(), String> {
         .nth(1)
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    rustyui_sdl2::run_app(
-        model::Folder::open(path),
-        |_| &view::PAGE,
-        |m| m.next_check,
+    rustyui_sdl2::run_frontend(
+        model::Folder::new(path),
+        |_| views::Route::Files,
+        |_| None,
+        |m, sender| {
+            m.sender = Some(sender);
+            m.refresh();
+            Ok(())
+        },
         |m, event| match event {
-            AppEvent::Tick(now) => m.tick(now),
-            e => e.action(view::action).is_some_and(|a| m.apply(a)),
+            Update::Message(snapshot) => m.finish(snapshot),
+            Update::Input(e) => e.action(view::action).is_some_and(|a| m.apply(a)),
         },
         |m, state, painter| {
             view::paint_with_props(

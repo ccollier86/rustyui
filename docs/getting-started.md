@@ -136,6 +136,7 @@ Run `cargo test`, then `cargo run`. The initial count is zero. Click **Add one**
 
 | Task | Working example |
 | --- | --- |
+| Load 5,000 keyed rows, retain scroll on Back, and wake the UI from a worker | [Build a native track browser](track-browser.md) |
 | Feed a view from files or a background service | [Load real rows and return to idle](app-cookbook.md#load-real-data-without-blocking-the-window) |
 | Reuse a row across views or Cargo packages | [Compose and share a component](app-cookbook.md#share-a-card-across-applications) |
 | Connect settings, dialogs and native form edits | [Route pages and handle forms](app-cookbook.md#route-pages-and-handle-forms) |

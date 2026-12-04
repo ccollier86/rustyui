@@ -23,6 +23,16 @@ Press **Pause** to freeze the meters, open **Settings** to adjust the output gai
 cargo run --locked --release -p cue-library --bin cue-queue
 ```
 
+## Try a complete frontend
+
+Track Browser loads 5,000 tracks on a Rust worker. Expand a track, filter the list, reverse the order, then open its album and go Back. The expanded state follows the record, and Back restores the scroll position. Layout mounts eight rows at startup in the example’s 820 × 560 window.
+
+```sh
+cargo run --locked --release -p cue-library --bin track-browser
+```
+
+The view composes a shared button, an icon and a keyed row component. The Rust side receives typed actions and background updates through the same sleeping SDL loop. To trace a click from HTML through to the model, start with the row and the app’s `update` method. [Row component](examples/library/views/components/track-entry.html) · [Rust app](examples/library/src/bin/track-browser.rs) · [Complete walkthrough](docs/track-browser.md)
+
 ## What you write
 
 Here's the list component from Cue Queue. Its parent passes in a collection with `<cue-queue entries="{cues}"/>`. Each cue becomes a card with its own identity and a typed selection action.
@@ -70,11 +80,11 @@ RustyUI is an early library with two native layout paths. Both accept reusable c
 
 | For this kind of screen | Available today | Example |
 | --- | --- | --- |
-| A resizable collection or dashboard | Native Grid and Flexbox layout through Taffy, keyed rows, root scrolling, keyboard focus, hover and pressed states | [Cue Queue](examples/library/views/queue.html) |
+| A resizable collection or dashboard | Native Grid and Flexbox layout through Taffy, keyed and virtualized rows, private component flags, root scrolling, keyboard focus, hover and pressed states | [Cue Queue](examples/library/views/queue.html) |
 | A fixed-design screen with layered controls | Build-time layout, page navigation, popovers, tabs, modal dialogs, drawers, sliders, meters and charts | [Signal Desk settings](examples/monitor/views/settings.html) |
 | A view backed by real I/O | A background Rust worker, loading and error states, keyed file selection and refresh | [Local Files](docs/app-cookbook.md#load-real-data-without-blocking-the-window) |
 
-Today you author the supported CSS subset directly. Official Tailwind integration, multiline text shaping, nested scrolling, list virtualization and a platform accessibility tree are roadmap items. Responsive and fixed-page controls have separate coverage tables. An experimental emitter also supports embedding a component in an existing egui app. [Responsive CSS](docs/responsive-layout.md#current-authoring-surface) · [Fixed-screen controls](docs/native-screen.md#supported-fixed-screen-authoring) · [egui example](docs/authoring.md) · [Roadmap](docs/frontend-roadmap.md)
+Today you author the supported CSS subset directly. Official Tailwind integration, multiline text shaping, nested scrolling and OS screen-reader integration are roadmap items. Responsive and fixed-page controls have separate coverage tables. An experimental emitter also supports embedding a component in an existing egui app. [Responsive CSS](docs/responsive-layout.md#current-authoring-surface) · [Fixed-screen controls](docs/native-screen.md#supported-fixed-screen-authoring) · [egui example](docs/authoring.md) · [Roadmap](docs/frontend-roadmap.md)
 
 ## Footprint and layout accuracy
 
@@ -82,6 +92,7 @@ On an Apple M3 Pro, the signed Cue Queue release executable measured **904,272 b
 
 ## Documentation
 
+- [Track Browser](docs/track-browser.md) connects virtual rows, typed worker messages, navigation history and a shared kit in one native app.
 - [Component state](docs/component-state.md) binds a drawer and slider to ordinary Rust fields and gives reusable components private UI state.
 - [Getting started](docs/getting-started.md) builds a complete counter and tests its keyboard action.
 - [Components and kits](docs/components.md) covers typed props, slots, themes, and sharing a kit between apps.

@@ -43,6 +43,9 @@ pub(crate) fn compile(
             "expected a standalone <html> or a <main data-viewport=\"WIDTHxHEIGHT\"> view",
         ));
     }
+    if let Some(param) = main.attrs.remove("route-param") {
+        crate::binding::name(&param).map_err(|e| main.origin.error(e))?;
+    }
     let dimensions = main.require("data-viewport")?;
     let size = screen_document::dimensions(&dimensions)
         .ok_or_else(|| main.origin.error("expected a viewport such as 800x480"))?;
@@ -70,7 +73,14 @@ pub(crate) fn compile(
         None => String::new(),
     };
     let mut expand = expand::Expansion::new(sources, theme);
-    let mut result = expand.element(main, &mut scope::Scope::default())?;
+    let mut scope = scope::Scope::default();
+    let flags = local_state::parse(
+        &main.attrs.remove("state").unwrap_or_default(),
+        &Default::default(),
+        &main.origin,
+    )?;
+    expand.page_flags(&flags, &mut scope);
+    let mut result = expand.element(main, &mut scope)?;
     let Child::Element(mut root) = result.remove(0) else {
         unreachable!("a main view remains an element")
     };

@@ -1,0 +1,5 @@
+<!-- A responsive disclosure of commands with a private open flag and ordinary keyboard-accessible buttons. -->
+<template props="label:text" state="open=false">
+  <style>.stack {display:flex;flex-direction:column;gap:4px}</style>
+  <div class="stack"><ui-action label="{label}" toggle="{open}"/><div class="stack" data-if="{open}"><slot/></div></div>
+</template>

@@ -28,7 +28,7 @@ The cue page has 28 px padding at either side. Two minimum-width cards and one g
 | Scrolling | `overflow-y:auto` on the root. Wheel, draggable overlay scrollbar, page and arrow keys, Home/End and automatic reveal on Tab. |
 | Components | Scoped class selectors, literal theme tokens, typed component props, ordinary and named slots, borrowed app text, keyed row slices and typed button actions with a stable row ID. |
 
-Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multi-line shaping, nested scrolling and conditional changes to responsive tree structure remain open. Dialogs, drawers, tabs and sliders currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
+Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multiline shaping, nested scrolling and intrinsic text sizing remain open. Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers, tabs and sliders currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
 
 ## Reproduce the comparison
 

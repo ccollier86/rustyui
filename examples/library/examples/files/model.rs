@@ -1,13 +1,6 @@
 //! Keep the folder snapshot, selected file and pending refresh in a Rust-owned model.
 use super::{scan, view};
-use std::{
-    collections::BTreeMap,
-    ffi::OsString,
-    io,
-    path::PathBuf,
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
-};
+use std::{collections::BTreeMap, ffi::OsString, io, path::PathBuf, thread};
 
 pub(super) struct FileRow {
     filename: OsString,
@@ -31,7 +24,7 @@ impl view::FilesRow for FileRow {
     }
 }
 
-type Snapshot = io::Result<Vec<(OsString, u64)>>;
+pub(super) type Snapshot = io::Result<Vec<(OsString, u64)>>;
 
 pub(super) struct Folder {
     path: PathBuf,
@@ -39,62 +32,58 @@ pub(super) struct Folder {
     pub status: String,
     selected: Option<u64>,
     next_id: u64,
-    worker: Option<JoinHandle<Snapshot>>,
-    pub next_check: Option<Instant>,
+    pub sender: Option<rustyui_sdl2::UiSender<Snapshot>>,
+    pending: bool,
 }
 
 impl Folder {
-    /// Start loading a directory while leaving the native window available for input.
-    pub fn open(path: PathBuf) -> Self {
-        let mut folder = Self {
+    /// Construct an idle folder model before the host supplies its sender.
+    pub fn new(path: PathBuf) -> Self {
+        Self {
             path,
             rows: Vec::new(),
             status: String::new(),
             selected: None,
             next_id: 0,
-            worker: None,
-            next_check: None,
-        };
-        folder.refresh();
-        folder
+            sender: None,
+            pending: false,
+        }
     }
 
-    /// Start one read-only worker. Repeated Refresh presses share the outstanding request.
-    fn refresh(&mut self) -> bool {
-        if self.worker.is_some() {
+    /// Request one snapshot through the sender installed during host startup.
+    pub fn refresh(&mut self) -> bool {
+        let Some(sender) = self.sender.clone() else {
+            return false;
+        };
+        self.request(move |snapshot| {
+            let _ = sender.send(snapshot);
+        })
+    }
+
+    /// Read on a worker and deliver its complete result to the supplied UI or test inbox.
+    pub fn request(&mut self, deliver: impl FnOnce(Snapshot) + Send + 'static) -> bool {
+        if self.pending {
             return false;
         }
         let path = self.path.clone();
         match thread::Builder::new()
             .name("folder-read".into())
-            .spawn(move || scan::read(&path))
+            .spawn(move || deliver(scan::read(&path)))
         {
-            Ok(worker) => {
-                self.worker = Some(worker);
+            Ok(_) => {
+                self.pending = true;
                 self.status = "Reading folder…".into();
-                self.next_check = Some(Instant::now());
             }
             Err(e) => self.status = format!("Could not start folder read: {e}"),
         }
         true
     }
 
-    /// Poll only during a pending read and publish a complete snapshot on the window thread.
-    pub fn tick(&mut self, now: Instant) -> bool {
-        let Some(worker) = &self.worker else {
-            return false;
-        };
-        if !worker.is_finished() {
-            self.next_check = Some(now + Duration::from_millis(25));
+    /// Apply one delivered snapshot on the window thread and release the pending request.
+    pub fn finish(&mut self, result: Snapshot) -> bool {
+        if !std::mem::take(&mut self.pending) {
             return false;
         }
-        self.next_check = None;
-        let result = self
-            .worker
-            .take()
-            .expect("worker checked above")
-            .join()
-            .unwrap_or_else(|_| Err(io::Error::other("folder worker stopped")));
         match result {
             Ok(files) => self.replace(files),
             Err(e) => self.status = format!("Could not read {}: {e}", self.path.display()),

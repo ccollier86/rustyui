@@ -29,11 +29,23 @@ pub(super) fn parse(
 }
 
 /// Assign stable compile-time slots for this instance; forwarding a prop preserves the originating slot.
-pub(super) fn mount(flags: &BTreeMap<String, bool>, next: &mut usize, args: &mut Arguments) {
+pub(super) fn mount(
+    flags: &BTreeMap<String, bool>,
+    next: &mut usize,
+    args: &mut Arguments,
+    keyed: bool,
+) {
     for (name, &initial) in flags {
         args.insert(
             name.clone(),
-            (Kind::Bool, Value::Local(format!("{}:{initial}", *next))),
+            (
+                Kind::Bool,
+                Value::Local(format!(
+                    "{}{}:{initial}",
+                    if keyed { "r" } else { "" },
+                    *next
+                )),
+            ),
         );
         *next += 1;
     }

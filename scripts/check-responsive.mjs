@@ -1,13 +1,9 @@
 // Compare generated native Cue Library hit and paint rectangles with Chromium at fractional widths and track boundaries.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { withBrowserPage } from './browser-fixture.mjs';
 
 const sizes = [
   [375, 800], [486, 700], [509, 730], [510, 620], [511, 750], [680, 720], [742, 600],
@@ -68,22 +64,7 @@ async function seedRows(page, count) {
 async function main() {
   const [html, binary] = process.argv.slice(2);
   assert.ok(html && binary, 'usage: node scripts/check-responsive.mjs COMPILED.html NATIVE_EXECUTABLE');
-  const managed = existsSync(new URL('../.project-storage.toml', import.meta.url));
-  const parent = managed
-    ? execFileSync('python3', [fileURLToPath(new URL('./managed_path.py', import.meta.url)), 'scratch'], { encoding: 'utf8' }).trim()
-    : tmpdir();
-  await mkdir(parent, { recursive: true });
-  const folder = await mkdtemp(join(parent, 'layout-compare-'));
-  const owner = randomUUID();
-  const marker = join(folder, '.rustyui-owner');
-  await writeFile(marker, owner, { flag: 'wx' });
-  let browser;
-  try {
-    process.env.TMPDIR = folder;
-    const require = createRequire(import.meta.url);
-    const { chromium } = require(process.env.RUSTYUI_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch({ executablePath: process.env.RUSTYUI_CHROMIUM });
-    const page = await browser.newPage();
+  await withBrowserPage(async page => {
     await page.goto(pathToFileURL(resolve(html)).href);
     let rectangles = 0;
     let worst = 0;
@@ -107,15 +88,7 @@ async function main() {
       }
     }
     console.log(`${rectangles} matching rectangles across ${sizes.length} base sizes${counts[0] === undefined ? '' : ' and two scroll viewports'}, maximum error ${worst} CSS px`);
-  } finally {
-    try {
-      await browser?.close();
-    } finally {
-      if (!(await lstat(folder)).isSymbolicLink() && await readFile(marker, 'utf8') === owner) {
-        await rm(folder, { recursive: true });
-      }
-    }
-  }
+  });
 }
 
 await main();

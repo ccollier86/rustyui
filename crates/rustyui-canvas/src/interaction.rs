@@ -1,4 +1,5 @@
 //! Dispatch native page input against visible controls, preserving overlay ownership and focus.
+mod accessibility;
 mod collection;
 mod overlay;
 mod scroll;
@@ -14,13 +15,16 @@ pub struct Interaction {
     open_edits: (Option<&'static str>, Option<&'static str>),
     selected: Vec<Tab>,
     flipped: Vec<usize>,
+    row_state: crate::row_state::RowState,
     unavailable: Vec<usize>,
+    hidden_controls: std::collections::BTreeSet<usize>,
     ranges: Vec<(usize, i32)>,
     change: Option<(usize, i32)>,
     pointer: Option<(i32, i32)>,
     hovered: Option<usize>,
     focus: Option<usize>,
     keyboard: bool,
+    focus_edge: Option<bool>,
     pressed: Option<usize>,
     space: Option<usize>,
     outside_down: bool,
@@ -53,7 +57,7 @@ impl Interaction {
         if let Some(reflow) = page.reflow {
             if self.viewport != Some(size) {
                 let geometry = match &self.collection {
-                    Some(c) => (c.template.reflow)(size, &c.nodes)?,
+                    Some(c) => c.geometry(size)?,
                     None => reflow(size)?,
                 };
                 self.install_geometry(geometry);
@@ -209,6 +213,11 @@ impl Interaction {
         });
         visible
             && !self.unavailable(i)
+            && !self
+                .collection
+                .as_ref()
+                .and_then(|c| c.buttons.get(i).map(|(_, n)| c.nodes[*n].disabled))
+                .unwrap_or(false)
             && b.overlay
                 .map_or_else(|| !self.modal(page), |id| self.is_open(id))
             && b.within_tab.is_none_or(|tab| self.tab_selected(tab))
@@ -248,12 +257,17 @@ impl Interaction {
     /// Close the overlay and restore focus to its invoker; clear pending keyboard activation.
     fn dismiss(&mut self) {
         if self.open.take().is_some() {
+            self.pressed = None;
+            self.outside_down = false;
             self.focus = self.opener.take();
         }
         self.space = None;
     }
     /// Open a top layer and move focus inside a dialog or an interactively opened keyboard popover.
     fn show(&mut self, page: &Page<'_>, id: &'static str, button: Option<usize>) {
+        self.pressed = None;
+        self.space = None;
+        self.outside_down = false;
         self.open = Some(id);
         self.opener = button;
         if self.modal(page) || self.keyboard {
@@ -275,7 +289,14 @@ impl Interaction {
         }
         self.activated = Some(button);
         match page.behavior(self.source_button(button)).command {
+            Command::ToggleRow { group, slot } => {
+                if let Some(key) = self.row_target(button).and_then(|a| a.key) {
+                    self.row_state.toggle(group, key, slot);
+                    return true;
+                }
+            }
             Command::Toggle(slot) => {
+                self.row_state.dirty = true;
                 if let Some(i) = self.flipped.iter().position(|s| *s == slot) {
                     self.flipped.swap_remove(i);
                 } else {
@@ -372,9 +393,16 @@ impl Interaction {
             Input::Tab(back) => {
                 self.keyboard = true;
                 self.space = None;
-                self.focus = cycle(self.button_count(page), self.focus, back)
+                let next = cycle(self.button_count(page), self.focus, back)
                     .find(|i| self.tabbable(page, *i));
-                changed = self.reveal_focus(page);
+                if self.virtual_wrap(back, next) {
+                    self.focus_edge = Some(back);
+                    self.focus = None;
+                    changed = self.scroll_key(Input::TabEdge(back));
+                } else {
+                    self.focus = next;
+                    changed = self.reveal_focus(page);
+                }
             }
             Input::Arrow(_) | Input::Vertical(_) | Input::TabEdge(_) => {
                 if let Some(f) = self.focus {

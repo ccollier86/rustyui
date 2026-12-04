@@ -131,3 +131,16 @@ fn nested_scrolling_identifies_the_authored_element() {
     assert_eq!(err.position().0, 3);
     assert!(err.message().contains("responsive <main> root"), "{err}");
 }
+
+#[test]
+/// Reject variable-height rows and unsupported icon artwork at the author's markup.
+fn virtual_and_icon_diagnostics_are_located() {
+    let source="<main data-responsive='true' data-viewport='320x240' style='display:flex;flex-direction:column;overflow-y:auto'>\n<button type='button' data-action='pick' each='items as row' key='row.id' virtual='true' style='height:50%;flex-shrink:0'>Pick</button></main>";
+    let path = Path::new("library.html");
+    let theme = Theme::parse(path, "", true).unwrap();
+    let err = compile(path, source, &Sources::new(), &theme, None).unwrap_err();
+    assert_eq!((err.path(), err.position().0), (path, 2));
+    assert!(err.message().contains("whole-pixel"));
+    let err=build("<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><path d='M0 0'/></svg>",&[]).unwrap_err();
+    assert!(err.message().contains("SVG rect"));
+}

@@ -62,7 +62,8 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
             .map(|i| i.to_string());
         let drawing = super::paint::node(n, index.as_deref(), &value);
         if !drawing.is_empty() {
-            let height = if n.background.is_some()
+            let height = if n.icon.is_some()
+                || n.background.is_some()
                 || n.control
                     .as_ref()
                     .is_some_and(|c| !c.backgrounds.is_empty())
@@ -79,5 +80,8 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
         }
     }
     out.push_str("    state.paint_scrollbar(p)\n}\n");
+    out.push_str(&crate::accessibility::emit(
+        controls.iter().map(|(_, c)| &c.name),
+    ));
     out
 }

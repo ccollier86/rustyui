@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(super) struct Scope {
+    pub page_flags: Arguments,
     pub row_alias: Option<String>,
     pub args: Option<Arguments>,
     pub classes: String,
@@ -46,6 +47,14 @@ impl Scope {
     }
     /// Resolve an instance argument with the type expected by its recipient.
     pub fn argument(&self, raw: &str, kind: Kind, at: &Origin) -> Result<Value, Diagnostic> {
+        if let Some((_, value)) =
+            props::reference(raw, at)?.and_then(|name| self.page_flags.get(name))
+        {
+            if kind != Kind::Bool {
+                return Err(at.error("a page flag requires a boolean binding"));
+            }
+            return Ok(value.clone());
+        }
         if let Some((alias, field)) =
             props::reference(raw, at)?.and_then(|name| name.split_once('.'))
         {

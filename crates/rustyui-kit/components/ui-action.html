@@ -1,0 +1,10 @@
+<!-- A themeable responsive action button with an optional icon slot and text label. -->
+<template props="action?:action toggle?:bool label:text">
+  <style>
+    .action {display:flex;gap:8px;align-items:center;padding:8px;width:144px;height:36px;background-color:var(--action-bg, #34443c);color:var(--action-fg, #f2f5ef)}
+    .action:hover {background-color:var(--action-hover, #496253)}
+    .action:focus-visible {background-color:var(--action-focus, #516a4b)}
+    .action:active {background-color:var(--action-active, #607557)}
+  </style>
+  <button class="action" type="button" data-action="{action}" data-toggle="{toggle}"><slot/><span style="flex:1">{label}</span></button>
+</template>

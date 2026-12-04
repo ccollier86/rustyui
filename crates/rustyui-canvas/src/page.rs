@@ -57,6 +57,13 @@ pub enum Command {
     Button,
     /// Flip the private boolean slot of this component instance.
     Toggle(usize),
+    /// Toggle a declaration owned by the activated record of a repeated block.
+    ToggleRow {
+        /// Repeated block index.
+        group: usize,
+        /// Private state slot.
+        slot: usize,
+    },
     /// Open the named modal.
     Show(&'static str),
     /// Close the named modal.

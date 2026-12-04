@@ -6,14 +6,16 @@ function initializeFlags() {
   const flags = new Map();
 
   /// Return the shared preview record for this instance slot, initially at its authored value.
-  function flag(token) {
-    if (!flags.has(token)) flags.set(token, { value: token.endsWith(":true"), readers: [] });
-    return flags.get(token);
+  function flag(el, token) {
+    const row = token.startsWith('r') ? el.closest('[data-preview-key], [each]') : null;
+    const key = row ? token + '/' + (row.dataset.previewKey || '') : token;
+    if (!flags.has(key)) flags.set(key, { value: token.endsWith(":true"), readers: [] });
+    return flags.get(key);
   }
 
   for (const [attribute, property] of [["data-rui-if", "hidden"], ["data-rui-disabled", "disabled"]]) {
     for (const el of document.querySelectorAll("[" + attribute + "]")) {
-      const state = flag(el.getAttribute(attribute));
+      const state = flag(el, el.getAttribute(attribute));
       /// Apply the current flag to the same DOM visibility or disabled property used by the native view.
       function update() {
         el[property] = property === "hidden" ? !state.value : state.value;
@@ -23,7 +25,7 @@ function initializeFlags() {
     }
   }
   for (const button of document.querySelectorAll("[data-rui-toggle]")) {
-    const state = flag(button.getAttribute("data-rui-toggle"));
+    const state = flag(button, button.getAttribute("data-rui-toggle"));
     button.addEventListener("click", () => {
       state.value = !state.value;
       state.readers.forEach(update => update());

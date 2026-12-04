@@ -14,6 +14,8 @@ pub(super) fn module(
     groups: &[Group],
     title: &str,
     size: (i32, i32),
+    virtual_height: Option<u16>,
+    prefix_height: i32,
 ) -> Result<String, (usize, String)> {
     let schema = Schema::infer(nodes, groups)?;
     let mut out=format!("// Generated native Rust layout, keyed events and painting for {title:?}.\n/// Initial logical window dimensions.\npub const SIZE:(u32,u32)={size:?};\n");
@@ -23,6 +25,8 @@ pub(super) fn module(
         .enumerate()
         .filter_map(|(i, n)| n.control.as_ref().map(|_| i))
         .collect();
+    let (rules, behaviors) = super::conditions::tables(nodes, virtual_height, prefix_height);
+    out.push_str(&rules);
     let ranges: Vec<_> = groups.iter().map(|g| (g.start, g.end)).collect();
     // Before the application supplies rows, only fixed controls have live rectangles.
     let empty_buttons: Vec<_> = buttons
@@ -47,22 +51,42 @@ pub(super) fn module(
     for n in nodes {
         writeln!(out, "        {},", n.style).unwrap();
     }
-    out.push_str("    ];\n    resolve_page(size, nodes.iter().map(|n| (n.parent, styles[n.template].clone())).collect())\n}\n");
+    out.push_str("    ];\n    resolve_page(size, nodes.iter().map(|n| {let mut style=styles[n.template].clone(); if n.hidden {style.display=Display::None;} (n.parent,style)}).collect())\n}\n");
     writeln!(out,"/// Compute geometry with the default empty collections.\npub fn reflow(size:(u32,u32))->Result<Vec<[i32;4]>,String>{{\n    Ok(TEMPLATE.empty_layout(size)?.boxes)\n}}\n/// Resolve a newly opened page before its model supplies rows.\nfn page_geometry(size:(u32,u32))->Result<rustyui_canvas::PageGeometry,String>{{\n    TEMPLATE.empty_layout(size)\n}}\n/// Button definitions before row expansion.\npub static CONTROLS:rustyui_canvas::Controls=rustyui_canvas::Controls{{buttons:&[").unwrap();
     for _ in &buttons {
         out.push_str("    rustyui_canvas::Button {bounds:[0;4], target:None},\n");
     }
-    writeln!(out,"],popovers:&[]}};\n/// Native page descriptor.\npub static PAGE:rustyui_canvas::Page<'static>=rustyui_canvas::Page{{title:{title:?},size:SIZE, controls:&CONTROLS, behaviors:&[], modals:&[], reflow:Some(page_geometry),button_nodes:&[{empty_buttons}]}};").unwrap();
+    writeln!(out,"],popovers:&[]}};\n/// Native page descriptor.\npub static PAGE:rustyui_canvas::Page<'static>=rustyui_canvas::Page{{title:{title:?},size:SIZE, controls:&CONTROLS, behaviors:&[{behaviors}], modals:&[], reflow:Some(page_geometry),button_nodes:&[{empty_buttons}]}};").unwrap();
     actions(&mut out, nodes)?;
-    schema.props(&mut out);
     let (bounds, types) = schema.generics();
-    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\npub fn layout_with_props<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&Props<'_,{types}>)->Result<(),String>{{\n    state.set_rows(&PAGE,&TEMPLATE,&[").unwrap();
+    let props = if groups.is_empty() {
+        let lifetime = if schema.fields.is_empty() { "" } else { "<'a>" };
+        writeln!(
+            out,
+            "/// Borrowed labels for this page.\n#[derive(Default)] pub struct Props{lifetime} {{"
+        )
+        .unwrap();
+        for name in &schema.fields {
+            writeln!(out, "/// Current label.\npub {name}:Option<&'a str>,").unwrap();
+        }
+        out.push_str("}\n");
+        format!("Props{}", lifetime.replace("'a", "'_"))
+    } else {
+        schema.props(&mut out);
+        format!("Props<'_,{types}>")
+    };
+    writeln!(out,"/// Synchronize using the current borrowed key sequence.\npub fn layout_with_props<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{layout_version(state,props,None)}}").unwrap();
+    writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},version:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n    state.set_rows_versioned(&PAGE,&TEMPLATE,&[").unwrap();
     for g in groups {
         let field = binding::rust_name(&g.decl.list);
         let key = binding::rust_name(&g.decl.key);
         writeln!(out,"        rustyui_canvas::RowKeys{{name:{:?},len:props.{field}.len(),get:&|i| props.{field}[i].{key}()}},",g.decl.list).unwrap();
     }
-    writeln!(out, "    ])\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&Props<'_,{types}>)->Result<(),String>{{\n    layout_with_props(state,props)?;").unwrap();
+    writeln!(out, "    ],&RULES,version)\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; draw_mounted(p,state,props)\n}}").unwrap();
+    if !groups.is_empty() {
+        writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; draw_mounted(p,state,props)}}").unwrap();
+    }
+    writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
     out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n        match node.template {\n");
     for (i, n) in nodes.iter().enumerate() {
         let value = match n.field.as_deref() {
@@ -86,5 +110,10 @@ pub(super) fn module(
         }
     }
     out.push_str("            _=>(),\n        }\n    }\n    state.paint_scrollbar(p)\n}\n");
+    out.push_str(&crate::accessibility::emit(
+        nodes
+            .iter()
+            .filter_map(|n| n.control.as_ref().map(|c| &c.name)),
+    ));
     Ok(out)
 }

@@ -28,6 +28,10 @@ impl TryFrom<Activation> for usize {
 pub struct InstanceNode {
     /// Index of the source node.
     pub template: usize,
+    /// Omit this box from layout when its compiled visibility condition is false.
+    pub hidden: bool,
+    /// Suppress input for a control whose compiled disabled condition is true.
+    pub disabled: bool,
     /// Live index of the parent.
     pub parent: usize,
     /// Index into the current model slice for a repeated node.
@@ -77,7 +81,9 @@ impl CollectionTemplate {
 
 pub(crate) struct Collection {
     pub template: &'static CollectionTemplate,
-    keys: Vec<Vec<u64>>,
+    pub keys: std::sync::Arc<Vec<Vec<u64>>>,
+    pub revision: Option<u64>,
+    pub window: Option<crate::windowed::Window>,
     pub nodes: Vec<InstanceNode>,
     pub buttons: Vec<(Activation, usize)>,
 }
@@ -103,33 +109,71 @@ impl Collection {
         if template.repeats.len() != rows.len() {
             return Err("collection input count disagrees with its template".into());
         }
+        let keys = Self::checked_keys(rows)?;
+        Self::mount(template, keys, None)
+    }
+    /// Snapshot keys and reject duplicates before changing any published layout.
+    pub fn checked_keys(rows: &[RowKeys<'_>]) -> Result<std::sync::Arc<Vec<Vec<u64>>>, String> {
+        let mut result = Vec::with_capacity(rows.len());
+        for source in rows {
+            let mut seen = HashSet::with_capacity(source.len);
+            let mut keys = Vec::with_capacity(source.len);
+            for i in 0..source.len {
+                let key = (source.get)(i);
+                if !seen.insert(key) {
+                    return Err(format!(
+                        "duplicate row key {key} in '{}' at index {i}",
+                        source.name
+                    ));
+                }
+                keys.push(key);
+            }
+            result.push(keys);
+        }
+        Ok(std::sync::Arc::new(result))
+    }
+    /// Resolve mounted geometry and translate a virtual window into document coordinates.
+    pub fn geometry(&self, size: (u32, u32)) -> Result<crate::PageGeometry, String> {
+        let mut geometry = (self.template.reflow)(size, &self.nodes)?;
+        if let Some(w) = &self.window {
+            let start = self.template.repeats[0].0;
+            for (r, n) in geometry.boxes.iter_mut().zip(&self.nodes) {
+                if n.template >= start {
+                    r[1] = r[1].saturating_add(w.origin);
+                }
+            }
+            geometry.scroll_y = 0..=w.limit;
+        }
+        Ok(geometry)
+    }
+    /// Instantiate the static skeleton and the requested contiguous model range.
+    pub fn mount(
+        template: &'static CollectionTemplate,
+        keys: std::sync::Arc<Vec<Vec<u64>>>,
+        window: Option<crate::windowed::Window>,
+    ) -> Result<Self, String> {
         let mut next = Self {
             template,
-            keys: Vec::new(),
+            keys: keys.clone(),
+            revision: None,
+            window,
             nodes: Vec::new(),
             buttons: Vec::new(),
         };
         let mut latest = vec![0; template.parents.len()];
         let mut cursor = 0;
-        for (&(start, end), source) in template.repeats.iter().zip(rows) {
+        for (&(start, end), source) in template.repeats.iter().zip(keys.iter()) {
             if start == 0 || start < cursor || start >= end || end > latest.len() {
                 return Err("invalid collection template range".into());
             }
             next.append(cursor..start, 0, None, &mut latest)?;
-            let mut unique = HashSet::with_capacity(source.len);
-            let mut keys = Vec::with_capacity(source.len);
-            for row in 0..source.len {
-                let key = (source.get)(row);
-                if !unique.insert(key) {
-                    return Err(format!(
-                        "duplicate row key {key} in '{}' at index {row}",
-                        source.name
-                    ));
-                }
-                keys.push(key);
-                next.append(start..end, row, Some(key), &mut latest)?;
+            let range = next
+                .window
+                .as_ref()
+                .map_or(0..source.len(), |w| w.rows.clone());
+            for row in range {
+                next.append(start..end, row, Some(source[row]), &mut latest)?;
             }
-            next.keys.push(keys);
             cursor = end;
         }
         next.append(cursor..template.parents.len(), 0, None, &mut latest)?;
@@ -162,6 +206,8 @@ impl Collection {
             self.nodes.push(InstanceNode {
                 template,
                 parent: latest[p],
+                hidden: false,
+                disabled: false,
                 row,
                 button,
             });

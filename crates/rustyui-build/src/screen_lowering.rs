@@ -310,6 +310,7 @@ impl Lowering<'_> {
         };
         let button = (matches!(tag, "button" | "input") && draw).then(|| {
             self.controls.button(
+                crate::accessibility::Name::read(n),
                 target,
                 action,
                 bounds,
@@ -321,6 +322,18 @@ impl Lowering<'_> {
             self.availability.push_str(&format!(
                 "    state.set_available(&PAGE, {button}, {test});\n"
             ));
+        }
+        if let Some(i) = button {
+            let checks = n
+                .ancestors()
+                .filter_map(crate::screen_conditions::visible)
+                .collect::<Vec<_>>();
+            if !checks.is_empty() {
+                self.availability.push_str(&format!(
+                    "    state.set_control_hidden({i}, !({}));\n",
+                    checks.join(" && ")
+                ));
+            }
         }
         let visibility = crate::screen_conditions::visible(n).filter(|_| draw);
         if let Some(test) = &visibility {

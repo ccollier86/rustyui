@@ -37,11 +37,6 @@ pub(super) fn load(
         &params,
         &template.origin,
     )?;
-    if theme.responsive && !flags.is_empty() {
-        return Err(template
-            .origin
-            .error("component-local flags currently require a fixed-layout page"));
-    }
     template.no_attributes()?;
     let css = match template.stylesheet()? {
         Some((css, at)) => theme.scoped(&css, &at, &prefix)?,

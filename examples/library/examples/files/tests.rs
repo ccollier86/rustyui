@@ -3,28 +3,22 @@ use super::{
     model::Folder,
     view::{Action, FilesRow},
 };
-use std::{
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{path::Path, sync::mpsc, time::Duration};
 
-/// Drive the example's scheduled checks until the worker publishes its result or the test times out.
-fn finish(folder: &mut Folder) {
-    let timeout = Instant::now() + Duration::from_secs(5);
-    while let Some(deadline) = folder.next_check {
-        assert!(Instant::now() < timeout, "directory read timed out");
-        std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
-        folder.tick(Instant::now());
-    }
+/// Wait for one real worker result, rejecting duplicate refreshes while the read is outstanding.
+fn refresh(folder: &mut Folder) {
+    let (tx, rx) = mpsc::channel();
+    assert!(folder.request(move |data| tx.send(data).unwrap()));
+    assert!(!folder.request(|_| panic!("duplicate request")));
+    assert!(folder.finish(rx.recv_timeout(Duration::from_secs(5)).unwrap()));
 }
 
 #[test]
 /// Load real names, select a file, refresh and recover its stable key after the worker finishes.
 fn read_select_refresh_and_go_idle() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("views");
-    let mut folder = Folder::open(path);
-    assert!(!folder.apply(Action::Refresh));
-    finish(&mut folder);
+    let mut folder = Folder::new(path);
+    refresh(&mut folder);
     let file = folder
         .rows
         .iter()
@@ -36,8 +30,7 @@ fn read_select_refresh_and_go_idle() {
         format!("{} bytes", include_bytes!("../../views/queue.html").len())
     );
     assert!(folder.apply(Action::Select { key: id }));
-    assert!(folder.apply(Action::Refresh));
-    finish(&mut folder);
+    refresh(&mut folder);
     assert_eq!(folder.selection(), "queue.html");
     assert_eq!(
         folder
@@ -48,16 +41,16 @@ fn read_select_refresh_and_go_idle() {
             .id(),
         id
     );
-    assert!(!folder.tick(Instant::now()));
+    assert!(!folder.finish(Ok(Vec::new())));
 }
 
 #[test]
-/// A failed read reports the filesystem error and stops the timer.
+/// A failed read reports the filesystem error and returns the model to idle.
 fn missing_directory_reaches_an_idle_error_state() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("views/queue.html/child");
-    let mut folder = Folder::open(path);
-    finish(&mut folder);
+    let mut folder = Folder::new(path);
+    refresh(&mut folder);
     assert!(folder.status.starts_with("Could not read "));
     assert!(folder.rows.is_empty());
-    assert!(folder.next_check.is_none());
+    assert!(!folder.finish(Ok(Vec::new())));
 }

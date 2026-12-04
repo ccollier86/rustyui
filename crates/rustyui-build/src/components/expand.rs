@@ -17,6 +17,7 @@ pub(super) struct Expansion<'a> {
     active: Vec<String>,
     serial: usize,
     next_flag: usize,
+    in_row: bool,
     count: usize,
 }
 impl<'a> Expansion<'a> {
@@ -29,8 +30,13 @@ impl<'a> Expansion<'a> {
             active: Vec::new(),
             serial: 0,
             next_flag: 0,
+            in_row: false,
             count: 0,
         }
+    }
+    /// Allocate the declarations owned by the page itself before expanding its children.
+    pub fn page_flags(&mut self, flags: &BTreeMap<String, bool>, scope: &mut Scope) {
+        super::local_state::mount(flags, &mut self.next_flag, &mut scope.page_flags, false);
     }
     /// Return one copy of each reached component stylesheet in deterministic order.
     pub fn styles(&self) -> String {
@@ -57,7 +63,10 @@ impl<'a> Expansion<'a> {
                 _ => return Err(at.error("each needs a bound collection")),
             };
             scope.row_alias = Some(decl.alias.clone());
+            let virtual_mode = e.attrs.remove("virtual");
+            self.in_row = true;
             let expanded = self.element(e, scope);
+            self.in_row = false;
             scope.row_alias = None;
             let mut expanded = expanded?;
             let [Child::Element(root)] = expanded.as_mut_slice() else {
@@ -65,6 +74,9 @@ impl<'a> Expansion<'a> {
             };
             if root.attrs.contains_key("each") {
                 return Err(at.error("nested each blocks are unsupported"));
+            }
+            if let Some(mode) = virtual_mode {
+                root.attrs.insert("virtual".into(), mode);
             }
             root.attrs
                 .insert("each".into(), format!("{list} as {}", decl.alias));
@@ -248,8 +260,9 @@ impl<'a> Expansion<'a> {
             )));
         }
         self.serial += 1;
-        super::local_state::mount(&def.flags, &mut self.next_flag, &mut args);
+        super::local_state::mount(&def.flags, &mut self.next_flag, &mut args, self.in_row);
         let mut scope = Scope {
+            page_flags: Default::default(),
             row_alias: None,
             args: Some(args),
             classes: def.prefix.clone(),

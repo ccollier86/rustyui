@@ -1,0 +1,12 @@
+<!-- Display the selected album by record ID and expose navigation through shared controls. -->
+<main title="Album" route-param="id" data-responsive="true" data-viewport="820x560" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;gap:16px;padding:24px;background-color:#192529;color:#eff2e9}
+    .title {font-size:32px;font-weight:700}
+    .menu {width:200px}
+  </style>
+  <ui-icon-album style="width:48px;height:48px"/>
+  <h1 class="title" data-text="title">Album</h1>
+  <ui-action action="back" label="Back to tracks" class="menu"/>
+  <ui-command-menu label="Album actions" class="menu"><ui-action action="next_album" label="Next album"/></ui-command-menu>
+</main>

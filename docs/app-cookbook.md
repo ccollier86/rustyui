@@ -12,8 +12,8 @@ cargo test --locked -p cue-library --example files
 
 This command shows the regular files in the example’s view directory. Omitting the folder argument opens the process’s working directory. Click a file to select it. Click **Refresh files** to read the directory again. To point it at another directory, replace `examples/library/views` with its path. A failed read displays its filesystem error. An empty directory shows **Folder is empty**. The example reads filenames and metadata only. [Page](../examples/library/views/files.html) · [Native entry point](../examples/library/examples/files.rs)
 
-1. **Start the request in Rust.** `Folder::open` starts one directory-read worker. Refresh shares a pending request. Only the worker performs filesystem I/O. It returns a sorted snapshot with the original OS filenames.
-2. **Schedule updates while waiting.** The page supplies `next_check` to the host. While the read is pending, the model schedules another check 25 ms later. An unfinished read returns `false` from the update callback, so polling alone requests no extra paint. Completion clears the deadline and requests one redraw.
+1. **Start a read.** At startup the host gives the folder model a typed sender. Refresh starts one directory worker and shares an outstanding request.
+2. **Wake the window on completion.** The worker sends a complete filesystem result. The host waits with no deadline, then applies the result on its UI thread. A failed read updates the error label. [Typed message delivery](track-browser.md#deliver-a-background-result)
 3. **Preserve domain identity.** The model reuses the ID for each filename present in consecutive successful snapshots. A removed selection clears. A read error retains the previous rows. For a database, use its existing stable key.
 4. **Lend the snapshot.** `files: &model.rows` borrows application records. The generated `FilesRow` trait asks for `id() -> u64`, `name() -> &str` and `size() -> &str`. The handler receives `Action::Select { key }` even after a sort. [Model](../examples/library/examples/files/model.rs) · [Worker](../examples/library/examples/files/scan.rs) · [Tests](../examples/library/examples/files/tests.rs)
 
@@ -102,4 +102,4 @@ cargo build --release --locked -p cue-library --bin cue-queue
 cargo tree --locked -p cue-library -e normal
 ```
 
-Use the supported-feature matrix to check a proposed screen before migrating it. The current responsive backend handles single-line text and root scrolling. Nested scroll regions, large-list virtualization, full text editing, official Tailwind integration and a platform accessibility tree remain release work. Measure startup, memory and frame cost on the hardware you intend to ship. [Responsive coverage](responsive-layout.md) · [Release gates](frontend-roadmap.md) · [Verification protocol](verification.md)
+Use the supported-feature matrix to check a proposed screen before migrating it. The current responsive backend handles single-line text and root scrolling. Nested scroll regions, full text editing, official Tailwind integration and a platform accessibility tree remain release work. Measure startup, memory and frame cost on the hardware you intend to ship. [Responsive coverage](responsive-layout.md) · [Release gates](frontend-roadmap.md) · [Verification protocol](verification.md)

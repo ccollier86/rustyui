@@ -86,11 +86,11 @@ The standard kit ships this pattern as `<ui-disclosure>`. Use it twice on the sa
 - **Optional bindings.** Omit `open` to let native commands manage a panel. If you construct props directly, `None` leaves it uncontrolled and `Some(false)` explicitly closes it. The host displays one overlay at a time. Supplying `true` for multiple panels returns a paint error with an explanation.
 - **Custom event loops.** After `handle_page`, drain `take_open_edits()` and map each proposal through the generated `settings::edit`. A panel switch reports the close before the open. Map `take_change()` through `settings::change(index, value)` for sliders. Apply the edits to the current model and repaint before the next input. Routing away discards the previous page's pending input. [SDL event loop](../crates/rustyui-sdl2/src/app.rs)
 - **Existing apps.** The explicit `Props`, numeric `change`, and typed button actions remain available. Exhaustive matches on SDL's `AppEvent` should handle the new `Overlay` variant. Custom hosts matching `Command` should handle `Toggle` or forward input to `Interaction`.
-- **Current coverage.** Two-way bindings cover whole-number sliders and overlay visibility on fixed-layout pages. Template-local flags are boolean. Responsive pages continue to support borrowed props, keyed collections and typed row actions. Responsive forms and per-row private state are future work.
+- **Current coverage.** Two-way bindings cover whole-number sliders and overlay visibility on fixed-layout pages. Template-local flags are boolean. Responsive pages and keyed rows can own private flags, including flags retained through sorting, filtering and navigation. [Responsive state and lifetimes](track-browser.md#bound-the-layout-work)
 
 ## Measured executable cost
 
-On an Apple M3 Pro, two offline, stripped Cargo release builds used the same source path, target directory, lockfile and toolchain. The baseline was commit `a0bd058`. The second build included the bindings and the two help panels. The ordinary Cargo dependency graphs matched.
+On an Apple M3 Pro, two offline, stripped Cargo release builds used the same source path, target directory, lockfile and toolchain. The baseline was commit `a0bd058`. The second build was the fixed-layout bindings commit `f10964a`, which added the two help panels. The ordinary Cargo dependency graphs matched.
 
 | Executable | Before | With this change |
 | --- | ---: | ---: |

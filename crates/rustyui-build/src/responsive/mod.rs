@@ -1,11 +1,14 @@
 //! Compile a responsive component tree into typed native constraints, paint operations and actions.
+mod conditions;
 mod emit;
+mod icon;
 mod paint;
 mod row_actions;
 mod row_api;
 mod rows;
 pub(crate) mod style;
 mod values;
+mod virtual_rows;
 use crate::{binding, stylesheet, Diagnostic};
 use roxmltree::Node;
 use std::{
@@ -13,9 +16,12 @@ use std::{
     path::Path,
 };
 
-pub(crate) const SHELL:&str="html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
+pub(crate) const SHELL:&str="main [hidden] { display:none!important } html,body,main { width:100%; height:100%; margin:0 } html,body { overflow:hidden } main,main * { box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:0; border:0; font-family:Arial,sans-serif; line-height:1; font-weight:inherit; font-size:inherit; color:inherit } main { font-size:16px;font-weight:400;color:#000000 } main button { appearance:none; cursor:pointer; text-align:left; background:transparent; outline:0 } main p,main h1,main h2,main span,main button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }";
 
 struct BoxDef {
+    visible: Option<conditions::Flag>,
+    disabled: Option<conditions::Flag>,
+    icon: Option<icon::Icon>,
     offset: usize,
     parent: usize,
     style: String,
@@ -30,6 +36,8 @@ struct BoxDef {
     group: Option<usize>,
 }
 struct Control {
+    name: crate::accessibility::Name,
+    toggle: Option<conditions::Flag>,
     action: String,
     backgrounds: Vec<(&'static str, u32)>,
 }
@@ -61,15 +69,23 @@ pub(super) fn compile(
     let css = sheet.text().unwrap_or("");
     let offset = sheet.first_child().map_or(0, |n| n.range().start);
     let rules = stylesheet::parse_rules(path, source, offset, css, style::property, true)?;
+    let mut virtual_height = None;
+    let mut prefix_height = 0i32;
+    let virtualized = root.children().any(|c| c.has_attribute("virtual"));
+    let mut root_css = style::Css::new();
     let mut boxes = Vec::<BoxDef>::new();
     let mut indices = BTreeMap::new();
     let mut names = BTreeSet::new();
     let mut groups = Vec::<rows::Group>::new();
     for n in root.descendants().filter(Node::is_element) {
+        if n.ancestors().skip(1).any(|n| n.has_tag_name("svg")) {
+            continue;
+        }
         let tag = n.tag_name().name();
         if !matches!(
             tag,
             "main"
+                | "svg"
                 | "section"
                 | "header"
                 | "footer"
@@ -86,8 +102,22 @@ pub(super) fn compile(
         for a in n.attributes() {
             if !(matches!(
                 a.name(),
-                "class" | "style" | "id" | "aria-label" | "data-text" | "each" | "key"
-            ) || tag == "button" && matches!(a.name(), "type" | "data-action"))
+                "class"
+                    | "style"
+                    | "id"
+                    | "aria-label"
+                    | "data-text"
+                    | "each"
+                    | "key"
+                    | "virtual"
+                    | "data-rui-if"
+            ) || tag == "svg"
+                && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
+                || tag == "button"
+                    && matches!(
+                        a.name(),
+                        "type" | "data-action" | "data-rui-toggle" | "data-rui-disabled"
+                    ))
             {
                 return Err(err(
                     n,
@@ -155,6 +185,20 @@ pub(super) fn compile(
                 n,
                 "vertical scrolling currently belongs on the responsive <main> root".into(),
             ));
+        }
+        if n == root {
+            root_css = d.clone();
+        }
+        if n.has_attribute("virtual") {
+            virtual_height =
+                Some(virtual_rows::validate(n, root, &root_css, &d).map_err(|s| err(n, s.into()))?);
+        }
+        if virtualized && n.parent_element() == Some(root) && !n.has_attribute("virtual") {
+            prefix_height = prefix_height
+                .checked_add(i32::from(
+                    virtual_rows::stride(n, &d).map_err(|s| err(n, s.into()))?,
+                ))
+                .ok_or_else(|| err(n, "virtual header exceeds the supported extent".into()))?;
         }
         let parent = n
             .parent_element()
@@ -243,11 +287,24 @@ pub(super) fn compile(
             if n.attribute("type") != Some("button") {
                 return Err(err(n, "use type=button for an application action".into()));
             }
+            let toggle =
+                conditions::read(n, "data-rui-toggle", group).map_err(|e| err(n, e.into()))?;
             let action = n
                 .attribute("data-action")
-                .ok_or_else(|| err(n, "a responsive button needs data-action".into()))?;
+                .map(binding::variant)
+                .transpose()
+                .map_err(|e| err(n, e))?
+                .unwrap_or_default();
+            if action.is_empty() && toggle.is_none() {
+                return Err(err(
+                    n,
+                    "a responsive button needs data-action or data-toggle".into(),
+                ));
+            }
             Some(Control {
-                action: binding::variant(action).map_err(|e| err(n, e))?,
+                name: crate::accessibility::Name::read(n),
+                action,
+                toggle,
                 backgrounds,
             })
         } else {
@@ -261,6 +318,14 @@ pub(super) fn compile(
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
         boxes.push(BoxDef {
+            visible: conditions::read(n, "data-rui-if", group).map_err(|s| err(n, s.into()))?,
+            disabled: conditions::read(n, "data-rui-disabled", group)
+                .map_err(|s| err(n, s.into()))?,
+            icon: if tag == "svg" {
+                Some(icon::read(n).map_err(|s| err(n, s.into()))?)
+            } else {
+                None
+            },
             offset: n.range().start,
             parent,
             style: native,
@@ -275,10 +340,21 @@ pub(super) fn compile(
             group,
         });
     }
-    if groups.is_empty() {
+    if virtual_height.is_some() && groups.len() != 1 {
+        return Err(err(
+            root,
+            "a virtual page supports one repeated block".into(),
+        ));
+    }
+    let stateful = boxes.iter().any(|n| {
+        n.visible.is_some()
+            || n.disabled.is_some()
+            || n.control.as_ref().is_some_and(|c| c.toggle.is_some())
+    });
+    if groups.is_empty() && !stateful {
         Ok(emit::module(&boxes, title, size))
     } else {
-        rows::module(&boxes, &groups, title, size)
+        rows::module(&boxes, &groups, title, size, virtual_height, prefix_height)
             .map_err(|(i, message)| Diagnostic::at(path, source, boxes[i].offset, message))
     }
 }

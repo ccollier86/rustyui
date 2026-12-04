@@ -13,6 +13,9 @@ pub(super) fn actions(out: &mut String, nodes: &[BoxDef]) -> Result<(), (usize, 
         .enumerate()
     {
         let name = &n.control.as_ref().unwrap().action;
+        if name.is_empty() {
+            continue;
+        }
         let keyed = n.group.is_some();
         if names.insert(name, keyed).is_some_and(|old| old != keyed) {
             return Err((source, format!("action '{name}' is used both inside and outside a collection; give these payloads distinct names")));

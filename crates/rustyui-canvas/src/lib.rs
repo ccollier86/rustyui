@@ -1,7 +1,11 @@
 //! Native paint operations for fixed-size screens. Hosts provide their own drawing surface.
 #![deny(missing_docs)]
+mod accessibility;
 mod collection;
+pub use accessibility::{AccessibleControl, ControlRole};
 mod controls;
+mod icon;
+pub use icon::paint_icon;
 mod edits;
 mod model;
 pub use edits::Edit;
@@ -11,14 +15,21 @@ mod input;
 mod interaction;
 #[cfg(feature = "responsive")]
 pub mod layout;
+mod navigation;
 mod page;
+pub use navigation::{Destination, History, Screen};
 mod range;
+mod row_state;
+mod row_version;
+pub use row_version::RowVersion;
+mod windowed;
 pub use collection::{Activation, CollectionReflow, CollectionTemplate, InstanceNode, RowKeys};
 pub use controls::{Button, Controls, Popover};
 pub use input::Input;
 pub use interaction::Interaction;
 pub use page::{Behavior, Command, Page, Tab};
 pub use range::Range;
+pub use row_state::{Flag, RowRules};
 
 /// Macro support for consumers that rename or indirectly import the canvas crate.
 #[doc(hidden)]

@@ -79,9 +79,17 @@ fn model_and_controls_share_one_value() {
     assert!(!model.apply_change(edit));
     assert_eq!(model.audio.gain, 74);
 
+    let [x, y, _, h] = PAGE.controls.buttons[control].bounds;
+    ui.handle_page(&PAGE, Input::Down(x + 1, y + h / 2));
+    ui.take_change();
     ui.handle_page(&PAGE, Input::Escape);
     let edits: Vec<_> = ui.take_open_edits().filter_map(settings::edit).collect();
     assert_eq!(edits, [Change::PlaybackOpen(false)]);
+    ui.handle_page(&PAGE, Input::Move(x + 50, y + h / 2));
+    assert!(
+        ui.take_change().is_none(),
+        "dismissed slider retained its pointer capture"
+    );
     assert!(model.apply_change(edits[0]));
     paint(&model, &mut ui);
     assert!(!ui.is_open("preferences"));

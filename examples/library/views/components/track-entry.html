@@ -1,0 +1,13 @@
+<!-- Keep each track's disclosure private and emit its stable record key when opening an album. -->
+<template props="title:text detail:text" state="expanded=false">
+  <style>
+    .track {height:82px;flex-shrink:0;display:flex;flex-direction:column;gap:5px;padding:8px}
+    .line {display:flex;align-items:center;gap:8px}
+    .track-title {font-size:18px;flex:1;font-weight:700}
+    .note {font-size:14px;color:#a9c6bb}
+  </style>
+  <article class="track">
+    <div class="line"><p class="track-title">{title}</p><ui-action toggle="{expanded}" label="Details"/><ui-action action="open_album" label="Album"><ui-icon-album/></ui-action></div>
+    <p class="note" data-if="{expanded}">{detail}</p>
+  </article>
+</template>

@@ -1,0 +1,14 @@
+<!-- Browse a keyed track library with a fixed-height native mounting window. -->
+<main title="Track Browser" data-responsive="true" data-viewport="820x560" class="catalog">
+  <style>
+    .catalog {display:flex;flex-direction:column;overflow-y:auto;background-color:#151d21;color:#e9eee9}
+    .toolbar {height:100px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding:10px;background-color:#202c30}
+    .heading {font-size:24px;font-weight:700}
+    .actions {display:flex;gap:8px}
+  </style>
+  <header class="toolbar">
+    <h1 class="heading" data-text="summary">Track library</h1>
+    <div class="actions"><ui-action action="reverse" label="Reverse order"/><ui-action action="filter" label="Filter favorites"/></div>
+  </header>
+  <track-entry each="tracks as track" key="track.id" virtual="true" title="{track.title}" detail="{track.detail}"/>
+</main>

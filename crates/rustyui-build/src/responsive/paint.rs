@@ -28,6 +28,14 @@ pub(super) fn node(n: &BoxDef, index: Option<&str>, value: &str) -> String {
     } else if let Some(last) = drawing.strip_suffix(" else ") {
         drawing = format!("{last}\n");
     }
+    if let Some(icon) = &n.icon {
+        writeln!(
+            drawing,
+            "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},0x{:06x})?;",
+            icon.width, icon.height, icon.rects, n.ink
+        )
+        .unwrap();
+    }
     if !n.label.is_empty() || n.field.is_some() {
         let face = if n.bold { "Bold" } else { "Sans" };
         writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();

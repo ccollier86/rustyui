@@ -4,6 +4,7 @@ mod kit;
 pub use kit::export_components;
 mod modules;
 mod output;
+mod routes;
 use crate::components::{self, Sources, Theme};
 use discovery::{html_files, register, stem};
 use modules::Module;
@@ -102,6 +103,7 @@ impl Views {
             return Err(format!("{}: no HTML views found", self.root.display()).into());
         }
         let mut index = Module::default();
+        let mut routes = routes::Routes::default();
         let mut artifacts = Vec::new();
         for file in views {
             let path = self.root.join(&file);
@@ -114,9 +116,10 @@ impl Views {
             let samples = components::Samples::for_page(&path)?;
             let (rust, html) =
                 components::compile(&path, &source, &sources, &theme, samples.as_ref())?;
+            routes.add(&key, &source)?;
             artifacts.push((format!("{key}.rs"), rust));
             artifacts.push((format!("{key}.html"), html));
         }
-        output::publish(&dir, &artifacts, &index.emit(""))
+        output::publish(&dir, &artifacts, &(index.emit("") + &routes.emit()))
     }
 }
