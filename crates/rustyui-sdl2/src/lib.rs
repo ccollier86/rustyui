@@ -11,6 +11,7 @@ pub use navigation::Navigation;
 mod input;
 mod line_fit;
 mod painter;
+mod panel;
 mod texture;
 mod typeface;
 mod window;

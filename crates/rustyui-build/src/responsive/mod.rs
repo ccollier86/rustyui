@@ -31,6 +31,7 @@ struct BoxDef {
     style: String,
     name: Option<String>,
     background: Option<u32>,
+    radius: u16,
     label: String,
     field: Option<String>,
     size: u16,
@@ -174,7 +175,7 @@ pub(super) fn compile(
             let color = r
                 .properties
                 .get("background-color")
-                .map(|s| style::color(s))
+                .map(|s| style::fill(s))
                 .transpose()
                 .map_err(|e| err(n, e))?;
             let predicate = match pseudo {
@@ -336,10 +337,25 @@ pub(super) fn compile(
         };
         let background = d
             .get("background-color")
-            .map(|s| style::color(s))
+            .map(|s| style::fill(s))
             .transpose()
             .map_err(|e| err(n, e))?;
-        let background = background.or_else(|| media.as_ref().map(|_| 0));
+        if tag == "surface" && background.is_some_and(|c| c as u8 != 255) {
+            return Err(err(n, "a live surface needs an opaque fallback".into()));
+        }
+        let background = background.or_else(|| media.as_ref().map(|_| 255));
+        let radius = d
+            .get("border-radius")
+            .map(|v| style::radius(v))
+            .transpose()
+            .map_err(|e| err(n, e))?
+            .unwrap_or_default();
+        if media.is_some() && radius > 0 {
+            return Err(err(
+                n,
+                "border-radius on a media texture is unsupported".into(),
+            ));
+        }
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
         boxes.push(BoxDef {
@@ -360,6 +376,7 @@ pub(super) fn compile(
             style: native,
             name,
             background,
+            radius,
             label,
             field,
             size,

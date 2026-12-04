@@ -78,6 +78,10 @@ pub trait Painter {
     {
         Err("nested scrolling requires rectangular clipping in the host painter".into())
     }
+    /// Fill a uniform rounded rectangle using an RGBA background in CSS byte order.
+    fn panel(&mut self, _bounds: [i32; 4], _radius: u16, _rgba: u32) -> Result<(), String> {
+        Err("this painter does not implement rounded or translucent backgrounds".into())
+    }
     /// Present an image or video. Without a host presenter the authored background stays visible.
     fn media(&mut self, _slot: MediaSlot<'_>) -> Result<(), String> {
         Ok(())

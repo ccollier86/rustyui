@@ -1,0 +1,8 @@
+<!-- Present the same host player across the window with an authored return control. -->
+<main data-responsive="true" data-viewport="400x200" title="Now playing">
+  <style>
+    .player { display:flex; flex-direction:column; justify-content:flex-end; width:100%; height:100%; background-color:#101216; object-fit:contain }
+    .back { height:24px; background-color:#234567; color:#ffffff }
+  </style>
+  <surface id="channel" class="player"><button type="button" data-action="back" class="back"><span>Back to guide</span></button></surface>
+</main>

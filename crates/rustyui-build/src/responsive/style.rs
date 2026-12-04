@@ -8,7 +8,7 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
     let assignment = match key {
         "position" if v == "sticky" => "position: Position::Sticky".into(),
         "top" if v == "0" || v.ends_with("px") => format!(
-            "inset: Rect {{ top:{}, ..Style::default().inset }}",
+            "inset: Rect {{ top:{}, left:auto(),right:auto(),bottom:auto() }}",
             dim(v, false)?
         ),
         "overflow-y" if v == "auto" => {
@@ -93,7 +93,15 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             dim(v, true)?;
             return Ok(None);
         }
-        "background-color" | "color" => {
+        "background-color" => {
+            fill(v)?;
+            return Ok(None);
+        }
+        "border-radius" => {
+            radius(v)?;
+            return Ok(None);
+        }
+        "color" => {
             color(v)?;
             return Ok(None);
         }
@@ -110,6 +118,25 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
         _ => return Err(format!("unsupported responsive CSS '{key}: {v}'")),
     };
     Ok(Some(assignment))
+}
+/// Parse a solid CSS background into RGBA bytes in CSS order.
+pub(super) fn fill(v: &str) -> Result<u32, String> {
+    if let Some(raw) = v
+        .strip_prefix('#')
+        .filter(|s| s.len() == 8 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return u32::from_str_radix(raw, 16).map_err(|e| e.to_string());
+    }
+    color(v).map(|rgb| rgb << 8 | 255)
+}
+/// Parse a uniform whole-pixel radius for a painted background.
+pub(super) fn radius(v: &str) -> Result<u16, String> {
+    if v == "0" {
+        return Ok(0);
+    }
+    v.strip_suffix("px")
+        .and_then(|v| v.parse().ok())
+        .ok_or_else(|| format!("expected a nonnegative pixel border-radius for '{v}'"))
 }
 /// Convert a complete opaque authored sRGB color to the native paint word.
 pub(super) fn color(v: &str) -> Result<u32, String> {

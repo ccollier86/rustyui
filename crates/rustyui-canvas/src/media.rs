@@ -65,6 +65,10 @@ impl<'a, P: Painter> MediaPainter<'a, P> {
 }
 
 impl<P: Painter> Painter for MediaPainter<'_, P> {
+    /// Forward rounded and translucent backgrounds through the current clip.
+    fn panel(&mut self, b: [i32; 4], r: u16, c: u32) -> Result<(), String> {
+        self.clipped(|p| p.panel(b, r, c))
+    }
     /// Deliver the visible asset to the application under its effective clip.
     fn media(&mut self, slot: MediaSlot<'_>) -> Result<(), String> {
         let clip = self

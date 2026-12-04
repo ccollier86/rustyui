@@ -125,6 +125,10 @@ impl Painter for SdlPainter<'_> {
             Ok(())
         })
     }
+    /// Paint a solid or translucent card with uniformly rounded corners.
+    fn panel(&mut self, bounds: [i32; 4], radius: u16, rgba: u32) -> Result<(), String> {
+        crate::panel::fill(&mut self.canvas, bounds, radius, rgba)
+    }
     /// Fill the requested SDL rectangle in the current logical viewport.
     fn rect(&mut self, x: i32, y: i32, w: u32, h: u32, rgb: u32) -> Result<(), String> {
         if w == 0 || h == 0 {

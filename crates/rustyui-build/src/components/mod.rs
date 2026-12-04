@@ -4,6 +4,7 @@ mod expand;
 mod flow;
 mod local_state;
 mod markup;
+mod paragraph_preview;
 mod preview;
 mod props;
 mod samples;
@@ -95,8 +96,15 @@ pub(crate) fn compile(
         translate_screen(path, &preview.html, None)
     }
     .map_err(|err| preview.locate(err))?;
-    let html = if let Some(data) = samples {
-        data.populate(&mut root)?;
+    let clamped = responsive
+        && (css.contains("-webkit-line-clamp") || preview.html.contains("-webkit-line-clamp:"));
+    let html = if samples.is_some() || clamped {
+        if let Some(data) = samples {
+            data.populate(&mut root)?;
+        }
+        if clamped {
+            paragraph_preview::prepare(&mut root, path, &css)?;
+        }
         preview::Preview::document(&root, &title, size, &css, responsive).html
     } else {
         preview.html

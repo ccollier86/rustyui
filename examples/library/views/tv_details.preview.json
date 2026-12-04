@@ -1,0 +1,38 @@
+{
+  "$comment": "Design data for the authored TV episode browser.",
+  "selected": "Season 2",
+  "seasons": [
+    {
+      "id": 2,
+      "title": "Season 2"
+    },
+    {
+      "id": 4,
+      "title": "Season 4"
+    },
+    {
+      "id": 6,
+      "title": "Season 6"
+    },
+    {
+      "id": 8,
+      "title": "Season 8"
+    }
+  ],
+  "episodes": [
+    {
+      "id": 21,
+      "art": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='24'%3E%3Crect width='16' height='24' fill='%23578481'/%3E%3C/svg%3E",
+      "title": "Night train",
+      "status": "Watched",
+      "overview": "The night train leaves the city while a passenger searches the carriages for an old friend."
+    },
+    {
+      "id": 22,
+      "art": "",
+      "title": "Return trip",
+      "status": "New",
+      "overview": "A storm closes the last crossing."
+    }
+  ]
+}

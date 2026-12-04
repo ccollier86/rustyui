@@ -1,0 +1,33 @@
+<!-- Browse keyed seasons alongside episode cards with host-owned artwork and summaries. -->
+<main data-responsive="true" data-viewport="400x200" title="Episode browser" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; overflow-y:auto; background-color:#101820; color:#ffffff }
+    .heading { height:64px; flex-shrink:0; padding:12px }
+    .columns { display:flex; gap:12px; height:320px; flex-shrink:0 }
+    .seasons { position:sticky; top:8px; width:100px; height:64px; overflow-y:auto; display:flex; flex-direction:column }
+    .season { height:32px; flex-shrink:0; background-color:#283849 }
+    .season:focus-visible { background-color:#276fa0 }
+    .episodes { flex:1; display:flex; flex-direction:column; gap:4px }
+    .card { display:flex; align-items:center; gap:8px; height:76px; padding:6px; flex-shrink:0; background-color:#43688caa; border-radius:8px }
+    .card:focus-visible { background-color:#357ab8 }
+    .art { width:64px; height:48px; flex-shrink:0; object-fit:cover; background-color:#223344 }
+    .copy { flex:1; display:flex; flex-direction:column; gap:2px }
+    .title { font-weight:700 }
+    .status { font-size:11px; color:#abd6b8 }
+    .overview { font-size:12px; -webkit-line-clamp:2 }
+    .credits { height:200px; flex-shrink:0; padding:12px }
+  </style>
+  <header class="heading"><h1>Episodes</h1><p>{selected}</p></header>
+  <section class="columns">
+    <aside class="seasons">
+      <button each="seasons as season" key="season.id" type="button" class="season" data-action="season"><span>{season.title}</span></button>
+    </aside>
+    <section class="episodes">
+      <button each="episodes as episode" key="episode.id" type="button" class="card" data-action="episode">
+        <img src="{episode.art}" alt="Episode artwork" class="art"/>
+        <div class="copy"><p class="title">{episode.title}</p><span class="status">{episode.status}</span><p class="overview">{episode.overview}</p></div>
+      </button>
+    </section>
+  </section>
+  <footer class="credits"><p>Series credits</p></footer>
+</main>

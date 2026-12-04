@@ -1,0 +1,15 @@
+<!-- Place a host-owned player beneath an authored, focusable caption inside a scrolling guide. -->
+<main data-responsive="true" data-viewport="400x200" title="Guide" class="guide">
+  <style>
+    .guide { overflow-y:auto; background-color:#18232d; display:flex; flex-direction:column; color:#ffffff }
+    .header { height:36px; flex-shrink:0 }
+    .preview { display:flex; flex-direction:column; justify-content:flex-end; width:75%; height:100px; flex-shrink:0; background-color:#101216; object-fit:contain }
+    .caption { height:24px; background-color:#234567 }
+    .schedule { height:240px; flex-shrink:0 }
+  </style>
+  <header class="header"><h1>Live guide</h1></header>
+  <surface id="channel" class="preview">
+    <button class="caption" type="button" data-action="expand"><span>{caption}</span></button>
+  </surface>
+  <section class="schedule"><p>On now</p></section>
+</main>

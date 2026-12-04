@@ -37,7 +37,7 @@ pub fn resolve_page(
                         shift: 0,
                     });
                     owner = sticky.entries.len();
-                    style.inset = Style::default().inset;
+                    style.inset.top = auto();
                 }
             }
             sticky.owners.push(owner);
