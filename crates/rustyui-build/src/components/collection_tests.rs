@@ -143,8 +143,12 @@ fn virtual_and_icon_diagnostics_are_located() {
     let err = compile(path, source, &Sources::new(), &theme, None).unwrap_err();
     assert_eq!((err.path(), err.position().0), (path, 2));
     assert!(err.message().contains("whole-pixel"));
-    let err=build("<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><path d='M0 0'/></svg>",&[]).unwrap_err();
-    assert!(err.message().contains("SVG rect"));
+    let err = build(
+        "<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><filter/></svg>",
+        &[],
+    )
+    .unwrap_err();
+    assert!(err.message().contains("unsupported SVG element <filter>"));
 }
 
 #[test]

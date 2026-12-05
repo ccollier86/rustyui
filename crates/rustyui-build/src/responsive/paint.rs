@@ -59,12 +59,20 @@ pub(super) fn node(
         }
     }
     if let Some(icon) = &n.icon {
-        writeln!(
-            drawing,
-            "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},0x{:06x})?;",
-            icon.width, icon.height, icon.rects, n.ink
-        )
-        .unwrap();
+        match icon {
+            super::icon::Artwork::Rects(icon) => writeln!(
+                drawing,
+                "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},0x{:06x})?;",
+                icon.width, icon.height, icon.rects, n.ink
+            )
+            .unwrap(),
+            super::icon::Artwork::Bitmap { index, contain } => writeln!(
+                drawing,
+                "        p.raster_icon([x,y,w,h],SVG_ICON_{index},{contain},0x{:06x})?;",
+                n.ink
+            )
+            .unwrap(),
+        }
     }
     if let Some(media) = &n.media {
         media.paint(&mut drawing, live_node, value);

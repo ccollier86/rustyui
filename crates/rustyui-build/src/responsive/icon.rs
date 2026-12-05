@@ -1,5 +1,31 @@
 //! Prepare monochrome rectangular SVG artwork as integer geometry during the Cargo build.
+use super::{raster::Bank, style::Css};
 use roxmltree::Node;
+
+pub(super) enum Artwork {
+    Rects(Icon),
+    Bitmap { index: usize, contain: bool },
+}
+
+/// Keep the original rect-only lowering when every presentation attribute fits that fast path.
+pub(super) fn prepare(
+    n: Node<'_, '_>,
+    css: &mut Css,
+    bank: &mut Bank,
+    ink: u32,
+) -> Result<Artwork, String> {
+    let legacy = n.attributes().all(|a| {
+        !(crate::svg_art::presentation(a.name()) && a.name() != "fill")
+            && !matches!(a.name(), "width" | "height" | "data-scales")
+    });
+    if legacy {
+        if let Ok(icon) = read(n) {
+            return Ok(Artwork::Rects(icon));
+        }
+    }
+    let (index, contain) = bank.prepare(n, css, ink)?;
+    Ok(Artwork::Bitmap { index, contain })
+}
 
 pub(super) struct Icon {
     pub width: u16,

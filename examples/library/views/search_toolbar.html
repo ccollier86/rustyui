@@ -1,0 +1,11 @@
+<!-- Scope a reusable search action to each available document collection. -->
+<main data-responsive="true" data-viewport="96x64" title="Search toolbar" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; background-color:#304050 }
+    .spacer { height:8px; flex-shrink:0 }
+    .tools { display:flex; flex-direction:column; height:30px; width:84px; overflow-y:auto }
+    .tool { display:flex; align-items:center; gap:4px; height:28px; flex-shrink:0; color:#ffda82; background-color:#182432 }
+  </style>
+  <header class="spacer"></header>
+  <section class="tools"><button each="sources as source" key="source.id" type="button" class="tool" data-action="search"><icon src="icons/search.svg" data-scales="1 2"/><span>{source.name}</span></button></section>
+</main>

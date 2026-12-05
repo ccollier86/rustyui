@@ -26,7 +26,7 @@ impl SdlPainter<'_> {
 }
 
 /// Compute a centered source crop for cover or a centered destination for contain.
-fn fit_rects(sw: u32, sh: u32, dst: Rect, fit: ObjectFit) -> (Option<Rect>, Rect) {
+pub(super) fn fit_rects(sw: u32, sh: u32, dst: Rect, fit: ObjectFit) -> (Option<Rect>, Rect) {
     let dw = dst.width();
     let dh = dst.height();
     let wide = u64::from(sw) * u64::from(dh) > u64::from(sh) * u64::from(dw);

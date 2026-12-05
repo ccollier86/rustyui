@@ -13,6 +13,7 @@ pub(crate) use samples::Samples;
 mod collection_tests;
 mod scope;
 mod styles;
+mod svg_asset;
 #[cfg(test)]
 mod tests;
 use crate::{screen_document, translate_screen, Diagnostic};
