@@ -44,7 +44,7 @@ fn check_ellipsis(p: &mut SdlPainter<'_>, [x, y, w, h]: [i32; 4]) -> Result<(), 
     prefix.push('…');
     p.rect(x, y, w as u32, h as u32, 0x19242d)?;
     p.ellipsized((x, y, w as u32), Face::Sans, 16, 0xffffff, &prefix)?;
-    assert!(actual.chunks_exact(3).any(|c| c[0] > 150));
+    assert!(actual.as_chunks::<3>().0.iter().any(|c| c[0] > 150));
     assert_eq!(actual, p.canvas.read_pixels(area, PixelFormatEnum::RGB24)?);
     Ok(())
 }
@@ -114,18 +114,21 @@ fn receipt_amounts_follow_each_line() -> Result<(), String> {
                 rows[1].amount = "$13.25";
             }
             receipt::prepare_layout(p, &mut ui, &receipt::Props { lines: &rows })?;
+            let mut checked = Vec::new();
             for (i, n) in ui
                 .instances()
                 .iter()
                 .enumerate()
                 .filter(|(_, n)| n.template == 3)
             {
+                checked.push(rows[n.row].id);
                 let amount = ui.bounds(i)?;
                 let description = ui.bounds(i - 1)?;
                 assert_eq!(amount[0], description[0] + description[2] + 4);
                 check_width(p, Face::Bold, rows[n.row].amount, amount[2])?;
                 assert!(amount[0] + amount[2] <= 234);
             }
+            assert_eq!(checked, [rows[0].id, rows[1].id]);
             let target = receipt::Action::Inspect { key: 72 };
             assert!(ui.focus_action(&receipt::PAGE, receipt::action, target));
         }
