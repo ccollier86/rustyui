@@ -22,7 +22,7 @@ pub struct AccessibleControl {
     pub label_field: Option<&'static str>,
     /// Interactive role supplied by this control.
     pub role: ControlRole,
-    /// Viewport-relative logical bounds.
+    /// Logical bounds in the viewport. Responsive controls are clipped to the window and enclosing scroll panes.
     pub bounds: [i32; 4],
     /// Whether the control accepts input.
     pub enabled: bool,

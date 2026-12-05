@@ -61,6 +61,15 @@ fn five_thousand_rows_share_a_bounded_mount_window() -> Result<(), String> {
             .len()
     };
     assert_eq!(mounted(&s), 8);
+    let mut visible_keys = std::collections::BTreeSet::new();
+    catalog::visit_controls(&s, |control| {
+        if let Some(key) = control.target.key {
+            let [_, top, _, height] = control.bounds;
+            assert!(top >= 0 && top + height <= 560);
+            visible_keys.insert(key);
+        }
+    });
+    assert!(visible_keys.contains(&1) && visible_keys.len() < mounted(&s));
     s.handle_page(&catalog::PAGE, Input::Scroll(8341.0));
     layout(&app, &mut s)?;
     assert_eq!(mounted(&s), 12);

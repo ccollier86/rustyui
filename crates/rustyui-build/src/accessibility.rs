@@ -32,7 +32,7 @@ impl Name {
 
 /// Publish a host-readable control stream with names kept in the binary only when used.
 pub(crate) fn emit<'a>(names: impl Iterator<Item = &'a Name>) -> String {
-    let mut out=String::from("/// Visit this view's mounted controls after layout, including their labels and input state.\npub fn visit_controls(state:&rustyui_canvas::Interaction,visit:impl FnMut(rustyui_canvas::AccessibleControl)) {\nstate.visit_controls(&PAGE,&[");
+    let mut out=String::from("/// Visit this view's visible controls after layout, including their bounds, labels and input state.\npub fn visit_controls(state:&rustyui_canvas::Interaction,visit:impl FnMut(rustyui_canvas::AccessibleControl)) {\nstate.visit_controls(&PAGE,&[");
     for name in names {
         write!(out, "({:?},{:?}),", name.label, name.binding).unwrap();
     }

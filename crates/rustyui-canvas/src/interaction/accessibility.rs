@@ -2,7 +2,7 @@
 use super::Interaction;
 use crate::{AccessibleControl, Activation, Command, ControlRole, Page};
 impl Interaction {
-    /// Visit controls in the active layer with positive geometry; repeated controls retain their keys.
+    /// Visit visible controls in the active layer, reporting clipped responsive bounds and stable row keys.
     pub fn visit_controls(
         &self,
         page: &Page<'_>,
@@ -27,8 +27,7 @@ impl Interaction {
                 continue;
             }
             let bounds = match self.button_node(page, i) {
-                Some(n) if self.is_surface_region(n) => self.visible_bounds(n).unwrap_or_default(),
-                Some(n) => self.viewport_box(n).unwrap_or_default(),
+                Some(node) => self.visible_bounds(node).unwrap_or_default(),
                 None => page.controls.buttons[source].bounds,
             };
             if bounds[2] <= 0 || bounds[3] <= 0 {
