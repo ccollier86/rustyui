@@ -33,8 +33,12 @@ def public_source(manifest):
 def add_catalog_examples(app):
     """Compile the TV and Discover tutorials in a moved app against its public dependency pin."""
     library = Path(__file__).resolve().parents[1] / "examples" / "library"
-    for name in ("tv_details.html", "tv_live.html", "tv_categories.html", "tv_fullscreen.html", "discover.html", "discover.preview.json"):
+    for name in ("tv_details.html", "tv_live.html", "tv_categories.html", "layered_channels.html", "tv_fullscreen.html", "discover.html", "discover.preview.json"):
         shutil.copyfile(library / "views" / name, app / "views" / name)
+    tests = app / "tests"
+    tests.mkdir(exist_ok=True)
+    for name in ("top_layers.rs", "layer_events.rs"):
+        shutil.copyfile(library / "tests" / name, tests / name)
     examples = app / "examples"
     examples.mkdir()
     components = app / "views" / "components"
