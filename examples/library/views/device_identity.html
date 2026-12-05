@@ -1,0 +1,14 @@
+<!-- Keep a device serial and status beside a model-owned title that truncates when space runs out. -->
+<main data-responsive="true" data-viewport="360x64" title="Device identity" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; padding:8px; background-color:#19242d; color:#ffffff }
+    .identity { display:flex; align-items:center; height:32px; gap:6px }
+    .serial { flex-shrink:0 }
+    .status { flex-shrink:0; background-color:#285040 }
+  </style>
+  <section class="identity">
+    <span class="serial" id="serial">{serial}</span>
+    <span id="title">{name}</span>
+    <span class="status" id="badge">{status}</span>
+  </section>
+</main>

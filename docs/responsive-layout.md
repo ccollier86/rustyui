@@ -37,6 +37,20 @@ For these views, pass mutable interaction state to `paint_with_props`; it measur
 
 Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers and tabs currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
 
+## Put labels side by side
+
+A single-line `span` directly inside a horizontal flex container uses its native text width when its width and flex basis are automatic. The title in this row shrinks and ellipsizes when space is tight. The serial and status reserve the width of their current strings. Short titles let the badge sit directly alongside them.
+
+```html
+<section style="display:flex;gap:6px">
+  <span style="flex-shrink:0">{serial}</span>
+  <span>{name}</span>
+  <span style="flex-shrink:0">{status}</span>
+</section>
+```
+
+A row label also accepts `width:fit-content` and `max-width`. The same markup works inside keyed rows. Changing the model or viewport remeasures through the normal mutable paint or prepare call. Explicit widths and fixed flex bases keep their authored constraints. [Device identity](../examples/library/views/device_identity.html) · [Receipt lines](../examples/library/views/receipt_lines.html)
+
 ## Clip artwork inside a responsive view
 
 A responsive `img` accepts a uniform pixel `border-radius`. The host can reuse the same cached texture at different sizes and scroll offsets. [Rounded images and pointer behavior](rounded-images.md)

@@ -35,6 +35,7 @@ struct BoxDef {
     lines: Option<u16>,
     measures_text: bool,
     intrinsic_button: bool,
+    horizontal_flex: bool,
     clip_children: bool,
     visible: Option<conditions::Flag>,
     disabled: Option<conditions::Flag>,
@@ -379,12 +380,21 @@ pub(super) fn compile(
         }
         let leaf_text = media.is_none() && (!label.is_empty() || field.is_some());
         let fit = d.get("width").is_some_and(|v| v == "fit-content");
-        if fit && tag != "button" {
+        let row_span = tag == "span"
+            && leaf_text
+            && lines.is_none()
+            && inherited.is_some_and(|parent| parent.horizontal_flex);
+        if fit && tag != "button" && !row_span {
             return Err(err(
                 n,
-                "width:fit-content is supported on text buttons".into(),
+                "width:fit-content requires a text button or a single-line span in a flex row"
+                    .into(),
             ));
         }
+        let auto_label = row_span
+            && (fit || d.get("width").is_none_or(|v| v == "auto"))
+            && !d.contains_key("flex")
+            && d.get("flex-basis").is_none_or(|v| v == "auto");
         let intrinsic_button = if tag == "button" {
             !n.has_attribute("data-region")
                 && (fit
@@ -393,7 +403,7 @@ pub(super) fn compile(
             inherited.is_some_and(|b| b.intrinsic_button)
         };
         let auto_height = lines.is_some() && d.get("height").is_none_or(|v| v == "auto");
-        let measures_text = leaf_text && (intrinsic_button || auto_height);
+        let measures_text = leaf_text && (intrinsic_button || auto_height || auto_label);
         if leaf_text {
             if d.contains_key("padding") {
                 return Err(err(n, "use a wrapper to pad a single-line label".into()));
@@ -530,6 +540,9 @@ pub(super) fn compile(
             lines,
             measures_text,
             intrinsic_button,
+            horizontal_flex: d.get("display").is_some_and(|v| v == "flex")
+                && d.get("flex-direction")
+                    .is_none_or(|v| matches!(v.as_str(), "row" | "row-reverse")),
             clip_children: inherited.is_some_and(|p| p.clip_children)
                 || (n != root && (d.contains_key("overflow-y") || d.contains_key("overflow-x"))),
             visible: conditions::read(n, "data-rui-if", group, &groups)

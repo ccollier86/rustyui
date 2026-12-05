@@ -1,0 +1,12 @@
+<!-- Place each keyed receipt description beside its intrinsic amount, reserving the amount as descriptions change. -->
+<main data-responsive="true" data-viewport="240x80" title="Receipt lines" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; padding:6px; color:#122337; background-color:#f9f8f2 }
+    .item { display:flex; gap:4px; height:24px }
+    .amount { width:fit-content; flex-shrink:0; font-weight:700 }
+  </style>
+  <button type="button" data-action="inspect" class="item" each="lines as line" key="line.id">
+    <span>{line.description}</span>
+    <span class="amount">{line.amount}</span>
+  </button>
+</main>
