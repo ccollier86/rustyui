@@ -78,7 +78,8 @@ fn projected_seats_share_authored_ownership() -> Result<(), String> {
         let below = p
             .canvas
             .read_pixels(Rect::new(x + 150, y + 47, 35, 14), PixelFormatEnum::RGB24)?;
-        assert!(below.chunks_exact(3).all(|rgb| rgb == [32, 49, 58]));
+        let (pixels, remainder) = below.as_chunks::<3>();
+        assert!(remainder.is_empty() && pixels.iter().all(|&rgb| rgb == [32, 49, 58]));
         rows[0].rect = [-9, 5, 35, 22];
         ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
         ui.handle_page(&view::PAGE, Input::Down(x - 1, y + 12));

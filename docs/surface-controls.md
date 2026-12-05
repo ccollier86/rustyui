@@ -58,6 +58,6 @@ Supply only visible records for a large model. The planner consumes `lanes::Fram
 
 ## Supported geometry
 
-A projected control is a repeated leaf button directly inside a named responsive surface. The rectangle controls placement and size. CSS can set its fill, corner radius, text color, weight and size. Hit targets are axis-aligned rectangles. Negative origins can be partially visible. Zero or negative dimensions give an empty target. Geometry updates for unchanged keys reuse the mounted controls and their layout.
+A projected control is a repeated leaf button directly inside a named responsive surface. The rectangle controls placement and size. Custom painters implement `Painter::with_clip` so glyphs and rounded corners retain their origin as the control scrolls past an edge. The SDL2 painter already implements it. CSS can set its fill, corner radius, text color, weight and size. Hit targets are axis-aligned rectangles. Negative origins can be partially visible. Zero or negative dimensions give an empty target. Geometry updates for unchanged keys reuse the mounted controls and their layout.
 
 Run `cargo run --locked -p cue-library --example seat_map` for the seating dialog or `cargo run --locked -p cue-library --example project_planner` for task navigation. The native regression exercises both clipped and disabled controls, scrolling, focus, pointer input, reordering and modal restoration. [Native seat test](../examples/library/tests/surface_controls.rs) · [Native planner test](../examples/library/examples/project_planner/board_test.rs)
