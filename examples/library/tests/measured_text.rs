@@ -75,7 +75,7 @@ fn article_text_moves_one_shared_hit_box() -> Result<(), String> {
             rustyui_sdl2::canvas::TextWidth::MaxContent,
             None,
         )?[0]
-            .round() as i32
+            .ceil() as i32
             + 4;
         assert_eq!(rect(&ui, "headline")?, [8, 8, 284, 16]);
         assert_eq!(rect(&ui, "open")?, [8, 28, expected_width, 24]);

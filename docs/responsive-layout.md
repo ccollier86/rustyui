@@ -49,6 +49,8 @@ A single-line `span` directly inside a horizontal flex container uses its native
 </section>
 ```
 
+Native text measurement returns a fractional glyph advance. When a single-line label sizes itself to that advance, layout reserves the next whole logical pixel as needed. This lets the entire string fit the integer box passed to the painter. A narrower authored cap or flex allocation can still ellipsize the text. [Dispatch board](../examples/library/views/dispatch_board.html) · [Native pixel regression](../examples/library/tests/label_rounding.rs)
+
 A row label also accepts `width:fit-content` and `max-width`. The same markup works inside keyed rows. Changing the model or viewport remeasures through the normal mutable paint or prepare call. Explicit widths and fixed flex bases keep their authored constraints. [Device identity](../examples/library/views/device_identity.html) · [Receipt lines](../examples/library/views/receipt_lines.html)
 
 ## Clip artwork inside a responsive view

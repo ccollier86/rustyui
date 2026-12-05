@@ -80,8 +80,13 @@ impl Interaction {
                 if !w.is_finite() || !h.is_finite() || w < 0. || h < 0. {
                     return Err("invalid native text metrics".into());
                 }
+                let intrinsic = if leaf.lines.unwrap_or(1) == 1 {
+                    width.single_line_extent(w)
+                } else {
+                    w
+                };
                 Ok(Size {
-                    width: known.width.unwrap_or(w),
+                    width: known.width.unwrap_or(intrinsic),
                     height: known.height.unwrap_or(h),
                 })
             })?;
