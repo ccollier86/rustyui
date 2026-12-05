@@ -257,3 +257,33 @@ fn state_slots_forward_their_owners_and_defaults() {
     assert!(!rust.contains("pub expanded:"));
     assert!(html.contains("data-rui-if=\"0:true\"") && html.contains("data-rui-if=\"1:true\""));
 }
+
+#[test]
+/// Diagnose geometry changes and unsupported stroke styles in the authored component stylesheet.
+fn responsive_state_theme_diagnostics() {
+    let theme = Theme::parse(Path::new("theme.css"), "", true).unwrap();
+    for (rule, reason) in [
+        (
+            ".key:focus-visible { border:2px solid #aaaaaa }",
+            "unsupported state property 'border'",
+        ),
+        (
+            ".key:active { width:30px }",
+            "unsupported state property 'width'",
+        ),
+        (".key { outline:2px dashed #aaaaaa }", "dashed"),
+        (".key { outline-offset:5% }", "whole-pixel"),
+    ] {
+        let body=format!("<main data-responsive='true' data-viewport='100x80'>\n<style>\n{rule}\n</style><button class='key' type='button' data-action='go'>Go</button></main>");
+        let error = compile(
+            Path::new("remote.html"),
+            &body,
+            &Sources::new(),
+            &theme,
+            None,
+        )
+        .unwrap_err();
+        assert_eq!(error.position().0, 3);
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+}

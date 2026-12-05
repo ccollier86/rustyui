@@ -185,6 +185,19 @@ fn projected_seats_share_authored_ownership() -> Result<(), String> {
             }
         ));
         assert!(ui.focus_action(&view::PAGE, view::action, view::Action::Inspect { key: 21 }));
+        ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
+        let clip = view::surface_slot(&ui, "floor").unwrap().clip;
+        let [left, top, _, _] = clip;
+        assert_eq!(
+            p.canvas
+                .read_pixels(Rect::new(left + 12, top + 2, 1, 1), PixelFormatEnum::RGB24)?,
+            [255, 203, 69]
+        );
+        assert_eq!(
+            p.canvas
+                .read_pixels(Rect::new(left - 1, top + 2, 1, 1), PixelFormatEnum::RGB24)?,
+            [23, 35, 42]
+        );
         Ok(())
     })
 }

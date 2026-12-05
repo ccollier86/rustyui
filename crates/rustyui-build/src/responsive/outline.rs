@@ -7,11 +7,11 @@ use std::fmt::Write;
 
 /// Emit strokes for controls with outline declarations, preserving the clip owned by their scrollport or host surface.
 pub(super) fn pass(nodes: &[BoxDef], mounted: bool) -> String {
-    let mut out = String::new();
+    let mut blocks = Vec::new();
     for (i, n) in nodes.iter().enumerate() {
         let Some(control) = &n.control else { continue };
         let theme = &control.theme;
-        if !theme.outline.is_some_and(|s| s.width > 0) && !theme.changes("outline") {
+        if theme.outline.is_none_or(|s| s.width == 0) && !theme.changes("outline") {
             continue;
         }
         let node = if mounted { "i".into() } else { i.to_string() };
@@ -45,16 +45,28 @@ pub(super) fn pass(nodes: &[BoxDef], mounted: bool) -> String {
             selected,
             |v| format!("{}i32", offset(v).unwrap()),
         );
-        if mounted {
-            writeln!(out, "if node.template=={i} {{").unwrap()
-        } else {
-            out.push_str("{\n");
-        }
-        writeln!(out,"let (width,color)={value}; if width>0 {{state.paint_control_outline({node},p,{},width,{gap},color)?;}}\n}}",n.radius).unwrap();
+        let body=format!("let (width,color)={value}; if width>0 {{state.paint_control_outline({node},p,{},width,{gap},color)?;}}",n.radius);
+        blocks.push((i, body));
     }
-    if mounted && !out.is_empty() {
-        format!("for (i,node) in state.instances().iter().enumerate() {{\n{out}}}\n")
+    if blocks.is_empty() {
+        return String::new();
+    }
+    if !mounted {
+        return blocks
+            .into_iter()
+            .map(|(_, body)| format!("{{{body}}}\n"))
+            .collect();
+    }
+    let mut out = String::from("for (i,node) in state.instances().iter().enumerate() {\n");
+    if let [(i, body)] = blocks.as_slice() {
+        writeln!(out, "if node.template=={i} {{{body}}}").unwrap();
     } else {
-        out
+        out.push_str("match node.template {\n");
+        for (i, body) in blocks {
+            writeln!(out, "{i}=>{{{body}}}").unwrap();
+        }
+        out.push_str("_=>(),}\n");
     }
+    out.push_str("}\n");
+    out
 }

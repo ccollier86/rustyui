@@ -28,6 +28,9 @@ impl Interaction {
             .as_ref()
             .and_then(|c| Some((c, c.local_region(node)?)))
         {
+            if collection.nodes[node].hidden {
+                return Ok(());
+            }
             let parent = collection.nodes[node].parent;
             let Some(clip) = self.visible_bounds(parent) else {
                 return Ok(());
