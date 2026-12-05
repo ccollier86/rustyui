@@ -62,6 +62,25 @@ fn projected_seats_share_authored_ownership() -> Result<(), String> {
                 .read_pixels(Rect::new(x + 15, y + 24, 1, 1), PixelFormatEnum::RGB24)?,
             [53, 104, 92]
         );
+        // A clipped label and its rounded edges must match the same pixels of the full button.
+        let sliver = p
+            .canvas
+            .read_pixels(Rect::new(x, y + 5, 26, 22), PixelFormatEnum::RGB24)?;
+        rows[0].rect = [150, 45, 35, 22];
+        ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
+        assert_eq!(
+            sliver,
+            p.canvas
+                .read_pixels(Rect::new(x + 159, y + 45, 26, 22), PixelFormatEnum::RGB24)?
+        );
+        rows[0].rect = [150, 45, 35, 2];
+        ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
+        let below = p
+            .canvas
+            .read_pixels(Rect::new(x + 150, y + 47, 35, 14), PixelFormatEnum::RGB24)?;
+        assert!(below.chunks_exact(3).all(|rgb| rgb == [32, 49, 58]));
+        rows[0].rect = [-9, 5, 35, 22];
+        ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
         ui.handle_page(&view::PAGE, Input::Down(x - 1, y + 12));
         ui.handle_page(&view::PAGE, Input::Up(x - 1, y + 12));
         assert!(ui.take_action().is_none());

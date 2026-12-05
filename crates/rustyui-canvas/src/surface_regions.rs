@@ -41,10 +41,12 @@ impl Collection {
             boxes[node] = self.region_box(node, local, boxes);
         }
     }
-    /// Check whether a live node's geometry comes from a host surface.
-    pub(crate) fn is_region(&self, node: usize) -> bool {
-        self.regions
+    /// Read the bound rectangle before clipping trims the node's hit geometry.
+    pub(crate) fn local_region(&self, node: usize) -> Option<[i32; 4]> {
+        let index = self
+            .regions
             .binary_search_by_key(&node, |entry| entry.0)
-            .is_ok()
+            .ok()?;
+        Some(self.regions[index].1)
     }
 }

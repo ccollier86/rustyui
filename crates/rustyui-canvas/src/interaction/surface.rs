@@ -33,7 +33,33 @@ impl Interaction {
     }
     /// Identify the live controls whose pointer, focus and semantic bounds follow the host clip.
     pub(super) fn is_surface_region(&self, node: usize) -> bool {
-        self.collection.as_ref().is_some_and(|c| c.is_region(node))
+        self.collection
+            .as_ref()
+            .and_then(|c| c.local_region(node))
+            .is_some()
+    }
+
+    /// Draw the original shape and glyph origin inside the same visible rectangle used for input.
+    #[doc(hidden)]
+    pub fn paint_surface_control<P: crate::Painter>(
+        &self,
+        node: usize,
+        painter: &mut P,
+        draw: impl FnOnce(&mut P, [i32; 4]) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let Some(clip) = self.visible_bounds(node) else {
+            return Ok(());
+        };
+        let collection = self
+            .collection
+            .as_ref()
+            .ok_or("surface control requires mounted rows")?;
+        let [left, top, width, height] = collection
+            .local_region(node)
+            .ok_or("missing surface control rectangle")?;
+        let [x, y, _, _] = self.bounds(collection.nodes[node].parent)?;
+        let bounds = [x.saturating_add(left), y.saturating_add(top), width, height];
+        painter.with_clip(clip, |p| draw(p, bounds))
     }
 
     /// Release keyboard ownership when scrolling takes an entire projected control outside its clip.

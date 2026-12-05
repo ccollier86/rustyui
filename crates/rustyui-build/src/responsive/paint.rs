@@ -76,6 +76,9 @@ pub(super) fn node(
             writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
         }
     }
+    if n.model.region.is_some() && !drawing.is_empty() {
+        return format!("        state.paint_surface_control({live_node},p,|p,[x,y,w,h]| {{\n            let _=(w,h);\n{drawing}            Ok(())\n        }})?;\n");
+    }
     if let Some(node) = clip_node.filter(|_| !drawing.is_empty()) {
         return format!("        state.with_node_clip({node},p,|p| {{\n{drawing}            Ok(())\n        }})?;\n");
     }
