@@ -1,0 +1,16 @@
+<!-- Exercise ordinary keyed waitlist buttons in a scroll pane between fixed page elements. -->
+<main data-responsive="true" title="Seat waitlist" data-viewport="180x150" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;padding:10px}
+    .heading {height:20px;flex-shrink:0}
+    .requests {display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
+    .request {height:30px;flex-shrink:0;background-color:#35685c}
+    .footer {height:35px;flex-shrink:0}
+  </style>
+  <h1 class="heading">Seat requests</h1>
+  <section class="requests">
+    <button each="requests as row" key="row.id" type="button" class="request"
+            data-if="{row.listed}" data-disabled="{row.closed}" data-action="details">{row.name}</button>
+  </section>
+  <p class="footer">Choose a request to see details.</p>
+</main>
