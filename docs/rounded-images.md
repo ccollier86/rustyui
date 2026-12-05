@@ -28,7 +28,7 @@ let mut show = |p: &mut SdlPainter<'_>, slot: MediaSlot<'_>| {
 contacts::paint_with_props(&mut MediaPainter::new(painter, &mut show), ui, &props)?;
 ```
 
-The application owns the texture and its upload. Scrolling, resizing and reusing a source in several rows can all draw the same texture. SDL uses the existing texture copy for a square image. For rounded images it clips that same copy to non-overlapping horizontal bands, merging adjacent bands of equal width. This preserves the original source crop and alpha. Work grows with the visible corner radius. Edges snap to logical pixels and scale with the SDL canvas.
+The application owns the texture and its upload. Scrolling, resizing and reusing a source in several rows can all draw the same texture. SDL uses the existing texture copy for a square image. For rounded images it clips that same copy to non-overlapping horizontal bands, merging adjacent bands of equal width. The SDL software backend scales into one reusable texture for the visible area before drawing those bands. This avoids a source-sampling shift in clipped software blits. The original source crop and alpha are preserved. Work grows with the visible corner radius. Edges snap to logical pixels and scale with the SDL canvas.
 
 A custom presenter gets `slot.bounds`, `slot.clip` and `slot.radius` in logical pixels. Use `slot.contains(x, y)` for a host interaction that belongs to the image itself. A button containing a portrait keeps its own clickable area, including any exposed corner or label. Keyboard focus stays on the button. The radius applies to the image. Rounded ancestor overflow and live surface masks are outside this API. Hosts that construct `MediaSlot` literals supply `radius: 0` for a rectangular slot.
 

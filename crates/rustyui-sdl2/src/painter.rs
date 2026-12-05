@@ -21,7 +21,8 @@ struct Label<'a> {
 pub struct SdlPainter<'a> {
     /// The SDL canvas owned by this painter.
     pub canvas: WindowCanvas,
-    creator: &'a TextureCreator<WindowContext>,
+    pub(super) creator: &'a TextureCreator<WindowContext>,
+    pub(super) software_image: Option<crate::software_image::SoftwareImage<'a>>,
     fonts: Typefaces,
     fitter: crate::line_fit::LineFitter,
     paragraphs: crate::paragraph::Paragraphs,
@@ -32,7 +33,9 @@ pub struct SdlPainter<'a> {
 impl<'a> SdlPainter<'a> {
     /// Attach to an already-created canvas and allocate the per-host text cache.
     pub fn new(canvas: WindowCanvas, creator: &'a TextureCreator<WindowContext>) -> Self {
+        let software_image = (canvas.info().name == "software").then(Default::default);
         Self {
+            software_image,
             canvas,
             creator,
             fonts: Typefaces::default(),

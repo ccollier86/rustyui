@@ -152,6 +152,7 @@ fn compare_proof(
         fit: ObjectFit::Cover,
         kind: rustyui_sdl2::canvas::MediaKind::Image,
     };
+    proof::paint_with_props(p, ui, &props)?;
     p.paint_texture(MediaSlot { radius: 0, ..slot }, texture)?;
     let rect = p.canvas.read_pixels(None, PixelFormatEnum::RGB24)?;
     let (physical_w, _) = p.canvas.output_size()?;
@@ -184,12 +185,17 @@ fn resized_proof_keeps_exact_cover_sampling() -> Result<(), String> {
                 .set_logical_size(112, 64)
                 .map_err(|e| e.to_string())?;
             let creator = p.canvas.texture_creator();
-            let texture = cached_photo(&creator)?;
+            let mut texture = cached_photo(&creator)?;
             let mut ui = Interaction::default();
             for width in [112, 76, 112] {
                 ui.resize(&proof::PAGE, (width, 64))?;
                 compare_proof(p, &texture, &ui, width, scale)?;
             }
+            texture.set_alpha_mod(0);
+            texture.set_blend_mode(sdl2::render::BlendMode::Blend);
+            compare_proof(p, &texture, &ui, 112, scale)?;
+            assert_eq!(texture.alpha_mod(), 0);
+            assert_eq!(texture.blend_mode(), sdl2::render::BlendMode::Blend);
             Ok(())
         })?;
     }

@@ -16,6 +16,7 @@ mod line_fit;
 mod painter;
 mod panel;
 mod paragraph;
+mod software_image;
 mod texture;
 mod typeface;
 mod window;

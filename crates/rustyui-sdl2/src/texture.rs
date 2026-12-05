@@ -24,6 +24,9 @@ impl SdlPainter<'_> {
         if slot.radius == 0 {
             return self.with_clip(slot.clip, |p| p.canvas.copy(texture, src, dst));
         }
+        if let Some(staging) = &mut self.software_image {
+            return staging.draw(&mut self.canvas, self.creator, texture, src, dst, slot);
+        }
         rustyui_canvas::rounded::visit_bands(slot.bounds, slot.radius, slot.clip, |band| {
             self.with_clip(band, |p| p.canvas.copy(texture, src, dst))
         })
