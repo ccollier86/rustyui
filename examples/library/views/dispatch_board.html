@@ -12,7 +12,7 @@
     .board { flex:1; background-color:#263640 }
     .job { background-color:#31564f }
   </style>
-  <header class="heading"><h1>Dispatch</h1><div class="clock"><span class="time">{time}</span><span class="day">Today</span></div></header>
+  <header class="heading"><h1 style="width:140px">Dispatch</h1><div class="clock"><span class="time">{time}</span><span class="day">Today</span></div></header>
   <section class="summary"><span class="count" data-if="{show_count}">{count}</span><span class="name">{desk}</span><span data-if="{show_badge}">On call</span></section>
   <surface id="board" class="board"><button each="jobs as job" key="job.id" data-region="{job.rect}" class="job" type="button" data-action="inspect">{job.label}</button></surface>
 </main>

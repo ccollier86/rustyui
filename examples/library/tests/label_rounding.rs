@@ -111,6 +111,7 @@ fn projected_rows_keep_full_sized_labels() -> Result<(), String> {
         let panel = dialog::Props {
             label: Some("Shift details"),
         };
+        let mut previous_count = Some("2");
         for (phase, count, modal) in [
             ("prepare", Some("2"), None),
             ("clear", None, None),
@@ -118,7 +119,7 @@ fn projected_rows_keep_full_sized_labels() -> Result<(), String> {
             ("retained", Some("2"), Some(&panel)),
             ("close", Some("2"), None),
         ] {
-            board::prepare_layout(p, &mut ui, &model(&jobs, count))?;
+            board::prepare_layout(p, &mut ui, &model(&jobs, previous_count))?;
             let slot = board::surface_slot(&ui, "board").unwrap();
             jobs.swap(0, 1);
             jobs[0].rect = slot.local_rect([slot.bounds[0] + 22, slot.bounds[1] + 4, 50, 24]);
@@ -132,6 +133,7 @@ fn projected_rows_keep_full_sized_labels() -> Result<(), String> {
                 &Host(model(&jobs, count)),
                 modal,
             )?;
+            previous_count = count;
             assert_eq!(slots, 1);
             compare_labels(p, &mut ui, count, modal, phase, &mut failures)?;
         }

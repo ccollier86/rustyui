@@ -16,13 +16,10 @@ fn rect(ui: &Interaction, field: &str) -> Result<[i32; 4], String> {
         .1;
     ui.bounds(index)
 }
-/// Compare native glyph advance with the integer edge produced by layout rounding.
+/// Require an unconstrained label to reserve the smallest integer box that fits its full native advance.
 fn check_width(p: &mut SdlPainter<'_>, face: Face, text: &str, width: i32) -> Result<(), String> {
     let native = p.measure_text(face, 16, text, TextWidth::MaxContent, None)?[0];
-    assert!(
-        (width as f32 - native).abs() <= 1.0,
-        "{text:?} uses {width}px, expected {native}"
-    );
+    assert_eq!(width, native.ceil() as i32, "{text:?} has advance {native}");
     Ok(())
 }
 /// Verify the actual title pixels equal the fitting prefix and an ellipsis, using an independent search over font advances.
