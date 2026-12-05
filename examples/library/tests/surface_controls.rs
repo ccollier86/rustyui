@@ -1,5 +1,5 @@
 //! Verify authored keyboard, pointer, semantic and modal behavior on clipped host geometry.
-use rustyui_sdl2::canvas::{AccessibleControl, Input, Interaction};
+use rustyui_sdl2::canvas::{AccessibleControl, Input, Interaction, LayerView};
 use sdl2::{pixels::PixelFormatEnum, rect::Rect};
 rustyui_sdl2::views!();
 use views::{seat_details as dialog, seat_map as view};
@@ -105,9 +105,31 @@ fn projected_seats_share_authored_ownership() -> Result<(), String> {
         owner.handle_page(page, Input::Down(x + 2, y + 12));
         owner.handle_page(page, Input::Up(x + 2, y + 12));
         assert!(owner.take_action().is_none());
+        // Prepare the resized shell with its last region keys, then project against the new slot.
         rows.swap(0, 1);
+        ui.resize(&view::PAGE, (180, 156))?;
+        view::Props { seats: &rows }.prepare(&mut ui)?;
+        let resized = view::surface_slot(&ui, "floor").unwrap();
+        assert!(resized.bounds[2] < slot.bounds[2] && resized.clip[3] < slot.clip[3]);
+        let [left, top, width, _] = resized.bounds;
+        let new_box = [left + width - 40, top + 8, 32, 22];
+        rows[0].rect = resized.local_rect(new_box);
+        ui.paint_layers(p, &view::Props { seats: &rows }, Some(&details))?;
+        assert!(seat(&ui, 92).is_none());
+        let (_, owner) = ui.input_layer(&view::PAGE);
+        assert_eq!(
+            owner
+                .focused_target()
+                .and_then(|a| a.action(dialog::action)),
+            Some(dialog::Action::Close)
+        );
         ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
-        assert!(seat(&ui, 92).unwrap().focused);
+        let restored = seat(&ui, 92).unwrap();
+        assert!(restored.focused);
+        assert_eq!(restored.bounds, new_box);
+        ui.resize(&view::PAGE, view::SIZE)?;
+        rows[0].rect = [60, 5, 32, 22];
+        ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;
         ui.handle_page(&view::PAGE, Input::Down(x + 63, y + 12));
         rows[0].rect = [66, 6, 40, 22];
         ui.paint_layers(p, &view::Props { seats: &rows }, None::<&dialog::Props>)?;

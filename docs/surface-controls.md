@@ -31,7 +31,7 @@ The compiler generates the row type and `floor::Action::Inspect { key }`. You ca
 
 ## Feed a measured layout
 
-If your records already have local rectangles, pass them directly. If the host computes a layout in window coordinates, read the named slot after resizing the page. It exposes the full `bounds` and visible `clip` of the current layout. A fully clipped slot returns `None`. If other model changes resize the surface, prepare the updated page layout before reading the slot.
+If your records already have local rectangles, pass them directly. If the host computes a layout in window coordinates, read the named slot after resizing the page. It exposes the full `bounds` and visible `clip` of the current layout. A fully clipped slot returns `None`.
 
 ```rust
 if let Some(slot) = planner::surface_slot(&ui, "work") {
@@ -47,6 +47,17 @@ if let Some(slot) = planner::surface_slot(&ui, "work") {
 ```
 
 Supply only visible records for a large model. The planner consumes `lanes::Frame::regions()`. A label or a click-through marker can stay in the host's paint callback. A task or clickable marker becomes a button. If interval IDs are unique only within a lane, give each (lane, interval) pair a stable application key before combining them into one collection. [Planner projection and input](../examples/library/examples/project_planner/board.rs)
+
+### When the surrounding layout changes
+
+Suppose the user opens a toolbar or resizes the window while details are open. Keep the domain cursor in the app and keep the last projected rows until you have measured the new layout.
+
+1. Call `ui.resize(&view::PAGE, window_size)?`. Build the base props with the **new** toolbar, filter and header values and the **previous** projected rows. Import `rustyui_sdl2::canvas::LayerView` and call `base.prepare(&mut ui)?` to apply those layout changes. On the first frame the previous rows can be empty.
+2. Read `view::surface_slot(&ui, id)` from the prepared layout. Reproject against its current bounds and clip, convert visible rectangles with `slot.local_rect`, and replace the projected rows. If the slot disappears, supply an empty slice. Projected buttons occupy no space in the surrounding layout, so this step does not require a measurement loop.
+3. Pass the final base props and current dialog to `ui.paint_layers`. Keep dispatching input through `ui.input_layer` while the dialog is open. On close, the compositor restores the opener using the final row keys and geometry.
+4. For a user-initiated move along the host's axis, the app chooses its cursor and next key. Prepare the final props before calling `ui.focus_action` on the active base view. A pass-through marker belongs in the surface paint callback and needs no button row.
+
+The seat-map regression narrows the window under an open dialog, changes row order, remeasures the surface and moves the opener to its new right edge. Closing the dialog restores that same seat at its new bounds. [Resize and restoration test](../examples/library/tests/surface_controls.rs)
 
 ## Input, focus and accessibility
 
