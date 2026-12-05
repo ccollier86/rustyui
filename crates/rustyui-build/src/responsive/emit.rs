@@ -87,5 +87,12 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
     out.push_str(&crate::accessibility::emit(
         controls.iter().map(|(_, c)| &c.name),
     ));
+    super::layers::emit(
+        &mut out,
+        "",
+        &format!("Props{borrow}"),
+        "let _=state;Ok(())",
+        "paint_with_props(p,state,self)",
+    );
     out
 }

@@ -11,6 +11,7 @@ mod panes;
 pub(crate) use panes::intersect;
 mod sticky;
 mod text;
+mod top_layer;
 pub(crate) use sticky::{Sticky, StickyLayout};
 mod scroll;
 mod scrollbar;
@@ -22,6 +23,8 @@ pub struct Interaction {
     activated: Option<usize>,
     open: Option<&'static str>,
     opener: Option<usize>,
+    top: Option<Box<top_layer::Modal>>,
+    trapped: bool,
     open_edits: (Option<&'static str>, Option<&'static str>),
     selected: Vec<Tab>,
     flipped: Vec<usize>,
@@ -400,7 +403,7 @@ impl Interaction {
             Input::Down(x, y) => {
                 self.pointer = Some((x, y));
                 self.pressed = self.hit(page, (x, y));
-                if self.pressed.is_some() || !self.modal(page) {
+                if self.pressed.is_some() || !(self.trapped || self.modal(page)) {
                     self.focus = self.pressed
                 }
                 self.text_pointer = self.editing_text(page).then_some((x, false));
@@ -423,6 +426,7 @@ impl Interaction {
                 } else if let Some(b) = self.pressed.take().filter(|b| Some(*b) == hit) {
                     changed = self.activate(page, b)
                 } else if self.outside_down
+                    && !self.trapped
                     && !self.modal(page)
                     && !self.on_panel(page, (x, y))
                     && hit.is_none()

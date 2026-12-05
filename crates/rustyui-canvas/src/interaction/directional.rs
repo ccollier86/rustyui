@@ -85,7 +85,7 @@ impl Interaction {
         }
     }
     /// Resolve one mounted control to its template index and optional record key.
-    fn target_at(&self, i: usize) -> Activation {
+    pub(super) fn target_at(&self, i: usize) -> Activation {
         self.row_target(i).unwrap_or(Activation {
             control: i,
             key: None,

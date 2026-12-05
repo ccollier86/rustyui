@@ -9,6 +9,9 @@ impl Interaction {
         names: &[(&'static str, Option<&'static str>)],
         mut visit: impl FnMut(AccessibleControl),
     ) {
+        if self.top.is_some() {
+            return;
+        }
         for i in 0..self.button_count(page) {
             let source = self.source_button(i);
             let Some(&(label, label_field)) = names.get(source) else {

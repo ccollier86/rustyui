@@ -4,6 +4,7 @@ mod emit;
 mod forms;
 mod hierarchy;
 mod icon;
+mod layers;
 mod media;
 mod model_fields;
 mod paint;

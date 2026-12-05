@@ -17,6 +17,8 @@ pub use media::{MediaKind, MediaPainter, MediaSlot, ObjectFit};
 mod geometry;
 pub use geometry::PageGeometry;
 mod input;
+mod layer_view;
+pub use layer_view::LayerView;
 mod interaction;
 #[cfg(feature = "responsive")]
 pub mod layout;

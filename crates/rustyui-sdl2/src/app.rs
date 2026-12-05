@@ -115,6 +115,7 @@ where
             view.canvas.set_draw_color(Color::RGB(20, 22, 19));
             view.canvas.clear();
             draw(&model, &mut state, view)?;
+            let (input_page, state) = state.input_layer(page);
             if controllers_enabled != state.directional_navigation() {
                 controllers_enabled = state.directional_navigation();
                 controllers = controllers_enabled
@@ -128,7 +129,7 @@ where
                 }
                 hand_active = hovered;
             }
-            if state.editing_text(page) && keyboard_active {
+            if state.editing_text(input_page) && keyboard_active {
                 if !text.is_active() {
                     text.start();
                 }
@@ -198,8 +199,8 @@ where
                     }
                 }
                 if keyboard_active
-                    && state.editing_text(page)
-                    && crate::text_input::handle(&event, &mut state, &video, |source, value| {
+                    && state.editing_text(input_page)
+                    && crate::text_input::handle(&event, state, &video, |source, value| {
                         update(&mut model, AppEvent::Text(source, value));
                     })?
                 {
@@ -225,7 +226,7 @@ where
                         }
                     }
                     if !handled.get() {
-                        input_changed = state.handle_page(page, input);
+                        input_changed = state.handle_page(input_page, input);
                     }
                 }
                 for edit in state.take_open_edits() {

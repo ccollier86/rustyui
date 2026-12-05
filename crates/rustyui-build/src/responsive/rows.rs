@@ -186,6 +186,13 @@ pub(super) fn module(
             .iter()
             .filter_map(|n| n.control.as_ref().map(|c| &c.name)),
     ));
+    super::layers::emit(
+        &mut out,
+        &bounds,
+        &props,
+        "layout_with_props(state,self)",
+        &format!("let props=self; {sync}{prepare_input} draw_mounted(p,state,props)"),
+    );
     Ok(out)
 }
 
