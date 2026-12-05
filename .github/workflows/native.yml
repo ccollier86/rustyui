@@ -64,7 +64,7 @@ jobs:
           cargo test --locked -p rustyui-sdl2 --lib icon_resolution_follows_destination
           cargo test --locked -p cue-library --test compiled_icons -- --test-threads=1
           cargo test --locked -p rustyui-canvas --test interval_lanes
-          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test surface_controls --test visible_controls --test themed_icons --test control_theme --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
+          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test surface_controls --test visible_controls --test editor_adapter --test themed_icons --test control_theme --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
       - name: Package native demo and its HTML and generated Rust
         shell: bash
         run: |

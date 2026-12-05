@@ -1,24 +1,41 @@
 //! Translate SDL composition and clipboard shortcuts into focused single-line editor operations.
-use rustyui_canvas::{Interaction, TextCommand};
+use rustyui_canvas::{Edit, Interaction, Page, TextCommand};
 use sdl2::{
     event::Event,
     keyboard::{Keycode, Mod},
     VideoSubsystem,
 };
 
-/// Consume text-specific events and deliver committed model changes before the next frame.
-pub(super) fn handle(
+/// Offer an SDL event to the focused text field on the active layer. A true result consumes the event.
+/// The callback receives a model proposal only on a committed change. Repaint with the accepted model before the next event.
+/// Pass unconsumed events through normal navigation and pointer dispatch on the active input layer.
+pub fn handle_editor_event(
     e: &Event,
+    page: &Page<'_>,
     state: &mut Interaction,
     video: &VideoSubsystem,
-    mut changed: impl FnMut(usize, &str),
+    mut changed: impl FnMut(Edit<'_>),
 ) -> Result<bool, String> {
+    let (page, state) = state.input_layer(page);
+    if !state.editing_text(page) {
+        return Ok(false);
+    }
     let proposal = match e {
         Event::TextEditing { text, .. } => {
             state.compose_text(text);
             return Ok(true);
         }
         Event::TextInput { text, .. } => state.insert_text(text),
+        Event::KeyDown {
+            keycode: Some(Keycode::Escape),
+            ..
+        } if state.has_text_composition() => {
+            state.compose_text("");
+            return Ok(true);
+        }
+        Event::KeyDown { .. } | Event::KeyUp { .. } if state.has_text_composition() => {
+            return Ok(true)
+        }
         Event::KeyUp {
             keycode: Some(Keycode::Space),
             ..
@@ -64,7 +81,34 @@ pub(super) fn handle(
         _ => return Ok(false),
     };
     if let Some((source, value)) = proposal {
-        changed(source, value);
+        changed(Edit::Text {
+            control: source,
+            value,
+        });
     }
     Ok(true)
+}
+
+/// Start SDL text input only while the active layer owns a field in the focused host window.
+/// Call after painting or transferring focus. Losing window focus also clears any staged composition.
+pub fn sync_editor_session(
+    video: &VideoSubsystem,
+    page: &Page<'_>,
+    ui: &mut Interaction,
+    window_focused: bool,
+) {
+    let (page, owner) = ui.input_layer(page);
+    let text = video.text_input();
+    if window_focused && owner.editing_text(page) {
+        if !text.is_active() {
+            text.start();
+        }
+    } else {
+        if text.is_active() {
+            text.stop();
+        }
+        if owner.has_text_composition() {
+            owner.compose_text("");
+        }
+    }
 }

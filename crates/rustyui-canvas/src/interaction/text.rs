@@ -52,6 +52,15 @@ impl Interaction {
     pub fn selected_text(&self) -> &str {
         self.editor.as_ref().map_or("", |e| &e.value[e.selection()])
     }
+    /// Indicate whether the focused editor has an uncommitted IME composition.
+    pub fn has_text_composition(&self) -> bool {
+        self.editor.as_ref().is_some_and(|e| {
+            !e.composition.is_empty()
+                && self
+                    .focus
+                    .is_some_and(|i| self.source_button(i) == e.control)
+        })
+    }
     /// Stage IME preedit text until the host commits or cancels the composition.
     pub fn compose_text(&mut self, text: &str) {
         if let Some(e) = &mut self.editor {

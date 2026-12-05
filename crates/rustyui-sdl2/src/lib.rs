@@ -9,6 +9,7 @@ mod text_input;
 pub use frontend::{run_frontend, Update};
 pub use messages::UiSender;
 pub use navigation::Navigation;
+pub use text_input::{handle_editor_event, sync_editor_session};
 mod icon_texture;
 mod input;
 mod line_fit;

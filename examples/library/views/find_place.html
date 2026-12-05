@@ -1,0 +1,13 @@
+<!-- Find a place by name using the same controlled search view as a standalone form or a modal. -->
+<main data-responsive="true" title="Find a place" data-viewport="480x240" class="scrim">
+  <style>
+    .scrim { display:flex;align-items:center;justify-content:center;background-color:#00000080 }
+    .form { display:flex;flex-direction:column;width:180px;gap:6px;padding:8px;background-color:#243446 }
+    .query { height:28px;background-color:#344455;color:#ffffff }
+    .close { height:24px;background-color:#607080;color:#ffffff }
+  </style>
+  <section class="form">
+    <input class="query" type="search" aria-label="Place name" placeholder="Find a place" data-value="{query}" data-action="find"/>
+    <button class="close" type="button" data-action="close">Close</button>
+  </section>
+</main>
