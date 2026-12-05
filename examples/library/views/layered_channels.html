@@ -1,0 +1,10 @@
+<!-- Exercise keyed guide controls and a retained host video surface beneath a responsive drawer. -->
+<main data-responsive="true" data-viewport="400x200" title="Channels" style="display:flex;flex-direction:column;overflow-y:auto">
+  <surface id="channel" style="width:100%;height:80px;flex-shrink:0;object-fit:fill;background-color:#101216"/>
+  <button type="button" data-action="full" style="height:24px;flex-shrink:0"><span>Full screen</span></button>
+  <button type="button" data-action="toolbar" data-focus-fallback="true" style="height:24px;flex-shrink:0"><span>Guide options</span></button>
+  <section each="groups as group" key="group.id" style="display:flex;flex-direction:column;flex-shrink:0">
+    <button each="group.channels as channel" key="channel.id" type="button" data-action="options" aria-selected="{channel.selected}" style="height:24px;flex-shrink:0"><span>{channel.name}</span></button>
+  </section>
+  <footer style="height:240px;flex-shrink:0"/>
+</main>

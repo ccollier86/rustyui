@@ -2,10 +2,23 @@
 use std::fmt::Write;
 
 /// Connect a page's existing layout and paint operations to the native layer compositor.
-pub(super) fn emit(out: &mut String, bounds: &str, props: &str, prepare: &str, draw: &str) {
+pub(super) fn emit(
+    nodes: &[super::BoxDef],
+    out: &mut String,
+    bounds: &str,
+    props: &str,
+    prepare: &str,
+    draw: &str,
+) {
+    let fallback = nodes
+        .iter()
+        .filter_map(|b| b.control.as_ref())
+        .position(|c| c.fallback);
     writeln!(out, "impl<{bounds}> rustyui_canvas::LayerView for {props} {{
     /// Identify the authored page for hit testing and retained layer state.
     fn page(&self)->&'static rustyui_canvas::Page<'static>{{&PAGE}}
+    /// Authored return destination when the invoking control and selected item are unavailable.
+    fn fallback_control(&self)->Option<usize>{{{fallback:?}}}
     /// Reconcile the current model before focus transfer.
     fn prepare(&self,state:&mut rustyui_canvas::Interaction)->Result<(),String>{{{prepare}}}
     /// Paint this prepared page on the existing host surface.

@@ -1,0 +1,16 @@
+<!-- Draw category choices above the existing player using a transparent viewport and an opaque drawer. -->
+<main data-responsive="true" data-viewport="400x200" title="Channel categories" class="backdrop">
+  <style>
+    .backdrop { display:flex; justify-content:flex-end; background-color:#00000040; color:#ffffff }
+    .drawer { width:40%; height:100%; display:flex; flex-direction:column; gap:4px; padding:8px; background-color:#24364a }
+    .choice { height:32px; flex-shrink:0; background-color:#30455d }
+    .choice:focus-visible { background-color:#397771 }
+    .choice:disabled { background-color:#32363a }
+  </style>
+  <aside class="drawer">
+    <h2>Categories</h2>
+    <button each="categories as category" key="category.id" type="button" class="choice"
+            aria-selected="{category.selected}" data-disabled="{category.locked}" data-action="choose"><span>{category.name}</span></button>
+    <button type="button" class="choice" data-action="close"><span>Close</span></button>
+  </aside>
+</main>

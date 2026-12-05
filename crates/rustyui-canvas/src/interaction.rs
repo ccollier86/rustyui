@@ -404,10 +404,10 @@ impl Interaction {
                 self.pointer = Some((x, y));
                 self.pressed = self.hit(page, (x, y));
                 if self.pressed.is_some() || !(self.trapped || self.modal(page)) {
-                    self.focus = self.pressed
+                    self.focus = self.pressed;
+                    self.keyboard = false;
                 }
                 self.text_pointer = self.editing_text(page).then_some((x, false));
-                self.keyboard = false;
                 self.space = None;
                 self.outside_down = !self.on_panel(page, (x, y));
                 changed = self.drag_range(page, x);

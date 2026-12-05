@@ -187,6 +187,7 @@ pub(super) fn module(
             .filter_map(|n| n.control.as_ref().map(|c| &c.name)),
     ));
     super::layers::emit(
+        nodes,
         &mut out,
         &bounds,
         &props,

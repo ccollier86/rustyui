@@ -5,6 +5,10 @@ use crate::{Interaction, Page, Painter};
 pub trait LayerView {
     /// Identify the compiled page independently of a frame's borrowed model.
     fn page(&self) -> &'static Page<'static>;
+    /// Identify the optional authored toolbar fallback when the invoking record and selection are gone.
+    fn fallback_control(&self) -> Option<usize> {
+        None
+    }
     /// Reconcile this frame's borrowed records, selection and availability before focus is resolved.
     fn prepare(&self, state: &mut Interaction) -> Result<(), String>;
     /// Paint the prepared model in the current viewport using the caller's painter.

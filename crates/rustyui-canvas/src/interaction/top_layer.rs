@@ -60,14 +60,14 @@ impl Interaction {
                 view.prepare(&mut top.state)?;
             }
             if top.state.focus.is_none() {
-                top.state.choose_layer_focus(top.page, None);
+                top.state.choose_layer_focus(top.page, None, None);
                 top.state.reveal_focus(top.page);
             }
             view.draw(&mut top.state, painter)
         } else {
             base.prepare(self)?;
             if let Some(top) = self.top.take() {
-                self.choose_layer_focus(page, top.opener);
+                self.choose_layer_focus(page, top.opener, base.fallback_control());
             }
             base.draw(self, painter)
         }
@@ -75,7 +75,12 @@ impl Interaction {
 
     /// Resolve the exact opener, then the first eligible selected control, then the first enabled control.
     /// Keep the existing page scroll position when restoring focus after dismissal.
-    fn choose_layer_focus(&mut self, page: &Page<'_>, opener: Option<(Activation, Vec<u64>)>) {
+    fn choose_layer_focus(
+        &mut self,
+        page: &Page<'_>,
+        opener: Option<(Activation, Vec<u64>)>,
+        fallback: Option<usize>,
+    ) {
         let candidates = || (0..self.button_count(page)).filter(|&i| self.tabbable(page, i));
         let exact = opener.and_then(|(target, path)| {
             candidates().find(|&i| {
@@ -90,6 +95,9 @@ impl Interaction {
                         .is_some_and(|c| c.nodes[c.buttons[i].1].selected == Some(true))
                 })
             })
+            .or_else(|| {
+                fallback.and_then(|source| candidates().find(|&i| self.source_button(i) == source))
+            })
             .or_else(|| candidates().next());
         self.keyboard = true;
         self.focus_anchor = None;
@@ -101,11 +109,9 @@ impl Interaction {
         &'a mut self,
         base: &'p Page<'p>,
     ) -> (&'p Page<'p>, &'a mut Interaction) {
-        if self.top.is_some() {
-            let top = self.top.as_mut().expect("mounted modal");
-            (top.page, &mut top.state)
-        } else {
-            (base, self)
+        match self.top {
+            Some(ref mut top) => (top.page, &mut top.state),
+            None => (base, self),
         }
     }
 

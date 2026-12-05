@@ -88,6 +88,7 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
         controls.iter().map(|(_, c)| &c.name),
     ));
     super::layers::emit(
+        nodes,
         &mut out,
         "",
         &format!("Props{borrow}"),

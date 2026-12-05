@@ -18,6 +18,7 @@ pub(super) struct Browser {
     pub(super) focus: Cell<Option<details::Action>>,
     pub(super) enter_episodes: bool,
     pub(super) guide_focus: Cell<Option<guide::Action>>,
+    pub(super) drawer: super::drawer::Categories,
     pub(super) frame: u32,
     pub(super) next: Instant,
 }
@@ -71,6 +72,9 @@ impl Browser {
             Update::Message(_) => return false,
             Update::Input(input) => input,
         };
+        if self.route == Route::TvLive && self.drawer.open && !matches!(event, AppEvent::Tick(_)) {
+            return self.drawer.update(&event);
+        }
         if let AppEvent::Navigate(nav) = &event {
             match (self.route, nav.key) {
                 (Route::TvDetails, NavigationKey::Right) => {
@@ -133,6 +137,9 @@ impl Browser {
                 }
                 None => return false,
             },
+            Route::TvLive if event.action(guide::action) == Some(guide::Action::Categories) => {
+                self.drawer.open = true;
+            }
             Route::TvLive if event.action(guide::action) == Some(guide::Action::Expand) => {
                 self.route = Route::TvFullscreen
             }

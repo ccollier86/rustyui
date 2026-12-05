@@ -1,5 +1,5 @@
 //! Drive the TV browser through the real SDL event loop, typed worker inbox and compiled action maps.
-use super::{details, guide, initial, Route};
+use super::{categories, details, guide, initial, Route};
 use rustyui_sdl2::{AppEvent, Event, Update};
 use sdl2::controller::Button;
 use std::time::{Duration, Instant};
@@ -81,7 +81,7 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
                     }
                     Button::B
                 }
-                7..=15 => {
+                7..=14 => {
                     use guide::Action::*;
                     let steps = [
                         (Expand, Button::DPadDown),
@@ -91,8 +91,7 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
                         (Match, Button::DPadUp),
                         (Weather, Button::B),
                         (Toolbar, Button::B),
-                        (Categories, Button::B),
-                        (Sidebar, Button::B),
+                        (Categories, Button::A),
                     ];
                     let (expected, input) = steps[step - 7];
                     if m.route != Route::TvLive
@@ -102,6 +101,32 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
                         return Ok(());
                     }
                     input
+                }
+                15 | 16 if m.drawer.open => {
+                    let (_, layer) = state.input_layer(&guide::PAGE);
+                    let key = if step == 15 { 0 } else { 1 };
+                    if layer.focused_target().and_then(categories::action)
+                        != Some(categories::Action::Choose { key })
+                    {
+                        return Ok(());
+                    }
+                    if step == 15 {
+                        Button::DPadDown
+                    } else {
+                        Button::B
+                    }
+                }
+                17 | 18 if !m.drawer.open && m.route == Route::TvLive => {
+                    let target = if step == 17 {
+                        guide::Action::Categories
+                    } else {
+                        guide::Action::Sidebar
+                    };
+                    if state.focused_target().and_then(|a| a.action(guide::action)) != Some(target)
+                    {
+                        return Ok(());
+                    }
+                    Button::B
                 }
                 _ => {
                     if m.route == Route::TvDetails {
@@ -119,6 +144,6 @@ fn remote_selects_once_and_waits_for_loaded_rows() -> Result<(), String> {
             Ok(())
         },
     )?;
-    assert_eq!((step, replies), (16, 1));
+    assert_eq!((step, replies), (19, 1));
     Ok(())
 }

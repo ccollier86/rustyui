@@ -1,9 +1,14 @@
 //! Launch a responsive TV browser with remote navigation and a simulated live channel.
 rustyui_sdl2::views!();
-use views::{tv_details as details, tv_fullscreen as full, tv_live as guide, Route};
+use views::{
+    tv_categories as categories, tv_details as details, tv_fullscreen as full, tv_live as guide,
+    Route,
+};
 
 #[path = "tv_browser/catalog.rs"]
 mod catalog;
+#[path = "tv_browser/categories.rs"]
+mod drawer;
 #[path = "tv_browser/model.rs"]
 mod model;
 #[cfg(test)]
@@ -26,6 +31,7 @@ fn initial() -> Browser {
         focus: Cell::new(Some(details::Action::Season { key: 2 })),
         enter_episodes: false,
         guide_focus: Cell::new(None),
+        drawer: drawer::Categories::default(),
         frame: 0,
         next: Instant::now(),
     }

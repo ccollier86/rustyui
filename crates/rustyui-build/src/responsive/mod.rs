@@ -55,6 +55,7 @@ impl BoxDef {
     }
 }
 struct Control {
+    fallback: bool,
     name: crate::accessibility::Name,
     toggle: Option<conditions::Flag>,
     action: String,
@@ -159,6 +160,7 @@ pub(super) fn compile(
                     && matches!(
                         a.name(),
                         "aria-selected"
+                            | "data-focus-fallback"
                             | "disabled"
                             | "data-disabled"
                             | "type"
@@ -375,7 +377,21 @@ pub(super) fn compile(
                     "a responsive button needs data-action or data-toggle".into(),
                 ));
             }
+            if let Some(value) = n.attribute("data-focus-fallback") {
+                if value != "true"
+                    || group.is_some()
+                    || boxes
+                        .iter()
+                        .any(|b| b.control.as_ref().is_some_and(|c| c.fallback))
+                {
+                    return Err(err(
+                        n,
+                        "use data-focus-fallback=true on one non-repeated button per page".into(),
+                    ));
+                }
+            }
             Some(Control {
+                fallback: n.has_attribute("data-focus-fallback"),
                 name: crate::accessibility::Name::read(n),
                 action,
                 toggle,

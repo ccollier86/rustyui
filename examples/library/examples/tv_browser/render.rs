@@ -51,15 +51,19 @@ impl Browser {
             Route::TvLive => {
                 if let Some(action) = self.guide_focus.take() {
                     state.focus_action(&guide::PAGE, guide::action, action);
-                } else if state.focused_target().is_none() {
+                } else if !state.has_top_layer() && state.focused_target().is_none() {
                     state.focus_action(&guide::PAGE, guide::action, guide::Action::Expand);
                 }
-                guide::paint_with_props(
+                let choices = self.drawer.rows();
+                let panel = super::categories::Props {
+                    categories: &choices,
+                };
+                state.paint_layers(
                     &mut p,
-                    state,
                     &guide::Props {
                         caption: Some("Full screen"),
                     },
+                    self.drawer.open.then_some(&panel),
                 )
             }
             Route::TvFullscreen => {
