@@ -17,6 +17,9 @@ impl Label {
         let [Child::Text(raw)] = element.children.as_slice() else {
             return Ok(None);
         };
+        if !raw.contains('{') {
+            return Ok(None);
+        }
         let text = raw.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
         let Some((prefix, rest)) = text.split_once('{') else {
             return Ok(None);

@@ -43,6 +43,9 @@ fn weather_readings_use_one_content_box() -> Result<(), String> {
             (220, None, "South"),
         ] {
             ui.resize(&weather::PAGE, (width, 80))?;
+            let below = Rect::new(0, 35, width, 16);
+            p.rect(0, 35, width, 16, 0x34425c)?;
+            let untouched = p.canvas.read_pixels(below, PixelFormatEnum::RGB24)?;
             weather::paint_with_props(
                 p,
                 &ui,
@@ -51,6 +54,10 @@ fn weather_readings_use_one_content_box() -> Result<(), String> {
                     name: Some(name),
                 },
             )?;
+            assert!(
+                untouched == p.canvas.read_pixels(below, PixelFormatEnum::RGB24)?,
+                "short label painted below its border box"
+            );
             let width = width as i32;
             assert_eq!(ui.bounds(weather::REGIONS[0].1)?, [0, 0, width, 24]);
             assert_eq!(ui.bounds(weather::REGIONS[1].1)?, [0, 24, width, 11]);

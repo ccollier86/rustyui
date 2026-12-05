@@ -31,9 +31,18 @@ impl Padding {
     pub fn paint(&self, out: &mut String, face: &str, size: u16, ink: u32, value: &str) {
         let [top, right, _, left] = self.0;
         let horizontal = u32::from(right) + u32::from(left);
-        writeln!(out,"        let text_width=w.saturating_sub({horizontal});
+        let line_bottom = u32::from(top) + u32::from(size);
+        let draw =
+            format!("p.ellipsized(origin,rustyui_canvas::Face::{face},{size},0x{ink:06x},text)");
+        writeln!(
+            out,
+            "        let text_width=w.saturating_sub({horizontal});
         if text_width>0 && h>{top} {{
-            p.with_clip([x,y,w,h],|p| p.ellipsized((x.saturating_add({left}),y.saturating_add({top}),text_width as u32),rustyui_canvas::Face::{face},{size},0x{ink:06x},{value}))?;
-        }}").unwrap();
+            let origin=(x.saturating_add({left}),y.saturating_add({top}),text_width as u32);
+            let text={value};
+            if h>={line_bottom} {{ {draw}?; }} else {{ p.with_clip([x,y,w,h],|p| {draw})?; }}
+        }}"
+        )
+        .unwrap();
     }
 }
