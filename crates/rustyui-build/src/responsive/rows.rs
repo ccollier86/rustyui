@@ -169,7 +169,7 @@ pub(super) fn module(
     }
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
     out.push_str(&super::hierarchy::paint_rows(nodes, groups));
-    out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n        match node.template {\n");
+    let mut blocks = Vec::new();
     for (i, n) in nodes.iter().enumerate() {
         let fallback = format!("{:?}", n.fallback());
         let value = n
@@ -197,10 +197,13 @@ pub(super) fn module(
             );
         }
         if !drawing.is_empty() {
-            writeln!(out, "            {i}=>{{\n{drawing}            }}").unwrap();
+            blocks.push((i, drawing));
         }
     }
-    out.push_str("            _=>(),\n        }\n    }\n");
+    out.push_str(&paint::mounted_pass(
+        &blocks,
+        "let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};",
+    ));
     out.push_str(&super::outline::pass(nodes, true));
     out.push_str("    state.paint_scrollbar(p)\n}\n");
     out.push_str(&crate::accessibility::emit(

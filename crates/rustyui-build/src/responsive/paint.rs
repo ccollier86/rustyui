@@ -2,6 +2,25 @@
 use super::BoxDef;
 use std::fmt::Write;
 
+/// Emit a paint walk for the live instances with drawing commands, including optional per-node geometry setup.
+pub(super) fn mounted_pass(blocks: &[(usize, String)], setup: &str) -> String {
+    if blocks.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("for (i,node) in state.instances().iter().enumerate() {\n");
+    if let [(i, body)] = blocks {
+        writeln!(out, "if node.template=={i} {{{setup}\n{body}}}").unwrap();
+    } else {
+        writeln!(out, "{setup}\nmatch node.template {{").unwrap();
+        for (i, body) in blocks {
+            writeln!(out, "{i}=>{{{body}}}").unwrap();
+        }
+        out.push_str("_=>(),}\n");
+    }
+    out.push_str("}\n");
+    out
+}
+
 /// Keep rectangular opaque backgrounds on the original fast path.
 fn fill(color: u32, radius: u16) -> String {
     if color as u8 == 255 && radius == 0 {
