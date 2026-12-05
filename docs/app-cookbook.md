@@ -26,7 +26,7 @@ The page owns the row layout. One component call handles any number of returned 
 </action-card>
 ```
 
-Use a whole `{field}` per text binding. Format numbers and combine strings in Rust. A short static dataset can use the generated `FilesItem { id, name, size }` directly. Supply an empty slice to display zero rows. For a browser review, edit the neighboring `files.preview.json` and run `cargo rustyui preview files -p cue-library --open`. Its keys and fields follow the same row contract. [Design fixture](../examples/library/views/files.preview.json)
+In a responsive text leaf, `<p>Size: {file.size}</p>` combines literal text with one string field. Supply formatted numbers from Rust. Labels with several fields can use one preformatted string. A short static dataset can use the generated `FilesItem { id, name, size }` directly. Supply an empty slice to display zero rows. For a browser review, edit the neighboring `files.preview.json` and run `cargo rustyui preview files -p cue-library --open`. Its keys and fields follow the same row contract. [Design fixture](../examples/library/views/files.preview.json)
 
 ## Share a card across applications
 

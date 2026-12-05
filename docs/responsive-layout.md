@@ -32,6 +32,20 @@ The cue page has 28 px padding at either side. Two minimum-width cards and one g
 
 Give single-line text a width, flex share or stretching parent when it contributes to a row. Text extents do not yet determine intrinsic grid track widths. Multiline shaping and intrinsic text sizing remain open. Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers and tabs currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
 
+## Author a padded label
+
+```html
+<p style="font-size:16px;padding:3px 9px 5px 7px">Outside {temperature} °C</p>
+```
+
+Set `temperature: Some("−3")` on the generated props. The label displays **Outside −3 °C**. Its natural height is 24 pixels, including 3 pixels above the 16-pixel line and 5 below. At 220 pixels wide, 204 pixels are available for the text. Ellipsis fits the complete label into that width. A button's fill and hit target cover the full box, including its padding.
+
+Responsive `p`, `span`, `h1`, `h2` and leaf `button` text can surround **one string field** with a prefix, a suffix, or both. The field can come from page props, a keyed row, or a component text prop. Empty or missing values leave the literal text in place. Numeric formatting, localization and labels with several substitutions stay in the app. Attributes and direct slot arguments keep their whole-value binding syntax. For a button with an interpolated label, `visit_controls` provides the name template and the bound field. An explicit `aria-label` takes precedence.
+
+Single-line label padding accepts one to four whole, nonnegative pixel values up to 65535 per edge, including unitless zero. The generated draw uses the host painter's rectangular clip when padding would bring text near an edge. Use a wrapper for fractional or percentage padding and for padded multiline clamps. A geometry-projected surface button retains its host-supplied rectangle and its existing style subset.
+
+The native compiler emits literal strings and direct field reads. A paint pass reuses one temporary string across its visible interpolated labels. Plain labels and whole-field labels keep their borrowed paint path. The HTML preview uses the same component bindings and optional sample rows. [Weather station](../examples/library/views/weather_station.html) · [Shipping manifest component](../examples/library/views/components/shipment-label.html) · [Native regression](../examples/library/tests/responsive_labels.rs)
+
 ## Scroll a column independently
 
 Give the column a bounded height and `overflow-y:auto`. In a flex column, use `flex-shrink:0` on rows that should keep their height. The SDL host keeps wheel motion in the pane at either edge. The HTML preview uses the browser’s wheel chaining at a boundary. Sibling columns keep their positions. Scrolling the outer page moves the whole pane with it. Nested panes clip text, backgrounds, icons and pointer hits to the same rectangle. A custom painter that draws these pages implements `Painter::with_clip`; the SDL host supplies it. Virtual row mounting still uses the root scrollport. Custom reflow functions that previously used a `PageGeometry` struct literal can return `PageGeometry::new(boxes, scroll_y)`.

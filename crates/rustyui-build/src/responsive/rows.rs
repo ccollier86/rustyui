@@ -168,6 +168,7 @@ pub(super) fn module(
         writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {prepare_input} draw_mounted(p,state,props)}}").unwrap();
     }
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
+    paint::label_buffer(nodes, &mut out);
     out.push_str(&super::hierarchy::paint_rows(nodes, groups));
     out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n        match node.template {\n");
     for (i, n) in nodes.iter().enumerate() {

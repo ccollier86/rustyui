@@ -101,7 +101,13 @@ impl<'a> Expansion<'a> {
         }
         let text_leaf = matches!(e.tag.as_str(), "p" | "h1" | "h2" | "span")
             || (self.theme.responsive && e.tag == "button");
-        if text_leaf && !e.attrs.contains_key("data-text") {
+        let implicit_text = text_leaf && !e.attrs.contains_key("data-text");
+        let mixed = if implicit_text && self.theme.responsive {
+            super::label::Label::read(&e, scope)?
+        } else {
+            None
+        };
+        if implicit_text && mixed.is_none() {
             if let [Child::Text(t)] = e.children.as_slice() {
                 if super::props::reference(t.trim(), &e.origin)?.is_some() {
                     e.attrs.insert("data-text".into(), t.trim().into());
@@ -138,6 +144,9 @@ impl<'a> Expansion<'a> {
             None
         };
         scope.native(&mut e, self.theme)?;
+        if let Some(label) = mixed {
+            label.apply(&mut e)?;
+        }
         if let Some(key) = projected {
             e.attrs.insert("data-text".into(), key);
         }

@@ -4,6 +4,7 @@ mod emit;
 mod forms;
 mod hierarchy;
 mod icon;
+mod label_padding;
 mod layers;
 mod media;
 mod model_fields;
@@ -40,6 +41,8 @@ struct BoxDef {
     background: Option<u32>,
     radius: u16,
     label: String,
+    affixes: Option<(String, String)>,
+    text_padding: Option<label_padding::Padding>,
     field: Option<String>,
     size: u16,
     ink: u32,
@@ -50,6 +53,9 @@ struct BoxDef {
 impl BoxDef {
     /// Return the fallback for a bound text run or the host resource key of a media slot.
     fn fallback(&self) -> &str {
+        if self.affixes.is_some() {
+            return "";
+        }
         self.media
             .as_ref()
             .map_or(self.label.as_str(), |m| &m.source)
@@ -132,6 +138,8 @@ pub(super) fn compile(
                     | "id"
                     | "aria-label"
                     | "data-text"
+                    | "data-rui-prefix"
+                    | "data-rui-suffix"
                     | "each"
                     | "key"
                     | "virtual"
@@ -330,13 +338,24 @@ pub(super) fn compile(
         if lines.is_some() && (media.is_some() || label.is_empty() && field.is_none()) {
             return Err(err(n, "line clamp requires a text leaf".into()));
         }
+        let mut text_padding = None;
         if media.is_none() && (!label.is_empty() || field.is_some()) {
-            if d.contains_key("padding") {
-                return Err(err(n, "use a wrapper to pad a single-line label".into()));
+            if let Some(raw) = d.get("padding") {
+                if lines.is_some() {
+                    return Err(err(
+                        n,
+                        "put padding on a wrapper around a line-clamped label".into(),
+                    ));
+                }
+                text_padding = label_padding::Padding::read(raw).map_err(|e| err(n, e))?;
             }
-            d.entry("height".into()).or_insert_with(|| {
-                format!("{}px", u32::from(size) * u32::from(lines.unwrap_or(1)))
-            });
+            let natural = u32::from(size) * u32::from(lines.unwrap_or(1))
+                + text_padding
+                    .as_ref()
+                    .map_or(0, label_padding::Padding::vertical);
+            if d.get("height").is_none_or(|v| v == "auto") {
+                d.insert("height".into(), format!("{natural}px"));
+            }
         }
         if n == root
             && ["width", "height", "margin"]
@@ -466,6 +485,11 @@ pub(super) fn compile(
             background,
             radius,
             label,
+            affixes: n
+                .attribute("data-rui-prefix")
+                .zip(n.attribute("data-rui-suffix"))
+                .map(|(p, s)| (p.into(), s.into())),
+            text_padding,
             field,
             size,
             ink,

@@ -1,0 +1,4 @@
+<!-- Compose keyed shipment actions from application-owned destinations. -->
+<main data-responsive="true" data-viewport="220x80" title="Shipping manifest" style="display:flex;flex-direction:column">
+  <shipment-label each="parcels as parcel" key="parcel.id" destination="{parcel.city}"/>
+</main>

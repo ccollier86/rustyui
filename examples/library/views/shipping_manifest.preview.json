@@ -1,0 +1,7 @@
+{
+  "$comment": "Sample two destinations for the compiled manifest preview.",
+  "parcels": [
+    {"id":7,"city":"Porto"},
+    {"id":4,"city":"Lyon"}
+  ]
+}

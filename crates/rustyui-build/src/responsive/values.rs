@@ -34,19 +34,24 @@ pub(super) fn dim(s: &str, auto: bool) -> Result<String, String> {
         if auto { ", auto" } else { "" }
     ))
 }
+/// Expand a CSS edge shorthand into top, right, bottom and left values in that order.
+pub(super) fn four_edges<T>(parts: &[T]) -> Result<[&T; 4], String> {
+    match parts {
+        [a] => Ok([a, a, a, a]),
+        [a, b] => Ok([a, b, a, b]),
+        [a, b, c] => Ok([a, b, c, b]),
+        [a, b, c, d] => Ok([a, b, c, d]),
+        _ => Err("expected one to four edge values".into()),
+    }
+}
+
 /// Expand one-to-four CSS spacing values into the four Taffy edge fields.
 pub(super) fn edges(s: &str, auto: bool) -> Result<String, String> {
     let parts = s
         .split_ascii_whitespace()
         .map(|v| dim(v, auto))
         .collect::<Result<Vec<_>, _>>()?;
-    let (t, r, b, l) = match parts.as_slice() {
-        [a] => (a, a, a, a),
-        [a, b] => (a, b, a, b),
-        [a, b, c] => (a, b, c, b),
-        [a, b, c, d] => (a, b, c, d),
-        _ => return Err("expected one to four edge values".into()),
-    };
+    let [t, r, b, l] = four_edges(&parts)?;
     Ok(format!(
         "Rect {{ top:{t}, right:{r}, bottom:{b}, left:{l} }}"
     ))

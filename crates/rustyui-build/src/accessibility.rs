@@ -18,8 +18,21 @@ impl Name {
         let label = n
             .descendants()
             .filter(Node::is_text)
-            .filter_map(|n| n.text())
-            .flat_map(str::split_whitespace)
+            .filter_map(|text| {
+                let parent = text.parent_element()?;
+                if let (Some(prefix), Some(field), Some(suffix)) = (
+                    parent.attribute("data-rui-prefix"),
+                    parent.attribute("data-text"),
+                    parent.attribute("data-rui-suffix"),
+                ) {
+                    Some(format!("{prefix}{{{field}}}{suffix}"))
+                } else {
+                    text.text().map(str::to_owned)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+            .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
         let binding = n

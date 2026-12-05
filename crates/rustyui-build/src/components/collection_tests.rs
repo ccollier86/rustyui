@@ -212,3 +212,37 @@ fn projected_buttons_require_surface_local_row_geometry() {
         assert!(error.message().contains(expect), "{error}");
     }
 }
+
+#[test]
+/// Check literal component props, stable Rust field types and located diagnostics at the supported label boundary.
+fn responsive_labels_fold_literals_and_reject_unsupported_syntax() {
+    let parts = [(
+        "reading-label",
+        "<template props='amount:text'><p>Value: {amount} m</p></template>",
+    )];
+    let (literal, preview) = build("<reading-label amount='42'/>", &parts).unwrap();
+    assert!(preview.contains("Value: 42 m"));
+    assert!(!literal.contains("let mut label_text"));
+    let (whole, _) = build("<p>{temperature}</p>", &[]).unwrap();
+    assert!(!whole.contains("let mut label_text"));
+    for (body, fragment) in [
+        ("<p>From {first} to {last}</p>", "one {field}"),
+        ("<p>Speed {speed + offset}</p>", "invalid name"),
+        ("<p>Count {count</p>", "one {field}"),
+        ("<p style='padding:5%'>Outside {temp}</p>", "whole pixels"),
+        (
+            "<p style='padding:1.5px'>Outside {temp}</p>",
+            "whole pixels",
+        ),
+        (
+            "<p style='padding:4px;-webkit-line-clamp:2'>Two lines</p>",
+            "line-clamped",
+        ),
+        ("<reading-label amount='About {distance}'/>", "whole {prop}"),
+    ] {
+        let err = build(body, &parts).unwrap_err();
+        assert_eq!(err.path(), Path::new("queue.html"));
+        assert_eq!(err.position().0, 2);
+        assert!(err.message().contains(fragment), "{err}");
+    }
+}

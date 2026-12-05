@@ -10,6 +10,13 @@ fn fill(color: u32, radius: u16) -> String {
         format!("p.panel([x,y,w,h],{radius},0x{color:08x})?;")
     }
 }
+/// Emit one reusable string per paint pass only for pages containing dynamic mixed labels.
+pub(super) fn label_buffer(nodes: &[BoxDef], out: &mut String) {
+    if nodes.iter().any(|n| n.affixes.is_some()) {
+        out.push_str("    let mut label_text=String::new();\n");
+    }
+}
+
 /// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
 pub(super) fn node(
     n: &BoxDef,
@@ -69,9 +76,15 @@ pub(super) fn node(
     if let Some(media) = &n.media {
         media.paint(&mut drawing, live_node, value);
     } else if !n.label.is_empty() || n.field.is_some() {
+        let value = match &n.affixes {
+            Some((prefix,suffix)) => format!("{{label_text.clear();label_text.extend([{prefix:?},{value},{suffix:?}]);label_text.as_str()}}"),
+            None => value.to_owned(),
+        };
         let face = if n.bold { "Bold" } else { "Sans" };
         if let Some(lines) = n.lines {
             writeln!(drawing,"        p.paragraph([x,y,w,h],{lines},rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+        } else if let Some(padding) = &n.text_padding {
+            padding.paint(&mut drawing, face, n.size, n.ink, &value);
         } else {
             writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
         }

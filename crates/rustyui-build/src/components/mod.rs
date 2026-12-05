@@ -2,6 +2,7 @@
 mod definition;
 mod expand;
 mod flow;
+mod label;
 mod local_state;
 mod markup;
 mod paragraph_preview;

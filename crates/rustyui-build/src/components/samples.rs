@@ -190,7 +190,9 @@ impl Samples {
                 if image {
                     node.attrs.insert("src".into(), text.into());
                 } else {
-                    node.children = vec![Child::Text(text.into())];
+                    let prefix = node.attrs.get("data-rui-prefix").map_or("", String::as_str);
+                    let suffix = node.attrs.get("data-rui-suffix").map_or("", String::as_str);
+                    node.children = vec![Child::Text(format!("{prefix}{text}{suffix}"))];
                 }
             }
         }

@@ -34,6 +34,7 @@ jobs:
           node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
           node scripts/check-discover-preview.mjs "$(python3 scripts/view-output preview discover -p cue-library)"
           node scripts/check-surface-preview.mjs "$(python3 scripts/view-output preview seat_map -p cue-library)"
+          node scripts/check-label-preview.mjs "$(python3 scripts/view-output preview weather_station -p cue-library)" "$(python3 scripts/view-output preview shipping_manifest -p cue-library)"
       - name: Build release TV example
         run: cargo build --locked --release -p cue-library --example tv_browser
       - name: Verify independent apps against the public starter revision
@@ -57,7 +58,7 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           cargo test --locked -p rustyui-canvas --test interval_lanes
-          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test surface_controls --test visible_controls --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
+          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test surface_controls --test visible_controls --test responsive_labels --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
       - name: Package native demo and its HTML and generated Rust
         shell: bash
         run: |
