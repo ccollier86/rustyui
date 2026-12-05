@@ -1,0 +1,13 @@
+<!-- Highlight connected ports in host-supplied coordinates on a native audio patch panel. -->
+<main data-responsive="true" data-viewport="120x80" title="Patch panel" class="page">
+  <style>
+    .page {padding:12px;background-color:#17232a}
+    .panel {width:100%;height:48px;background-color:#20313a}
+    .port {background-color:#35685c;border-radius:4px;color:#ffffff}
+    .port[aria-selected="true"] {outline:2px solid #ffcb45;outline-offset:1px}
+  </style>
+  <surface id="panel" alt="Patch panel" class="panel">
+    <button each="ports as port" key="port.id" class="port" type="button" data-region="{port.rect}"
+            aria-selected="{port.patched}" data-if="{port.visible}" data-action="connect">{port.label}</button>
+  </surface>
+</main>

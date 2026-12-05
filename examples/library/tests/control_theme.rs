@@ -14,7 +14,7 @@ fn pixel(p: &rustyui_sdl2::SdlPainter<'_>, x: i32, y: i32) -> Result<[u8; 3], St
 /// Verify enough fully colored glyph pixels exist inside the label's independent content area.
 fn label_ink(p: &rustyui_sdl2::SdlPainter<'_>, area: Rect, ink: [u8; 3]) -> Result<bool, String> {
     let bytes = p.canvas.read_pixels(area, PixelFormatEnum::RGB24)?;
-    Ok(bytes.chunks_exact(3).any(|c| c == ink))
+    Ok(bytes.as_chunks::<3>().0.contains(&ink))
 }
 /// Click a logical point through normal input dispatch and drain its keyed action.
 fn click(ui: &mut Interaction, x: i32, y: i32) -> Option<files::Action> {
@@ -117,6 +117,33 @@ fn desk_light_inset_ring_and_active_color() -> Result<(), String> {
         light::paint_with_props(p, &ui, &light::Props::default())?;
         assert_eq!(pixel(p, 60, 10)?, [255, 153, 68]);
         assert!(label_ink(p, Rect::new(18, 17, 42, 24), [255, 153, 68])?);
+        Ok(())
+    })
+}
+
+#[test]
+/// Clip a projected port's outline to the host surface and remove its paint when the model hides it.
+fn projected_port_outline_tracks_visibility() -> Result<(), String> {
+    use views::patch_panel as patch;
+    std::env::set_var("SDL_VIDEODRIVER", "dummy");
+    std::env::set_var("SDL_RENDER_DRIVER", "software");
+    rustyui_sdl2::with_canvas("Patch panel", patch::SIZE, |_, p| {
+        let mut ui = Interaction::default();
+        ui.resize(&patch::PAGE, patch::SIZE)?;
+        let mut ports = [patch::PortsItem {
+            id: 1,
+            rect: [-9, 5, 35, 22],
+            label: "A1",
+            patched: true,
+            visible: true,
+        }];
+        patch::paint_with_props(p, &mut ui, &patch::Props { ports: &ports })?;
+        let [left, top, _, _] = patch::surface_slot(&ui, "panel").unwrap().clip;
+        assert_eq!(pixel(p, left + 12, top + 2)?, [255, 203, 69]);
+        assert_eq!(pixel(p, left - 1, top + 2)?, [23, 35, 42]);
+        ports[0].visible = false;
+        patch::paint_with_props(p, &mut ui, &patch::Props { ports: &ports })?;
+        assert_eq!(pixel(p, left + 12, top + 2)?, [32, 49, 58]);
         Ok(())
     })
 }
