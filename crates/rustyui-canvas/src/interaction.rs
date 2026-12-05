@@ -6,6 +6,7 @@ mod directional;
 mod nested;
 pub use directional::NavigationKey;
 mod horizontal;
+mod outline;
 mod overlay;
 mod panes;
 pub(crate) use panes::intersect;

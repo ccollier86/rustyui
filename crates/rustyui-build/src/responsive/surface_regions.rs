@@ -25,7 +25,15 @@ pub(super) fn validate(n: Node<'_, '_>, css: &Css) -> Result<(), String> {
     if let Some(property) = css.keys().find(|p| {
         !matches!(
             p.as_str(),
-            "background-color" | "border-radius" | "color" | "font-size" | "font-weight"
+            "border"
+                | "border-color"
+                | "outline"
+                | "outline-offset"
+                | "background-color"
+                | "border-radius"
+                | "color"
+                | "font-size"
+                | "font-weight"
         )
     }) {
         return Err(format!(

@@ -1,0 +1,12 @@
+<!-- Control a desk light with an inset keyboard ring and a pointer-active label color. -->
+<main data-responsive="true" data-viewport="140x72" title="Desk light" class="page">
+  <style>
+    .page { padding:10px; background-color:#111820 }
+    .switch { display:flex; align-items:center; gap:4px; padding:6px; width:108px; height:38px; background-color:#35404b; color:#ddeeff; border-radius:8px; border:2px solid #566677 }
+    .switch:focus-visible { outline:2px solid currentColor; outline-offset:-4px; color:#ffbb66 }
+    .switch:active { color:#ff9944; border-color:#ff9944 }
+    .name { width:40px }
+    .status { width:40px; color:#aabbcc }
+  </style>
+  <button class="switch" type="button" data-action="toggle"><span class="name">Light</span><span class="status">Desk</span></button>
+</main>

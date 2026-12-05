@@ -1,0 +1,19 @@
+<!-- Review files with model-owned selection and a separate keyboard focus indicator. -->
+<main data-responsive="true" data-viewport="180x120" title="Choose a file" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; background-color:#111820; color:#eeeeee }
+    .files { display:flex; flex-direction:column; margin:12px; padding:6px; gap:8px; height:76px; overflow-y:auto; background-color:#202830 }
+    .file { display:flex; align-items:center; gap:4px; height:22px; flex-shrink:0; background-color:#303840; border:2px solid transparent }
+    .file[aria-selected="true"] { color:#90e6be; border-color:currentColor }
+    .file:focus-visible { outline:2px solid #ffcb45; outline-offset:2px }
+    .file:disabled { color:#808890; border-color:#586068 }
+    .name {flex:1}
+    .mark { width:8px; height:8px }
+  </style>
+  <section class="files">
+    <button each="files as file" key="file.id" type="button" data-action="choose" aria-selected="{file.selected}" data-disabled="{file.locked}" class="file">
+      <svg class="mark" viewBox="0 0 8 8" fill="currentColor" preserveAspectRatio="none"><rect width="8" height="8"/></svg>
+      <span class="name">{file.name}</span>
+    </button>
+  </section>
+</main>

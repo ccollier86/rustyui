@@ -13,6 +13,7 @@ fn fill(color: u32, radius: u16) -> String {
 /// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
 pub(super) fn node(
     n: &BoxDef,
+    ink: &str,
     index: Option<&str>,
     value: &str,
     selected: &str,
@@ -45,35 +46,68 @@ pub(super) fn node(
     } else if let Some(last) = drawing.strip_suffix(" else ") {
         drawing = format!("{last}\n");
     }
+    let border = n
+        .control
+        .as_ref()
+        .and_then(|c| c.theme.border)
+        .filter(|b| b.width > 0);
+    if let (Some(border), Some(control), Some(index)) = (border, &n.control, index) {
+        use super::control_theme::{rgba, stroke_color};
+        let color = control.theme.expression(
+            "border-color",
+            rgba(border.color, ink),
+            index,
+            selected,
+            |v| rgba(stroke_color(v).unwrap(), ink),
+        );
+        writeln!(
+            drawing,
+            "rustyui_canvas::paint_stroke(p,[x,y,w,h],{},{},-{}, {color})?;",
+            n.radius, border.width, border.width
+        )
+        .unwrap();
+    }
     if let (Some(f), Some(index)) = (&n.input, index) {
         use super::forms::Input;
         let name = &f.name;
         match &f.input {
             Input::Range { spec, initial } => {
                 let track = n.background.map_or(0x586575, |c| c >> 8);
-                writeln!(drawing,"({spec}).paint(p,[x,y,w,h],props.{name}.unwrap_or({initial}),0x{track:06x},0x{:06x},state.focus_visible({index}))?;",n.ink).unwrap();
+                writeln!(drawing,"({spec}).paint(p,[x,y,w,h],props.{name}.unwrap_or({initial}),0x{track:06x},{ink},state.focus_visible({index}))?;").unwrap();
             }
             Input::Text { value, placeholder } => {
-                writeln!(drawing,"state.paint_text_input({index},p,[x,y,w,h],{},0x{:06x},props.{name}.unwrap_or({value:?}),{placeholder:?})?;",n.size,n.ink).unwrap();
+                writeln!(drawing,"state.paint_text_input({index},p,[x,y,w,h],{},{ink},props.{name}.unwrap_or({value:?}),{placeholder:?})?;",n.size).unwrap();
             }
         }
     }
     if let Some(icon) = &n.icon {
         writeln!(
             drawing,
-            "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},0x{:06x})?;",
-            icon.width, icon.height, icon.rects, n.ink
+            "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},{ink})?;",
+            icon.width, icon.height, icon.rects
         )
         .unwrap();
     }
     if let Some(media) = &n.media {
         media.paint(&mut drawing, live_node, value);
     } else if !n.label.is_empty() || n.field.is_some() {
+        if let Some(b) = border {
+            let width = b.width;
+            writeln!(drawing,"let (x,y,w)=(x.saturating_add({width}),y.saturating_add({width}),w.saturating_sub({}).max(0));",u32::from(width)*2).unwrap();
+            if n.lines.is_some() {
+                writeln!(
+                    drawing,
+                    "let h=h.saturating_sub({}).max(0);",
+                    u32::from(width) * 2
+                )
+                .unwrap();
+            }
+        }
         let face = if n.bold { "Bold" } else { "Sans" };
         if let Some(lines) = n.lines {
-            writeln!(drawing,"        p.paragraph([x,y,w,h],{lines},rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+            writeln!(drawing,"        p.paragraph([x,y,w,h],{lines},rustyui_canvas::Face::{face},{},{ink},{value})?;",n.size).unwrap();
         } else {
-            writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},0x{:06x},{value})?;",n.size,n.ink).unwrap();
+            writeln!(drawing,"        p.ellipsized((x,y,w as u32),rustyui_canvas::Face::{face},{},{ink},{value})?;",n.size).unwrap();
         }
     }
     if n.model.region.is_some() && !drawing.is_empty() {

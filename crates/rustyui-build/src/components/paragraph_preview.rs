@@ -5,7 +5,14 @@ use std::path::Path;
 
 /// Expand the line clamp convenience on the preview tree after native emission.
 pub(super) fn prepare(root: &mut Element, path: &Path, css: &str) -> Result<(), Diagnostic> {
-    let rules = stylesheet::parse_rules(path, css, 0, css, style::property, true)?;
+    let rules = stylesheet::parse_rules(
+        path,
+        css,
+        0,
+        css,
+        style::property,
+        stylesheet::CONTROL_PAINT,
+    )?;
     visit(root, &rules, path)
 }
 

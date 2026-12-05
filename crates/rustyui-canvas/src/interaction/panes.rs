@@ -111,7 +111,7 @@ impl Interaction {
     }
 
     /// Intersect every enclosing scrollport for this node, excluding its own border box.
-    fn pane_clip(&self, node: usize) -> Option<[i32; 4]> {
+    pub(super) fn pane_clip(&self, node: usize) -> Option<[i32; 4]> {
         let mut pane = self.panes.owner(node);
         let mut clip = None;
         while pane != 0 {

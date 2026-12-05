@@ -1,5 +1,6 @@
 //! Compile a responsive component tree into typed native constraints, paint operations and actions.
 mod conditions;
+mod control_theme;
 mod emit;
 mod forms;
 mod hierarchy;
@@ -7,6 +8,7 @@ mod icon;
 mod layers;
 mod media;
 mod model_fields;
+mod outline;
 mod paint;
 mod row_actions;
 mod row_api;
@@ -43,6 +45,7 @@ struct BoxDef {
     field: Option<String>,
     size: u16,
     ink: u32,
+    ink_owner: Option<usize>,
     bold: bool,
     control: Option<Control>,
     group: Option<usize>,
@@ -60,6 +63,7 @@ struct Control {
     name: crate::accessibility::Name,
     toggle: Option<conditions::Flag>,
     action: String,
+    theme: control_theme::Theme,
     backgrounds: Vec<(&'static str, u32)>,
 }
 /// Lower one expanded responsive preview. The browser and native app consume the same resolved component CSS.
@@ -89,7 +93,14 @@ pub(super) fn compile(
         .expect("expanded page has CSS");
     let css = sheet.text().unwrap_or("");
     let offset = sheet.first_child().map_or(0, |n| n.range().start);
-    let rules = stylesheet::parse_rules(path, source, offset, css, style::property, true)?;
+    let rules = stylesheet::parse_rules(
+        path,
+        source,
+        offset,
+        css,
+        style::property,
+        stylesheet::CONTROL_PAINT,
+    )?;
     let mut virtual_height = None;
     let mut prefix_height = 0i32;
     let virtualized = root.children().any(|c| c.has_attribute("virtual"));
@@ -197,12 +208,16 @@ pub(super) fn compile(
             }
         }
         let mut backgrounds = Vec::new();
+        let mut theme = control_theme::Theme::default();
         for r in &rules {
             let (name, pseudo) = r.class.split_once(':').unwrap_or((&r.class, ""));
             if !classes.contains(&name) {
                 continue;
             }
             if pseudo.is_empty() {
+                if r.properties.contains_key("border") {
+                    d.remove("border-color");
+                }
                 d.extend(r.properties.clone());
                 continue;
             }
@@ -223,6 +238,7 @@ pub(super) fn compile(
                 "focus-visible" => "focus_visible",
                 _ => return Err(err(n, format!("unsupported responsive state :{pseudo}"))),
             };
+            theme.add(predicate, &r.properties);
             if let Some(color) = color {
                 backgrounds.retain(|&(state, _)| state != predicate);
                 backgrounds.push((predicate, color));
@@ -234,8 +250,23 @@ pub(super) fn compile(
             if props.contains_key("background-color") {
                 backgrounds.clear();
             }
+            theme.inline(&props);
+            if props.contains_key("border") {
+                d.remove("border-color");
+            }
             d.extend(props);
         }
+        if tag != "button"
+            && ["border", "border-color", "outline", "outline-offset"]
+                .iter()
+                .any(|key| d.contains_key(*key) || theme.changes(key))
+        {
+            return Err(err(
+                n,
+                "responsive borders and outlines require a button".into(),
+            ));
+        }
+        theme.resolve(&d).map_err(|e| err(n, e))?;
         if n == root && d.contains_key("position") {
             return Err(err(
                 n,
@@ -298,6 +329,13 @@ pub(super) fn compile(
             .transpose()
             .map_err(|e| err(n, e))?
             .unwrap_or_else(|| inherited.map_or(0, |b| b.ink));
+        let ink_owner = if theme.changes("color") {
+            Some(boxes.len())
+        } else if d.contains_key("color") {
+            None
+        } else {
+            inherited.and_then(|p| p.ink_owner)
+        };
         let bold = d
             .get("font-weight")
             .map_or_else(|| inherited.is_some_and(|b| b.bold), |s| s == "700");
@@ -335,7 +373,11 @@ pub(super) fn compile(
                 return Err(err(n, "use a wrapper to pad a single-line label".into()));
             }
             d.entry("height".into()).or_insert_with(|| {
-                format!("{}px", u32::from(size) * u32::from(lines.unwrap_or(1)))
+                format!(
+                    "{}px",
+                    u32::from(size) * u32::from(lines.unwrap_or(1))
+                        + 2 * u32::from(theme.border.map_or(0, |b| b.width))
+                )
             });
         }
         if n == root
@@ -398,6 +440,7 @@ pub(super) fn compile(
                 name: crate::accessibility::Name::read(n),
                 action,
                 toggle,
+                theme,
                 backgrounds,
             })
         } else {
@@ -469,6 +512,7 @@ pub(super) fn compile(
             field,
             size,
             ink,
+            ink_owner,
             bold,
             control,
             group,

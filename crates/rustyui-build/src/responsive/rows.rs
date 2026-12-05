@@ -178,6 +178,7 @@ pub(super) fn module(
             .map_or_else(|| fallback.clone(), |f| expression(n, groups, f, &fallback));
         let mut drawing = paint::node(
             n,
+            &super::control_theme::ink(nodes, i, true),
             n.control
                 .as_ref()
                 .map(|_| "node.button.expect(\"compiled button\")"),
@@ -196,7 +197,9 @@ pub(super) fn module(
             writeln!(out, "            {i}=>{{\n{drawing}            }}").unwrap();
         }
     }
-    out.push_str("            _=>(),\n        }\n    }\n    state.paint_scrollbar(p)\n}\n");
+    out.push_str("            _=>(),\n        }\n    }\n");
+    out.push_str(&super::outline::pass(nodes, true));
+    out.push_str("    state.paint_scrollbar(p)\n}\n");
     out.push_str(&crate::accessibility::emit(
         nodes
             .iter()

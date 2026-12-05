@@ -105,7 +105,14 @@ pub(crate) fn parts<'a, 'i>(
             "style" if n.attribute("data-ui") == Some("true") && style.is_none() => {
                 let range = n.children().find(|t| t.is_text()).map(|t| t.range());
                 style = Some(if let Some(r) = range {
-                    parse_rules(path, source, r.start, &source[r], screen_style::value, true)?
+                    parse_rules(
+                        path,
+                        source,
+                        r.start,
+                        &source[r],
+                        screen_style::value,
+                        crate::stylesheet::BACKGROUND,
+                    )?
                 } else {
                     vec![]
                 });

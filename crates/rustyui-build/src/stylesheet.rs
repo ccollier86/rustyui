@@ -6,6 +6,15 @@ use crate::{
     Diagnostic,
 };
 
+pub(crate) const BACKGROUND: &[&str] = &["background-color"];
+pub(crate) const CONTROL_PAINT: &[&str] = &[
+    "background-color",
+    "color",
+    "border-color",
+    "outline",
+    "outline-offset",
+];
+
 pub(crate) struct Rule<T = Value> {
     pub class: String,
     pub properties: BTreeMap<String, T>,
@@ -42,7 +51,7 @@ pub(crate) fn mask_comments(
 
 /// Parse only the documented selector and declaration grammar. Duplicate declarations use the last value.
 pub(crate) fn parse(path: &Path, css: &str) -> Result<Vec<Rule>, Diagnostic> {
-    parse_rules(path, css, 0, css, parse_value, false)
+    parse_rules(path, css, 0, css, parse_value, &[])
 }
 
 /// Parse a flat CSS stylesheet with its value grammar and original document offset.
@@ -52,8 +61,9 @@ pub(crate) fn parse_rules<T>(
     base: usize,
     css: &str,
     value: impl Fn(&str, &str) -> Result<T, String>,
-    button_states: bool,
+    state_properties: &[&str],
 ) -> Result<Vec<Rule<T>>, Diagnostic> {
+    let button_states = !state_properties.is_empty();
     let masked = mask_comments(path, source, base, css)?;
     let mut rules = Vec::new();
     let mut offset = 0;
@@ -107,13 +117,21 @@ pub(crate) fn parse_rules<T>(
             .split_once('}')
             .ok_or_else(|| Diagnostic::at(path, source, base + offset, "expected closing '}'"))?;
         let properties = declarations(path, source, base + offset, block, &value)?;
-        if class.contains(':') && properties.keys().any(|p| p != "background-color") {
-            return Err(Diagnostic::at(
-                path,
-                source,
-                base + offset,
-                "button states support background-color only",
-            ));
+        if class.contains(':') {
+            if let Some(key) = properties
+                .keys()
+                .find(|p| !state_properties.contains(&p.as_str()))
+            {
+                return Err(Diagnostic::at(
+                    path,
+                    source,
+                    base + offset,
+                    format!(
+                        "unsupported state property '{key}'; supported: {}",
+                        state_properties.join(", ")
+                    ),
+                ));
+            }
         }
         offset += block.len() + 1;
         rules.push(Rule {
@@ -143,6 +161,9 @@ pub(crate) fn declarations<T>(
             let key = key.trim();
             let value = parse(key, value.trim())
                 .map_err(|message| Diagnostic::at(path, source, start, message))?;
+            if key == "border" {
+                properties.remove("border-color");
+            }
             properties.insert(key.to_owned(), value);
         }
         offset += declaration.len() + 1;

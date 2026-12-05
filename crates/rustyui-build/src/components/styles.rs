@@ -86,8 +86,18 @@ impl Theme {
         css: &str,
         prefix: &str,
     ) -> Result<String, Diagnostic> {
-        let rules =
-            stylesheet::parse_rules(path, source, base, css, |k, v| self.property(k, v), true)?;
+        let rules = stylesheet::parse_rules(
+            path,
+            source,
+            base,
+            css,
+            |k, v| self.property(k, v),
+            if self.responsive {
+                stylesheet::CONTROL_PAINT
+            } else {
+                stylesheet::BACKGROUND
+            },
+        )?;
         let mut out = String::new();
         for rule in rules {
             if rule.class.starts_with("rui-") {

@@ -1,0 +1,10 @@
+{
+  "$comment": "Use the same selected and locked file records as the native control-theme test.",
+  "files": [
+    {"id":1,"name":"Notes","selected":true,"locked":false},
+    {"id":2,"name":"Plan","selected":false,"locked":false},
+    {"id":3,"name":"Archive","selected":true,"locked":true},
+    {"id":4,"name":"Draft","selected":false,"locked":false},
+    {"id":5,"name":"Index","selected":false,"locked":false}
+  ]
+}

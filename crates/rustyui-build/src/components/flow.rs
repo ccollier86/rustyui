@@ -9,7 +9,14 @@ use std::path::Path;
 
 /// Apply the ordinary static cascade for display and direction before serializing the preview.
 pub(super) fn mark(root: &mut Element, css: &str, path: &Path) -> Result<(), Diagnostic> {
-    let rules = stylesheet::parse_rules(path, css, 0, css, screen_style::value, true)?;
+    let rules = stylesheet::parse_rules(
+        path,
+        css,
+        0,
+        css,
+        screen_style::value,
+        stylesheet::BACKGROUND,
+    )?;
     walk(root, &rules)
 }
 /// Preserve component ownership and identify row or column flow from the classes and inline style.

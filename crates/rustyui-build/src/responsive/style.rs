@@ -97,6 +97,22 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             fill(v)?;
             return Ok(None);
         }
+        "border" => {
+            let stroke = super::control_theme::stroke(v)?;
+            format!("border: {}", edges(&format!("{}px", stroke.width), false)?)
+        }
+        "outline" => {
+            super::control_theme::stroke(v)?;
+            return Ok(None);
+        }
+        "border-color" => {
+            super::control_theme::stroke_color(v)?;
+            return Ok(None);
+        }
+        "outline-offset" => {
+            super::control_theme::offset(v)?;
+            return Ok(None);
+        }
         "border-radius" => {
             radius(v)?;
             return Ok(None);
