@@ -31,13 +31,13 @@ def public_source(manifest):
 
 
 def add_catalog_examples(app):
-    """Compile the TV and Discover tutorials in a moved app against its public dependency pin."""
+    """Compile the planner, TV and Discover tutorials in a moved app against its public dependency pin."""
     library = Path(__file__).resolve().parents[1] / "examples" / "library"
-    for name in ("tv_details.html", "tv_live.html", "tv_categories.html", "tv_categories.preview.json", "layered_channels.html", "tv_fullscreen.html", "discover.html", "discover.preview.json"):
+    for name in ("tv_details.html", "tv_live.html", "tv_categories.html", "tv_categories.preview.json", "layered_channels.html", "project_planner.html", "programme_schedule.html", "tv_fullscreen.html", "discover.html", "discover.preview.json"):
         shutil.copyfile(library / "views" / name, app / "views" / name)
     tests = app / "tests"
     tests.mkdir(exist_ok=True)
-    for name in ("top_layers.rs", "layer_events.rs"):
+    for name in ("top_layers.rs", "layer_events.rs", "programme_surface.rs"):
         shutil.copyfile(library / "tests" / name, tests / name)
     examples = app / "examples"
     examples.mkdir()
@@ -45,7 +45,7 @@ def add_catalog_examples(app):
     components.mkdir(exist_ok=True)
     for name in ("media-choice.html", "media-shelf.html"):
         shutil.copyfile(library / "views" / "components" / name, components / name)
-    for name in ("tv_browser", "discover"):
+    for name in ("tv_browser", "discover", "programme_guide", "project_planner"):
         shutil.copyfile(library / "examples" / f"{name}.rs", examples / f"{name}.rs")
         shutil.copytree(library / "examples" / name, examples / name)
 
@@ -68,6 +68,7 @@ def verify(cli, root, env):
         subprocess.run(["cargo", command], cwd=package, env=env, check=True)
     add_catalog_examples(app)
     subprocess.run(["cargo", "test", "--offline", "--locked", "--example", "tv_browser", "--example", "discover",
+                    "--example", "programme_guide", "--example", "project_planner",
                     "--", "--test-threads=1"], cwd=app, env=env, check=True)
     subprocess.run(["cargo", "test", "--offline", "--locked"], cwd=app, env=env, check=True)
     for command, suffix in (("preview", ".html"), ("source", ".rs")):
