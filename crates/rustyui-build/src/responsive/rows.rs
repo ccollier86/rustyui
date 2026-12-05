@@ -170,7 +170,7 @@ pub(super) fn module(
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
     paint::label_buffer(nodes, &mut out);
     out.push_str(&super::hierarchy::paint_rows(nodes, groups));
-    out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n        match node.template {\n");
+    let mut drawings = Vec::new();
     for (i, n) in nodes.iter().enumerate() {
         let fallback = format!("{:?}", n.fallback());
         let value = n
@@ -194,10 +194,11 @@ pub(super) fn module(
             );
         }
         if !drawing.is_empty() {
-            writeln!(out, "            {i}=>{{\n{drawing}            }}").unwrap();
+            drawings.push((i, drawing));
         }
     }
-    out.push_str("            _=>(),\n        }\n    }\n    state.paint_scrollbar(p)\n}\n");
+    emit_paint_loop(&mut out, &drawings);
+    out.push_str("    state.paint_scrollbar(p)\n}\n");
     out.push_str(&crate::accessibility::emit(
         nodes
             .iter()
@@ -212,6 +213,28 @@ pub(super) fn module(
         &format!("let props=self; {sync}{prepare_input} draw_mounted(p,state,props)"),
     );
     Ok(out)
+}
+
+/// Emit paint dispatch for drawable templates and skip empty pages and unrelated singleton instances.
+fn emit_paint_loop(out: &mut String, drawings: &[(usize, String)]) {
+    if drawings.is_empty() {
+        return;
+    }
+    out.push_str("    for (i, node) in state.instances().iter().enumerate() {\n");
+    let bounds = "        let Some([x,y,w,h])=state.paint_bounds(i)? else {continue;};\n";
+    if let [(index, drawing)] = drawings {
+        writeln!(out, "        if node.template!={index} {{continue;}}").unwrap();
+        out.push_str(bounds);
+        out.push_str(drawing);
+    } else {
+        out.push_str(bounds);
+        out.push_str("        match node.template {\n");
+        for (index, drawing) in drawings {
+            writeln!(out, "            {index}=>{{\n{drawing}            }}").unwrap();
+        }
+        out.push_str("            _=>(),\n        }\n");
+    }
+    out.push_str("    }\n");
 }
 
 /// Generate a direct read from the owning application row or a page prop with an authored default.
