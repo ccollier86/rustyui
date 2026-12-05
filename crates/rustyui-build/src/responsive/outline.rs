@@ -3,7 +3,6 @@ use super::{
     control_theme::{ink, offset, rgba, stroke, Stroke},
     BoxDef,
 };
-use std::fmt::Write;
 
 /// Emit strokes for controls with outline declarations, preserving the clip owned by their scrollport or host surface.
 pub(super) fn pass(nodes: &[BoxDef], mounted: bool) -> String {
@@ -48,25 +47,11 @@ pub(super) fn pass(nodes: &[BoxDef], mounted: bool) -> String {
         let body=format!("let (width,color)={value}; if width>0 {{state.paint_control_outline({node},p,{},width,{gap},color)?;}}",n.radius);
         blocks.push((i, body));
     }
-    if blocks.is_empty() {
-        return String::new();
-    }
     if !mounted {
         return blocks
             .into_iter()
             .map(|(_, body)| format!("{{{body}}}\n"))
             .collect();
     }
-    let mut out = String::from("for (i,node) in state.instances().iter().enumerate() {\n");
-    if let [(i, body)] = blocks.as_slice() {
-        writeln!(out, "if node.template=={i} {{{body}}}").unwrap();
-    } else {
-        out.push_str("match node.template {\n");
-        for (i, body) in blocks {
-            writeln!(out, "{i}=>{{{body}}}").unwrap();
-        }
-        out.push_str("_=>(),}\n");
-    }
-    out.push_str("}\n");
-    out
+    super::paint::mounted_pass(&blocks, "")
 }

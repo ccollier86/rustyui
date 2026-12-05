@@ -79,7 +79,6 @@ where
         let mut update = install(sdl, &mut model)?;
         let mut pump = sdl.event_pump()?;
         let video = sdl.video()?;
-        let text = video.text_input();
         let mut keyboard_active = true;
         let mut state = Interaction::default();
         let arrow = Cursor::from_system(SystemCursor::Arrow).ok();
@@ -132,13 +131,7 @@ where
                 }
                 hand_active = hovered;
             }
-            if state.editing_text(input_page) && keyboard_active {
-                if !text.is_active() {
-                    text.start();
-                }
-            } else if text.is_active() {
-                text.stop();
-            }
+            crate::sync_editor_session(&video, input_page, state, keyboard_active);
             view.canvas.present();
             loop {
                 let mut dirty = false;
@@ -203,8 +196,7 @@ where
                     match win_event {
                         WindowEvent::FocusLost => {
                             keyboard_active = false;
-                            text.stop();
-                            state.compose_text("");
+                            crate::sync_editor_session(&video, input_page, state, false);
                         }
                         WindowEvent::FocusGained => {
                             keyboard_active = true;
@@ -223,9 +215,10 @@ where
                     break;
                 }
                 if keyboard_active
-                    && state.editing_text(input_page)
-                    && crate::text_input::handle(&event, state, &video, |source, value| {
-                        update(&mut model, AppEvent::Text(source, value));
+                    && crate::handle_editor_event(&event, input_page, state, &video, |edit| {
+                        if let rustyui_canvas::Edit::Text { control, value } = edit {
+                            update(&mut model, AppEvent::Text(control, value));
+                        }
                     })?
                 {
                     break;
