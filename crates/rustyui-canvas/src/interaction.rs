@@ -388,6 +388,9 @@ impl Interaction {
         self.open_edits = (None, None);
         let before = self.visual_state();
         if let Some(moved) = self.scrollbar_input(input) {
+            if moved {
+                self.clear_clipped_region_focus(page);
+            }
             self.hovered = self.pointer.and_then(|p| self.hit(page, p));
             return moved || before != self.visual_state();
         }
@@ -536,6 +539,9 @@ impl Interaction {
                 }
             }
             Input::Escape => self.dismiss(),
+        }
+        if changed {
+            self.clear_clipped_region_focus(page);
         }
         self.hovered = self.pointer.and_then(|p| self.hit(page, p));
         if before.0 != self.open {

@@ -193,6 +193,10 @@ fn projected_buttons_require_surface_local_row_geometry() {
     let good="<surface id='floor'><button each='chairs as c' key='c.id' data-region='{c.boxes}' type='button' data-action='pick'>{c.name}</button></surface>";
     let (code, _) = build(good, &[]).unwrap();
     assert!(code.contains("fn boxes(&self)") && code.contains("set_surface_rows"));
+    let component = "<template props='bounds:rect name:text'><button type='button' data-action='pick' data-region='{bounds}'>{name}</button></template>";
+    let body = "<surface id='floor'><region-button each='chairs as c' key='c.id' bounds='{c.boxes}' name='{c.name}'/></surface>";
+    let (composed, _) = build(body, &[("region-button", component)]).unwrap();
+    assert!(composed.contains("fn boxes(&self)") && composed.contains("fn name(&self)"));
     for (body, expect) in [
         (
             good.replace("surface", "section"),

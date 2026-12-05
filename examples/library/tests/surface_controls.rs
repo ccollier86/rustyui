@@ -110,6 +110,39 @@ fn projected_seats_share_authored_ownership() -> Result<(), String> {
         let clip = view::surface_slot(&ui, "floor").unwrap().clip;
         let r = seat(&ui, 92).unwrap().bounds;
         assert_eq!(r[0] + r[2], clip[0] + clip[2]);
+        assert!(ui.focus_action(&view::PAGE, view::action, view::Action::Inspect { key: 21 }));
+        ui.handle_page(&view::PAGE, Input::SpaceDown);
+        assert!(ui.handle_page(
+            &view::PAGE,
+            Input::ScrollAt {
+                x: clip[0] + 5,
+                y: clip[1] + 12,
+                pixels: 100.0
+            }
+        ));
+        let moved = view::surface_slot(&ui, "floor").unwrap();
+        assert!(moved.bounds[1] < moved.clip[1]);
+        assert_eq!(ui.scroll_y(), 0);
+        assert!(seat(&ui, 21).is_none());
+        assert!(ui.focused_target().is_none());
+        for input in [
+            Input::SpaceUp,
+            Input::Enter,
+            Input::Down(clip[0] + 3, clip[1] + 12),
+            Input::Up(clip[0] + 3, clip[1] + 12),
+        ] {
+            ui.handle_page(&view::PAGE, input);
+            assert!(ui.take_action().is_none());
+        }
+        assert!(ui.handle_page(
+            &view::PAGE,
+            Input::ScrollAt {
+                x: clip[0] + 5,
+                y: clip[1] + 12,
+                pixels: -100.0
+            }
+        ));
+        assert!(ui.focus_action(&view::PAGE, view::action, view::Action::Inspect { key: 21 }));
         Ok(())
     })
 }

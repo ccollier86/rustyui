@@ -3,14 +3,17 @@
   <style>
     .page {display:flex;flex-direction:column;padding:12px;gap:6px;background-color:#17232a;color:#faf7ef}
     .toolbar {height:30px;flex-shrink:0;background-color:#344650}
-    .map {flex:1;min-height:0;background-color:#20313a}
+    .aisle {display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
+    .map {height:192px;flex-shrink:0;background-color:#20313a}
     .seat {background-color:#35685c;color:#ffffff;font-size:15px;border-radius:5px}
     .seat:focus-visible {background-color:#925529}
     .seat:disabled {background-color:#45535a}
   </style>
   <button class="toolbar" type="button" data-action="overview" data-focus-fallback="true">Seating overview</button>
-  <surface id="floor" alt="Auditorium seating" class="map">
-    <button each="seats as seat" key="seat.id" class="seat" type="button" data-region="{seat.rect}"
-            data-disabled="{seat.unavailable}" data-action="inspect">{seat.label}</button>
-  </surface>
+  <section class="aisle">
+    <surface id="floor" alt="Auditorium seating" class="map">
+      <button each="seats as seat" key="seat.id" class="seat" type="button" data-region="{seat.rect}"
+              data-disabled="{seat.unavailable}" data-action="inspect">{seat.label}</button>
+    </surface>
+  </section>
 </main>

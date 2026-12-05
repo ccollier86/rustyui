@@ -20,7 +20,7 @@ jobs:
         run: cargo test --locked --workspace -- --test-threads=1
       - name: Exercise remote navigation and typed worker delivery
         run: cargo test --locked -p cue-library --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
-      - name: Compare generated TV preview with Chromium
+      - name: Check generated previews in Chromium
         shell: bash
         run: |
           fixture=$(mktemp -d "$RUNNER_TEMP/rustyui-browser.XXXXXXXX")
@@ -33,6 +33,7 @@ jobs:
           export RUSTYUI_CHROMIUM="$(command -v google-chrome)"
           node scripts/check-tv-preview.mjs "$(python3 scripts/view-output preview tv_details -p cue-library)"
           node scripts/check-discover-preview.mjs "$(python3 scripts/view-output preview discover -p cue-library)"
+          node scripts/check-surface-preview.mjs "$(python3 scripts/view-output preview seat_map -p cue-library)"
       - name: Build release TV example
         run: cargo build --locked --release -p cue-library --example tv_browser
       - name: Verify independent apps against the public starter revision

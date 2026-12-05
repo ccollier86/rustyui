@@ -1,7 +1,7 @@
 //! Present project days, team tasks and an interactive deadline through the shared interval layout.
 use super::{plan, view};
 use rustyui_sdl2::{
-    canvas::{lanes::*, Face, Interaction, MediaPainter, MediaSlot, Painter},
+    canvas::{lanes::*, Face, Interaction, LayerView, MediaPainter, MediaSlot, Painter},
     SdlPainter,
 };
 
@@ -54,26 +54,6 @@ impl Board {
         }
         self.describe();
         true
-    }
-    /// Route a released pointer to a milestone, team or specific task in the painted frame.
-    pub(super) fn select(&mut self, hit: Hit) {
-        let Some(v) = self.viewport else { return };
-        let cursor = match hit {
-            Hit::Marker(_) => {
-                self.selection = "Release candidate due · Day 7".into();
-                return;
-            }
-            Hit::Lane(lane) => Cursor {
-                lane,
-                position: self
-                    .state
-                    .cursor()
-                    .map_or(self.state.start(), |c| c.position),
-            },
-            Hit::Interval { cursor, .. } => cursor,
-        };
-        self.state.focus(&self.lanes, v, cursor);
-        self.describe();
     }
     /// Pan all teams together when the pointer is inside the authored board.
     pub(super) fn pan(&mut self, x: i32, y: i32, dx: i32, dy: i32) -> bool {
@@ -150,6 +130,7 @@ impl Board {
         &mut self,
         p: &mut SdlPainter<'_>,
         ui: &mut Interaction,
+        focus_selection: bool,
     ) -> Result<(), String> {
         self.frame.clear();
         self.viewport = None;
@@ -170,46 +151,50 @@ impl Board {
                 }
             }
         }
+        let props = view::Props {
+            selection: Some(&self.selection),
+            tasks: &tasks,
+            milestones: &milestones,
+        };
+        props.prepare(ui)?;
+        if focus_selection {
+            if let Some(action) = self.selected_action() {
+                ui.focus_action(&view::PAGE, view::action, action);
+            }
+        }
         let mut present = |p: &mut SdlPainter<'_>, _: MediaSlot<'_>| self.paint_labels(p);
-        view::paint_with_props(
-            &mut MediaPainter::new(p, &mut present),
-            ui,
-            &view::Props {
-                selection: Some(&self.selection),
-                tasks: &tasks,
-                milestones: &milestones,
-            },
-        )
+        props.draw(ui, &mut MediaPainter::new(p, &mut present))
     }
     /// Deliver authored button activation to the planner and retain its domain cursor.
     pub(super) fn activate(&mut self, action: view::Action) {
-        match action {
-            view::Action::Deadline { key } => self.select(Hit::Marker(key)),
-            view::Action::Inspect { key } => {
-                if let Some(lane) = self.frame.regions().iter().find_map(|r| match r.item {
-                    Item::Interval { lane, interval } if interval == key => Some(lane),
-                    _ => None,
-                }) {
-                    if let Some(v) = self.viewport {
-                        // A capturing deadline can cover the first pixel, so use the app's interval start.
-                        if let Some(i) = self
-                            .lanes
-                            .lane(lane)
-                            .and_then(|l| l.intervals.iter().find(|i| i.id == key))
-                        {
-                            self.state.focus(
-                                &self.lanes,
-                                v,
-                                Cursor {
-                                    lane,
-                                    position: i.start,
-                                },
-                            );
-                            self.describe();
-                        }
-                    }
-                }
+        let view::Action::Inspect { key } = action else {
+            self.selection = "Release candidate due · Day 7".into();
+            return;
+        };
+        let Some(viewport) = self.viewport else {
+            return;
+        };
+        let cursor = self.frame.regions().iter().find_map(|region| {
+            let Item::Interval { lane, interval } = region.item else {
+                return None;
+            };
+            if interval != key {
+                return None;
             }
+            let item = self
+                .lanes
+                .lane(lane)?
+                .intervals
+                .iter()
+                .find(|i| i.id == key)?;
+            Some(Cursor {
+                lane,
+                position: item.start,
+            })
+        });
+        if let Some(cursor) = cursor {
+            self.state.focus(&self.lanes, viewport, cursor);
+            self.describe();
         }
     }
     /// Expose the currently selected task so the authored focus ring follows a domain-specific arrow move.

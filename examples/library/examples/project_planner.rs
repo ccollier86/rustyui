@@ -29,14 +29,8 @@ fn main() -> Result<(), String> {
                     .set_logical_size(size.0, size.1)
                     .map_err(|e| e.to_string())?;
                 ui.resize(&view::PAGE, size)?;
-                board.draw(p, &mut ui)?;
-                if focus_selection {
-                    if let Some(a) = board.selected_action() {
-                        ui.focus_action(&view::PAGE, view::action, a);
-                    }
-                    board.draw(p, &mut ui)?;
-                    focus_selection = false;
-                }
+                board.draw(p, &mut ui, focus_selection)?;
+                focus_selection = false;
                 p.canvas.present();
                 dirty = false;
             }

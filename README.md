@@ -66,6 +66,8 @@ For fixed-layout screens, the kit includes sliders, tabs, popovers, dialogs, and
 
 For a planner, calendar, or programme guide, place a native interval layout in an HTML surface. RustyUI computes the visible cells, pinned headers, and pointer targets. Your app supplies records and chooses how markers and arrow keys behave. [Interval layout with planner and TV examples](docs/interval-lanes.md)
 
+You can also give a button its position from Rust. The seat map uses this to put clickable seats on a floor plan. The same buttons support Tab, arrow keys, disabled states and a details dialog. Try `cargo run -p cue-library --example seat_map`. [Author a control over a native surface](docs/surface-controls.md)
+
 ## License
 
 [MIT](LICENSE)

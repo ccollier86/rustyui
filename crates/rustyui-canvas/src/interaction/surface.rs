@@ -36,6 +36,16 @@ impl Interaction {
         self.collection.as_ref().is_some_and(|c| c.is_region(node))
     }
 
+    /// Release keyboard ownership when scrolling takes an entire projected control outside its clip.
+    pub(super) fn clear_clipped_region_focus(&mut self, page: &Page<'_>) {
+        let node = self.focus.and_then(|i| self.button_node(page, i));
+        if node.is_some_and(|n| self.is_surface_region(n) && self.visible_bounds(n).is_none()) {
+            self.focus = None;
+            self.space = None;
+            self.focus_anchor = None;
+        }
+    }
+
     /// Resolve a compiled surface in either the initial empty layout or a mounted collection.
     #[doc(hidden)]
     pub fn measured_surface(
