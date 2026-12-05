@@ -105,8 +105,8 @@ impl<P: Painter> Painter for MediaPainter<'_, P> {
         face: Face,
         size: u16,
         text: &str,
-        width: Option<f32>,
-        lines: u16,
+        width: crate::TextWidth,
+        lines: Option<u16>,
     ) -> Result<[f32; 2], String> {
         self.painter.measure_text(face, size, text, width, lines)
     }

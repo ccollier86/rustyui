@@ -28,7 +28,7 @@ impl Interaction {
     /// Install a successful layout, clamping each scrollport independently.
     pub(super) fn install_geometry(&mut self, geometry: PageGeometry) {
         #[cfg(feature = "responsive")]
-        self.invalidate_text_layout();
+        self.capture_text_scroll();
         self.thumb_grab = None;
         self.rectangles = geometry.boxes;
         self.panes.install(geometry.panes, geometry.owners);

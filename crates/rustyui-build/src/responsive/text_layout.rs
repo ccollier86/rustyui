@@ -35,7 +35,7 @@ pub(super) fn emit(
             .as_ref()
             .map_or_else(|| fallback.clone(), |f| expression(n, groups, f, &fallback));
         let face = if n.bold { "Bold" } else { "Sans" };
-        writeln!(out,"{i}=>Some(rustyui_canvas::TextLeaf{{text:{value},face:rustyui_canvas::Face::{face},size:{},lines:{}}}),",n.size,n.lines.unwrap_or(1)).unwrap();
+        writeln!(out,"{i}=>Some(rustyui_canvas::TextLeaf{{text:{value},face:rustyui_canvas::Face::{face},size:{},lines:{:?}}}),",n.size,n.lines).unwrap();
     }
     let styles = if mounted {
         "layout_styles"

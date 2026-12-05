@@ -3,6 +3,9 @@ use super::{contains, scroll::ScrollAxis, Interaction};
 use crate::{geometry::PaneGeometry, Painter};
 use std::collections::HashMap;
 
+#[cfg(feature = "responsive")]
+pub(super) type PaneOffsets = HashMap<(usize, Option<u64>), (f64, f64)>;
+
 #[derive(Default)]
 pub(super) struct Panes {
     owners: Vec<usize>,
@@ -32,6 +35,26 @@ impl Panes {
             horizontal.set_range(g.range_x.clone());
             (g, vertical, horizontal)
         }));
+    }
+
+    /// Save nonzero offsets by pane identity during the constraint-only phase of a measured reflow.
+    #[cfg(feature = "responsive")]
+    pub(super) fn saved_offsets(&self) -> PaneOffsets {
+        self.entries
+            .iter()
+            .filter(|(_, y, x)| y.offset != 0. || x.offset != 0.)
+            .map(|(g, y, x)| (g.identity, (y.offset, x.offset)))
+            .collect()
+    }
+    /// Restore offsets that still fit after the host has measured text in the new viewport.
+    #[cfg(feature = "responsive")]
+    pub(super) fn restore_offsets(&mut self, saved: &PaneOffsets) {
+        for (g, y, x) in &mut self.entries {
+            if let Some((old_y, old_x)) = saved.get(&g.identity) {
+                y.offset = old_y.clamp(f64::from(y.min), f64::from(y.max));
+                x.offset = old_x.clamp(f64::from(x.min), f64::from(x.max));
+            }
+        }
     }
 
     /// Find the pane whose offset moves a node, with zero representing the page root.

@@ -20,6 +20,31 @@ fn click(ui: &mut Interaction, x: i32, y: i32) -> Option<article::Action> {
     ui.take_action().and_then(|a| a.action(article::action))
 }
 
+/// Measure through the real host while counting font requests during geometry-only preparation.
+struct Count<'a, P>(&'a mut P, usize);
+impl<P: Painter> Painter for Count<'_, P> {
+    /// Count one query before forwarding it to the native font provider.
+    fn measure_text(
+        &mut self,
+        f: Face,
+        size: u16,
+        text: &str,
+        width: rustyui_sdl2::canvas::TextWidth,
+        lines: Option<u16>,
+    ) -> Result<[f32; 2], String> {
+        self.1 += 1;
+        self.0.measure_text(f, size, text, width, lines)
+    }
+    /// A geometry-only preparation must never submit rectangles.
+    fn rect(&mut self, _: i32, _: i32, _: u32, _: u32, _: u32) -> Result<(), String> {
+        panic!("draw during preparation")
+    }
+    /// A geometry-only preparation must never draw glyphs.
+    fn text(&mut self, _: i32, _: i32, _: Face, _: u16, _: u32, _: &str) -> Result<(), String> {
+        panic!("draw during preparation")
+    }
+}
+
 #[test]
 /// Switch between one and two lines, cap the button width, retain keyboard ownership, and cancel a displaced press.
 fn article_text_moves_one_shared_hit_box() -> Result<(), String> {
@@ -32,8 +57,26 @@ fn article_text_moves_one_shared_hit_box() -> Result<(), String> {
             headline: Some("A new report"),
             label: Some("Read"),
         };
-        article::prepare_layout(p, &mut ui, &props)?;
-        let expected_width = p.measure_text(Face::Sans, 16, "Read", None, 1)?[0].round() as i32 + 4;
+        {
+            let mut counted = Count(p, 0);
+            article::prepare_layout(&mut counted, &mut ui, &props)?;
+            let initial = counted.1;
+            assert!(initial > 0);
+            article::prepare_layout(&mut counted, &mut ui, &props)?;
+            assert_eq!(counted.1, initial);
+            ui.invalidate_text_layout();
+            article::prepare_layout(&mut counted, &mut ui, &props)?;
+            assert!(counted.1 > initial);
+        }
+        let expected_width = p.measure_text(
+            Face::Sans,
+            16,
+            "Read",
+            rustyui_sdl2::canvas::TextWidth::MaxContent,
+            None,
+        )?[0]
+            .round() as i32
+            + 4;
         assert_eq!(rect(&ui, "headline")?, [8, 8, 284, 16]);
         assert_eq!(rect(&ui, "open")?, [8, 28, expected_width, 24]);
         assert_eq!(click(&mut ui, 8 + expected_width, 36), None);
@@ -62,9 +105,11 @@ fn article_text_moves_one_shared_hit_box() -> Result<(), String> {
                 Some(article::Action::Open)
             );
         }
-        props.headline = Some("");
-        article::paint_with_props(p, &mut ui, &props)?;
-        assert_eq!(rect(&ui, "headline")?[3], 0);
+        for blank in ["", "   \n\t "] {
+            props.headline = Some(blank);
+            article::paint_with_props(p, &mut ui, &props)?;
+            assert_eq!(rect(&ui, "headline")?[3], 0);
+        }
         Ok(())
     })
 }
@@ -113,6 +158,30 @@ fn device_messages_remeasure_after_reorder_and_change() -> Result<(), String> {
         assert_eq!(read(&ui)[0], (9, [0, 28, 80, 22]));
         ui.handle_page(&devices::PAGE, Input::Enter);
         assert_eq!(ui.take_action().and_then(devices::action), Some(target));
+        let diagnostic =
+            "A long diagnostic message from the pressure monitor with a second line of detail.";
+        let tall: Vec<_> = (1..=10)
+            .map(|id| devices::MessagesItem {
+                id,
+                text: diagnostic,
+                label: "OK",
+            })
+            .collect();
+        let props = devices::Props { messages: &tall };
+        ui.handle_page(&devices::PAGE, Input::Blur);
+        devices::prepare_layout(p, &mut ui, &props)?;
+        ui.handle_page(
+            &devices::PAGE,
+            Input::ScrollAt {
+                x: 50,
+                y: 20,
+                pixels: 280.,
+            },
+        );
+        assert_eq!(ui.scroll_y(), 280);
+        ui.resize(&devices::PAGE, (190, 160))?;
+        devices::prepare_layout(p, &mut ui, &props)?;
+        assert_eq!(ui.scroll_y(), 280);
         Ok(())
     })
 }

@@ -11,14 +11,15 @@ pub struct TextLeaf<'a> {
     pub face: Face,
     /// Authored logical pixel size.
     pub size: u16,
-    /// Maximum number of wrapped lines, or one for an intrinsic single-line control.
-    pub lines: u16,
+    /// Optional line clamp. A single-line control uses its unwrapped advance.
+    pub lines: Option<u16>,
 }
 
 #[derive(Default)]
 pub(super) struct Measured {
     labels: Vec<(usize, String)>,
     page: usize,
+    pending: Option<(f64, f64, super::panes::PaneOffsets)>,
 }
 
 impl Interaction {
@@ -27,6 +28,18 @@ impl Interaction {
         self.measured = None;
     }
 
+    /// Retain scroll positions while an unmeasured constraint pass temporarily changes the content extent.
+    pub(super) fn capture_text_scroll(&mut self) {
+        if let Some(cache) = &mut self.measured {
+            cache.pending.get_or_insert_with(|| {
+                (
+                    self.scroll.offset,
+                    self.horizontal.offset,
+                    self.panes.saved_offsets(),
+                )
+            });
+        }
+    }
     /// Resolve content sizes only after a geometry or text change, then publish one geometry for the whole page.
     #[doc(hidden)]
     pub fn measure_text_layout<'a>(
@@ -43,7 +56,9 @@ impl Interaction {
         let leaf = |i| read(i, mounted.get(i));
         let labels = || (0..self.rectangles.len()).filter_map(|i| Some((i, leaf(i)?.text)));
         if self.measured.as_deref().is_some_and(|m| {
-            m.page == identity && labels().eq(m.labels.iter().map(|(i, text)| (*i, text.as_str())))
+            m.pending.is_none()
+                && m.page == identity
+                && labels().eq(m.labels.iter().map(|(i, text)| (*i, text.as_str())))
         }) {
             return Ok(());
         }
@@ -52,11 +67,15 @@ impl Interaction {
                 let Some(leaf) = leaf(i) else {
                     return Ok(Size::ZERO);
                 };
-                let width = known.width.or(match available.width {
-                    AvailableSpace::Definite(value) => Some(value),
-                    AvailableSpace::MinContent if leaf.lines > 1 => Some(0.),
-                    _ => None,
-                });
+                use crate::TextWidth;
+                let width = known.width.map_or_else(
+                    || match available.width {
+                        AvailableSpace::Definite(w) => TextWidth::AtMost(w),
+                        AvailableSpace::MinContent => TextWidth::MinContent,
+                        AvailableSpace::MaxContent => TextWidth::MaxContent,
+                    },
+                    TextWidth::AtMost,
+                );
                 let [w, h] = p.measure_text(leaf.face, leaf.size, leaf.text, width, leaf.lines)?;
                 if !w.is_finite() || !h.is_finite() || w < 0. || h < 0. {
                     return Err("invalid native text metrics".into());
@@ -75,7 +94,19 @@ impl Interaction {
             .and_then(|b| self.button_node(page, b))
             .is_some_and(|i| self.rectangles.get(i) != geometry.boxes.get(i));
         let grab = self.thumb_grab;
+        let pending = self
+            .measured
+            .take()
+            .filter(|c| c.page == identity)
+            .and_then(|c| c.pending);
         self.install_geometry(geometry);
+        if let Some((y, x, panes)) = pending {
+            self.scroll.offset = y.clamp(self.scroll.min.into(), self.scroll.max.into());
+            self.horizontal.offset =
+                x.clamp(self.horizontal.min.into(), self.horizontal.max.into());
+            self.panes.restore_offsets(&panes);
+            self.position_sticky();
+        }
         self.thumb_grab = grab;
         if moved {
             self.pressed = None;
@@ -83,6 +114,7 @@ impl Interaction {
         self.measured = Some(Box::new(Measured {
             labels,
             page: identity,
+            pending: None,
         }));
         self.reveal_focus(page);
         self.hovered = self.pointer.and_then(|at| self.hit(page, at));

@@ -13,7 +13,9 @@ pub use icon_raster::{IconPixels, IconRaster};
 mod edits;
 mod entry_line;
 mod text_entry;
+mod text_width;
 pub use text_entry::TextCommand;
+pub use text_width::TextWidth;
 mod media;
 mod model;
 pub use edits::Edit;
@@ -126,15 +128,15 @@ pub trait Painter {
     ) -> Result<(), String> {
         Err("this painter does not implement wrapped paragraphs".into())
     }
-    /// Measure native text content at a constrained width. None requests its natural single-line width.
+    /// Measure native text under the supplied inline constraint. A wrapped line limit is optional.
     /// Return the used content width and height in logical pixels, respecting the supplied line limit.
     fn measure_text(
         &mut self,
         _face: Face,
         _size: u16,
         _text: &str,
-        _width: Option<f32>,
-        _lines: u16,
+        _width: TextWidth,
+        _lines: Option<u16>,
     ) -> Result<[f32; 2], String> {
         Err("content-sized text requires native font measurement".into())
     }

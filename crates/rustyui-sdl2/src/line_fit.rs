@@ -145,6 +145,6 @@ impl LineFitter {
 }
 
 mod wrapping;
-pub(super) use wrapping::wrap;
+pub(super) use wrapping::{collapsed, wrap};
 #[cfg(test)]
 mod tests;

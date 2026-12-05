@@ -13,6 +13,52 @@ struct Entry {
 }
 
 impl Paragraphs {
+    /// Measure a clamped paragraph or a single-line label using the same advances and cached breaks as paint.
+    pub(super) fn measure(
+        &mut self,
+        font: &FontArc,
+        face: Face,
+        size: u16,
+        text: &str,
+        width: rustyui_canvas::TextWidth,
+        lines: Option<u16>,
+    ) -> Result<[f32; 2], String> {
+        use rustyui_canvas::TextWidth;
+        use unicode_segmentation::UnicodeSegmentation;
+        let text = if lines.is_some() {
+            crate::line_fit::collapsed(text)
+        } else {
+            text.into()
+        };
+        if text.is_empty() {
+            return Ok([0., 0.]);
+        }
+        let natural = crate::line_fit::advance(font, size, &text)?;
+        let used = match width {
+            TextWidth::AtMost(w) => natural.min(w.max(0.)),
+            TextWidth::MinContent if lines.is_some() => {
+                text.graphemes(true).try_fold(0f32, |acc, g| {
+                    crate::line_fit::advance(font, size, g).map(|w| acc.max(w))
+                })?
+            }
+            _ => natural,
+        };
+        let count = match lines {
+            Some(limit) if limit > 1 && natural > used => self
+                .lines(
+                    font,
+                    face,
+                    size,
+                    used.round() as u32,
+                    usize::from(limit),
+                    &text,
+                )?
+                .len(),
+            _ => 1,
+        };
+        Ok([used, f32::from(size) * count as f32])
+    }
+
     /// Reuse measured lines for the same font, width, clamp and string, with a bounded memory footprint.
     pub fn lines(
         &mut self,

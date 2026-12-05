@@ -3,6 +3,23 @@ use super::Line;
 use ab_glyph::FontArc;
 use unicode_segmentation::UnicodeSegmentation;
 
+/// Collapse ASCII whitespace consistently for paragraph measurement and painting.
+pub(crate) fn collapsed(source: &str) -> std::borrow::Cow<'_, str> {
+    let trimmed = source.trim_ascii();
+    if trimmed
+        .bytes()
+        .all(|b| !b.is_ascii_whitespace() || b == b' ')
+        && !trimmed.contains("  ")
+    {
+        trimmed.into()
+    } else {
+        trimmed
+            .split_ascii_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .into()
+    }
+}
 /// Fit at most the requested number of lines with the same font metrics and ellipsis as single-line labels.
 pub(crate) fn wrap(
     font: &FontArc,
@@ -11,11 +28,8 @@ pub(crate) fn wrap(
     width: u32,
     limit: usize,
 ) -> Result<Vec<String>, String> {
-    let text = source
-        .split_ascii_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let mut remaining = text.as_str();
+    let text = collapsed(source);
+    let mut remaining = text.as_ref();
     let mut lines = Vec::new();
     while !remaining.is_empty() && lines.len() < limit {
         let measured = Line::measure(font, size, remaining, Some(width as f32))?;

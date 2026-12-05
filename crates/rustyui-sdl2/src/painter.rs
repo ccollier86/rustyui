@@ -94,30 +94,11 @@ impl Painter for SdlPainter<'_> {
         face: Face,
         size: u16,
         text: &str,
-        width: Option<f32>,
-        lines: u16,
+        width: rustyui_canvas::TextWidth,
+        lines: Option<u16>,
     ) -> Result<[f32; 2], String> {
-        if text.is_empty() {
-            return Ok([0., 0.]);
-        }
-        let font = self.fonts.font(face)?;
-        let natural = crate::line_fit::advance(font, size, text)?;
-        let used = width.map_or(natural, |w| natural.min(w.max(0.)));
-        let count = if lines > 1 && width.is_some_and(|w| natural > w) {
-            self.paragraphs
-                .lines(
-                    font,
-                    face,
-                    size,
-                    used.round() as u32,
-                    usize::from(lines),
-                    text,
-                )?
-                .len()
-        } else {
-            1
-        };
-        Ok([used, f32::from(size) * count as f32])
+        self.paragraphs
+            .measure(self.fonts.font(face)?, face, size, text, width, lines)
     }
     /// Measure editable graphemes using the same face and scale as native text painting.
     fn text_positions(
