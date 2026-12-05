@@ -3,7 +3,7 @@ use crate::Result;
 use std::path::{Path, PathBuf};
 
 /// Update with the public runtime commit tested against the bundled starter sources.
-const RUNTIME_REV: &str = "f5ad0a9532f3c45c7848359ea07a80c68fcba61f";
+const RUNTIME_REV: &str = "a3362d4ff180b3ea7c30a203f1cbcdf18bfde49e";
 
 pub(super) enum Source {
     Public,
