@@ -1,0 +1,9 @@
+{
+  "$comment": "Show the same four authored seat targets as the native floor plan.",
+  "seats": [
+    {"id":17,"label":"A1","rect":[8,18,76,42],"unavailable":false},
+    {"id":8,"label":"A2","rect":[92,9,76,42],"unavailable":false},
+    {"id":32,"label":"A3","rect":[176,9,76,42],"unavailable":true},
+    {"id":3,"label":"A4","rect":[260,18,76,42],"unavailable":false}
+  ]
+}

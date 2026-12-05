@@ -80,6 +80,33 @@ impl Samples {
         node: &mut Element,
         row: &mut Vec<(String, &'a Value)>,
     ) -> Result<(), Diagnostic> {
+        if let Some(field) = node.attrs.get("data-region") {
+            let rect = self
+                .lookup(field, row)?
+                .and_then(Value::as_array)
+                .and_then(|items| <&[Value; 4]>::try_from(items.as_slice()).ok())
+                .and_then(|items| {
+                    let value = |i: usize| i32::try_from(items[i].as_i64()?).ok();
+                    Some([value(0)?, value(1)?, value(2)?, value(3)?])
+                })
+                .ok_or_else(|| {
+                    self.error(format!(
+                        "preview region '{field}' requires [x, y, width, height] in i32 pixels"
+                    ))
+                })?;
+            let [x, y, w, h] = rect;
+            if w <= 0 || h <= 0 {
+                node.attrs.insert("hidden".into(), String::new());
+            }
+            node.attrs
+                .entry("style".into())
+                .or_default()
+                .push_str(&format!(
+                    ";left:{x}px;top:{y}px;width:{}px;height:{}px",
+                    w.max(0),
+                    h.max(0)
+                ));
+        }
         for (attr, target) in [
             ("data-if", "hidden"),
             ("data-disabled", "disabled"),

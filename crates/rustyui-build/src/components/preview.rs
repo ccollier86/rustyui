@@ -27,7 +27,11 @@ impl Preview {
     ) -> Self {
         let (w, h) = size;
         let shell = if responsive {
-            crate::responsive::SHELL.into()
+            let mut shell = crate::responsive::SHELL.to_owned();
+            if root.has_attr("data-region", None) {
+                shell.push_str("surface:has(>button[data-region]){position:relative;overflow:hidden}button[data-region]{position:absolute;display:none}button[data-region][data-preview-key]:not([hidden]){display:block}");
+            }
+            shell
         } else {
             screen_document::viewport_css(w, h)
         };
