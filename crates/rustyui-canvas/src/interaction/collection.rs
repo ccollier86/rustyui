@@ -43,7 +43,7 @@ impl Interaction {
         version: Option<crate::RowVersion<'_>>,
         model: Option<&crate::ModelConditions<'_>>,
     ) -> Result<(), String> {
-        self.reconcile_rows(page, template, rows, rules, version, model, &[])
+        self.reconcile_rows(page, template, rows, rules, version, model, &[], None)
     }
     /// Atomically publish row geometry with the supplied parent-specific child ranges.
     #[allow(clippy::too_many_arguments)]
@@ -56,6 +56,7 @@ impl Interaction {
         version: Option<crate::RowVersion<'_>>,
         model: Option<&crate::ModelConditions<'_>>,
         segments: &[crate::ChildRange<'_>],
+        regions: Option<&crate::RegionReader<'_>>,
     ) -> Result<(), String> {
         if template.repeats.len() != rows.len() {
             return Err("collection input count disagrees with its template".into());
@@ -87,10 +88,18 @@ impl Interaction {
         };
         let same_keys = same.is_some();
         if same.is_some_and(|c| c.window == window) && !self.row_state.dirty {
-            let Some(read) = model else { return Ok(()) };
+            let Some(read) = model else {
+                if let Some(read) = regions {
+                    self.update_regions(page, read);
+                }
+                return Ok(());
+            };
             let c = same.unwrap();
             if c.nodes.iter().all(|n| read(n).0 == n.model.0) {
                 self.update_row_availability(page, read);
+                if let Some(read) = regions {
+                    self.update_regions(page, read);
+                }
                 return Ok(());
             }
         }
@@ -131,6 +140,9 @@ impl Interaction {
                 node.hidden |= node.model.0;
                 node.disabled |= node.model.1;
             }
+        }
+        if let Some(read) = regions {
+            next.bind_regions(read);
         }
         let geometry = next.geometry(size)?;
         if !same_keys {

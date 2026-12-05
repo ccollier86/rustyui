@@ -27,6 +27,7 @@ impl Interaction {
                 continue;
             }
             let bounds = match self.button_node(page, i) {
+                Some(n) if self.is_surface_region(n) => self.visible_bounds(n).unwrap_or_default(),
                 Some(n) => self.viewport_box(n).unwrap_or_default(),
                 None => page.controls.buttons[source].bounds,
             };

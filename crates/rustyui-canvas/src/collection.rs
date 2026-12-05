@@ -87,6 +87,7 @@ impl CollectionTemplate {
 pub(crate) struct Collection {
     pub template: &'static CollectionTemplate,
     pub keys: std::sync::Arc<Vec<Vec<u64>>>,
+    pub regions: Vec<(usize, [i32; 4])>,
     pub revision: Option<u64>,
     pub window: Option<crate::windowed::Window>,
     pub nodes: Vec<InstanceNode>,
@@ -158,6 +159,7 @@ impl Collection {
             }
             geometry.scroll_y = 0..=w.limit;
         }
+        self.place_regions(&mut geometry.boxes);
         Ok(geometry)
     }
     /// Resolve the record that owns a local flag even when the reading or toggling node belongs to a child list.
@@ -192,6 +194,7 @@ impl Collection {
         let mut next = Self {
             template,
             keys,
+            regions: Vec::new(),
             revision: None,
             window,
             nodes: vec![],

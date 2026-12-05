@@ -12,6 +12,7 @@ mod row_actions;
 mod row_api;
 mod rows;
 pub(crate) mod style;
+mod surface_regions;
 mod values;
 mod virtual_rows;
 use crate::{binding, stylesheet, Diagnostic};
@@ -161,6 +162,7 @@ pub(super) fn compile(
                         a.name(),
                         "aria-selected"
                             | "data-focus-fallback"
+                            | "data-region"
                             | "disabled"
                             | "data-disabled"
                             | "type"
@@ -254,6 +256,7 @@ pub(super) fn compile(
                 ))
                 .ok_or_else(|| err(n, "virtual header exceeds the supported extent".into()))?;
         }
+        surface_regions::validate(n, &d).map_err(|e| err(n, e))?;
         let parent = n
             .parent_element()
             .and_then(|p| indices.get(&p.range().start).copied())
@@ -420,6 +423,9 @@ pub(super) fn compile(
                 n,
                 "border-radius on a media texture is unsupported".into(),
             ));
+        }
+        if n.has_attribute("data-region") {
+            d.insert("display".into(), "none".into());
         }
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());

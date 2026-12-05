@@ -1,0 +1,9 @@
+<!-- Show one selected seat in an authored modal with an explicit close action. -->
+<main data-responsive="true" title="Seat details" data-viewport="480x240" class="backdrop">
+  <style>
+    .backdrop {display:flex;align-items:center;justify-content:center;background-color:#00000080;color:#ffffff}
+    .panel {display:flex;flex-direction:column;width:180px;height:84px;padding:8px;gap:8px;background-color:#253841}
+    .close {height:28px;background-color:#45685c}
+  </style>
+  <section class="panel"><p>{label}</p><button type="button" class="close" data-action="close">Close</button></section>
+</main>

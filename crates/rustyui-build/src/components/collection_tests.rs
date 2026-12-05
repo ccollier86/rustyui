@@ -186,3 +186,25 @@ fn nested_flag_owners_are_lexical() {
     );
     assert!(html.contains("r0:false") && html.contains("r2/1:false"));
 }
+
+#[test]
+/// Surface rectangles compile as ordinary typed row fields and incompatible geometry is diagnosed at source.
+fn projected_buttons_require_surface_local_row_geometry() {
+    let good="<surface id='floor'><button each='chairs as c' key='c.id' data-region='{c.boxes}' type='button' data-action='pick'>{c.name}</button></surface>";
+    let (code, _) = build(good, &[]).unwrap();
+    assert!(code.contains("fn boxes(&self)") && code.contains("set_surface_rows"));
+    for (body, expect) in [
+        (
+            good.replace("surface", "section"),
+            "directly inside a surface",
+        ),
+        (
+            good.replace("type='button'", "type='button' style='width:20px'"),
+            "remove 'width'",
+        ),
+        (good.replace("{c.boxes}", "{c.name}"), "conflicting types"),
+    ] {
+        let error = build(&body, &[]).unwrap_err();
+        assert!(error.message().contains(expect), "{error}");
+    }
+}

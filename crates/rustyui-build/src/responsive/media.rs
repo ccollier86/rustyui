@@ -5,9 +5,9 @@ use std::fmt::Write;
 
 pub(super) struct Media {
     pub source: String,
-    alt: String,
+    pub(super) alt: String,
     kind: &'static str,
-    fit: &'static str,
+    pub(super) fit: &'static str,
 }
 impl Media {
     /// Read a responsive image or named live surface and validate its fitting declarations.

@@ -19,7 +19,7 @@ jobs:
       - name: Test native hosts and compiler
         run: cargo test --locked --workspace -- --test-threads=1
       - name: Exercise remote navigation and typed worker delivery
-        run: cargo test --locked -p cue-library --example tv_browser --example discover --example programme_guide --example project_planner -- --test-threads=1
+        run: cargo test --locked -p cue-library --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
       - name: Compare generated TV preview with Chromium
         shell: bash
         run: |
@@ -56,11 +56,11 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           cargo test --locked -p rustyui-canvas --test interval_lanes
-          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner -- --test-threads=1
+          cargo test --locked -p cue-library --test tv_details --test tv_live --test programme_surface --test surface_controls --test top_layers --test layer_events --test discover --test shelves --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map -- --test-threads=1
       - name: Package native demo and its HTML and generated Rust
         shell: bash
         run: |
-          cargo build --release --locked -p cue-library --example tv_browser --example discover --example programme_guide --example project_planner
+          cargo build --release --locked -p cue-library --example tv_browser --example discover --example programme_guide --example project_planner --example seat_map
           bundle=$(mktemp -d "$RUNNER_TEMP/rustyui-tv.XXXXXXXX")
           owner="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           echo "$owner" > "$bundle/.rustyui-owner"
@@ -89,8 +89,14 @@ jobs:
           }
           archive_demo "TV Browser" tv_browser tv-browser tv_details tv_live tv_categories
           archive_demo Discover discover discover discover
+          archive_demo "Seat Map" seat_map seat-map seat_map seat_details
           archive_demo "Release Planner" project_planner release-planner project_planner
           archive_demo "Programme Guide" programme_guide programme-guide programme_schedule
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seat-map-macos-arm64
+          path: ${{ runner.temp }}/seat-map-macos-arm64.tar.gz
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: release-planner-macos-arm64

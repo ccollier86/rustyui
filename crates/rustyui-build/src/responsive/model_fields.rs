@@ -8,6 +8,7 @@ pub(super) enum Scalar {
     Text,
     Bool,
     Ratio,
+    Rect,
     Number,
 }
 impl Scalar {
@@ -18,6 +19,7 @@ impl Scalar {
             Self::Text => "&str",
             Self::Bool => "bool",
             Self::Ratio => "f32",
+            Self::Rect => "[i32;4]",
             Self::Number => "i32",
         }
     }
@@ -30,6 +32,7 @@ pub(super) struct Bindings {
     pub disabled: Option<String>,
     pub selected: Option<String>,
     pub fill: Option<String>,
+    pub region: Option<String>,
     pub hidden: bool,
     pub inert: bool,
     pub chosen: Option<bool>,
@@ -50,6 +53,7 @@ impl Bindings {
                 Some(s) => Some(resolve(s)?),
             },
             fill: field("data-fill")?,
+            region: field("data-region")?,
             hidden: n.has_attribute("hidden"),
             inert: n.has_attribute("disabled"),
             chosen: selected.and_then(|value| value.parse().ok()),
@@ -66,6 +70,7 @@ impl Bindings {
             (self.disabled.as_deref(), Scalar::Bool),
             (self.selected.as_deref(), Scalar::Bool),
             (self.fill.as_deref(), Scalar::Ratio),
+            (self.region.as_deref(), Scalar::Rect),
         ]
         .into_iter()
         .filter_map(|(name, ty)| Some((name?, ty)))

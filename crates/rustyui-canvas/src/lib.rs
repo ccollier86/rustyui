@@ -14,6 +14,9 @@ mod media;
 mod model;
 pub use edits::Edit;
 pub use media::{MediaKind, MediaPainter, MediaSlot, ObjectFit};
+mod surface_regions;
+#[doc(hidden)]
+pub use surface_regions::RegionReader;
 mod geometry;
 /// Proportional, keyed intervals in scrolling lanes with pinned headers.
 pub mod lanes;

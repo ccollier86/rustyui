@@ -66,12 +66,28 @@ pub(super) fn module(
     out.push_str(&edits);
     let nested = groups.iter().any(|g| g.parent.is_some());
     let (prepare, segments) = super::hierarchy::prepare(groups);
-    let version_args = if nested { "" } else { "version," };
-    let version_name = if nested { "_version" } else { "version" };
-    let method = if nested {
+    let regions = super::surface_regions::bindings(&mut out, nodes, groups);
+    let version_args = if nested && regions.is_none() {
+        ""
+    } else {
+        "version,"
+    };
+    let version_name = if nested && regions.is_none() {
+        "_version"
+    } else {
+        "version"
+    };
+    let method = if regions.is_some() {
+        "set_surface_rows"
+    } else if nested {
         "set_nested_rows"
     } else {
         "set_rows_with_model"
+    };
+    let segments = match regions {
+        Some(reader) if nested => format!("{segments},{reader}"),
+        Some(reader) => format!(",&[],{reader}"),
+        None => segments,
     };
     let (bounds, types) = schema.generics();
     let props = if groups.is_empty() {
@@ -198,7 +214,7 @@ pub(super) fn module(
 }
 
 /// Generate a direct read from the owning application row or a page prop with an authored default.
-fn expression(n: &BoxDef, groups: &[Group], field: &str, default: &str) -> String {
+pub(super) fn expression(n: &BoxDef, groups: &[Group], field: &str, default: &str) -> String {
     if let Some((_, f)) = field.split_once('.') {
         let mut g = n.group.unwrap();
         let owner = super::hierarchy::owner(n.group, groups, field).expect("validated field");

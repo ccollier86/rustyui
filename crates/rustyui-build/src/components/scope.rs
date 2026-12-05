@@ -63,7 +63,7 @@ impl Scope {
             }
             if !matches!(
                 kind,
-                Kind::Text | Kind::Ratio | Kind::Bool | Kind::Rows | Kind::Number
+                Kind::Text | Kind::Ratio | Kind::Rect | Kind::Bool | Kind::Rows | Kind::Number
             ) {
                 return Err(at.error("this binding requires a build-time name"));
             }
@@ -106,6 +106,7 @@ impl Scope {
         for (attr, kind) in [
             ("data-text", Kind::Text),
             ("data-fill", Kind::Ratio),
+            ("data-region", Kind::Rect),
             (
                 "data-value",
                 if e.tag == "input"

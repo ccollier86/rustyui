@@ -10,6 +10,7 @@ mod overlay;
 mod panes;
 pub(crate) use panes::intersect;
 mod sticky;
+mod surface;
 mod text;
 mod top_layer;
 pub(crate) use sticky::{Sticky, StickyLayout};
@@ -244,6 +245,9 @@ impl Interaction {
         }
         let b = page.behavior(self.source_button(i));
         let visible = self.button_node(page, i).is_none_or(|node| {
+            if self.is_surface_region(node) {
+                return self.visible_bounds(node).is_some();
+            }
             self.rectangles
                 .get(node)
                 .is_some_and(|r| r[2] > 0 && r[3] > 0)

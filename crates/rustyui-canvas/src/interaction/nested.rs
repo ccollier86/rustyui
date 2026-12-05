@@ -99,6 +99,20 @@ impl Interaction {
         model: Option<&ModelConditions<'_>>,
         segments: &[ChildRange<'_>],
     ) -> Result<(), String> {
+        self.nested_regions(page, template, rows, rules, model, segments, None)
+    }
+    /// Reconcile the hierarchy and any compiler-provided surface geometry in the same transaction.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn nested_regions(
+        &mut self,
+        page: &Page<'_>,
+        template: &'static CollectionTemplate,
+        rows: &[RowKeys<'_>],
+        rules: &RowRules,
+        model: Option<&ModelConditions<'_>>,
+        segments: &[ChildRange<'_>],
+        regions: Option<&crate::RegionReader<'_>>,
+    ) -> Result<(), String> {
         let old = self
             .nested
             .as_deref()
@@ -112,6 +126,9 @@ impl Interaction {
                 if !self.row_state.dirty
                     && model.is_none_or(|read| c.nodes.iter().all(|n| read(n) == n.model))
                 {
+                    if let Some(read) = regions {
+                        self.update_regions(page, read);
+                    }
                     return Ok(());
                 }
                 let keys = c.keys.clone();
@@ -125,8 +142,9 @@ impl Interaction {
                         get,
                     })
                     .collect();
-                return self
-                    .reconcile_rows(page, template, &projected, rules, None, model, segments);
+                return self.reconcile_rows(
+                    page, template, &projected, rules, None, model, segments, regions,
+                );
             }
         }
         let mut next = Index {
@@ -145,7 +163,9 @@ impl Interaction {
                 get,
             })
             .collect();
-        self.reconcile_rows(page, template, &projected, rules, None, model, segments)?;
+        self.reconcile_rows(
+            page, template, &projected, rules, None, model, segments, regions,
+        )?;
         next.raw = rows
             .iter()
             .map(|r| (0..r.len).map(r.get).collect())

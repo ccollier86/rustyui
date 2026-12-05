@@ -5,10 +5,17 @@
     .heading {font-size:28px;font-weight:700}
     .help {font-size:15px;color:#c0cec5}
     .board {flex:1;min-height:0;background-color:#222e2a}
+    .task {background-color:#485d56;color:#f2f5eb;font-size:14px}
+    .task:focus-visible {background-color:#427b6c}
+    .deadline {background-color:#f4c884}
+    .deadline:focus-visible {background-color:#ffdba6}
     .status {height:24px;color:#f4c884}
   </style>
   <h1 class="heading">Release planner</h1>
   <p class="help">Arrow keys select work. Click the gold deadline to inspect the milestone.</p>
-  <surface id="work" alt="Team workload by project day" class="board"/>
+  <surface id="work" alt="Team workload by project day" class="board">
+    <button each="tasks as task" key="task.id" type="button" class="task" data-region="{task.rect}" data-action="inspect">{task.title}</button>
+    <button each="milestones as mark" key="mark.id" type="button" class="deadline" data-region="{mark.rect}" data-action="deadline" aria-label="Release deadline"/>
+  </surface>
   <p class="status">{selection}</p>
 </main>

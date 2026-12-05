@@ -8,6 +8,7 @@ pub(super) enum Kind {
     Text,
     Rows,
     Ratio,
+    Rect,
     Samples,
     Bool,
     Number,
@@ -50,6 +51,7 @@ pub(super) fn interface(
             "text" => Kind::Text,
             "rows" => Kind::Rows,
             "ratio" => Kind::Ratio,
+            "rect" => Kind::Rect,
             "samples" => Kind::Samples,
             "bool" => Kind::Bool,
             "number" => Kind::Number,
@@ -145,6 +147,7 @@ pub(super) fn resolve(
         }
         Kind::Id => return Ok(Value::Literal(id(raw))),
         Kind::Rows => return Err(at.error("use a {field} binding for collection data")),
+        Kind::Rect => return Err(at.error("use a {field} binding for a region rectangle")),
         Kind::Ratio | Kind::Samples | Kind::Number => {
             return Err(at.error("use a {field} binding for numeric or sample data"))
         }

@@ -102,6 +102,7 @@ impl Interaction {
     /// Get the control's projected rectangle on either native layout path.
     fn focus_rect(&self, page: &Page<'_>, i: usize) -> Option<[i32; 4]> {
         match self.button_node(page, i) {
+            Some(n) if self.is_surface_region(n) => self.visible_bounds(n),
             Some(n) => self.viewport_box(n),
             None => Some(page.controls.buttons.get(i)?.bounds),
         }
