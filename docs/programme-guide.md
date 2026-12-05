@@ -1,0 +1,10 @@
+<!-- Implement a TV guide as an application of the shared interval-lane primitive. -->
+# Build a programme guide
+
+Run `cargo run --locked -p cue-library --example programme_guide`. Press Down to keep the same time on the next channel. Left and Right select adjacent programmes. Escape returns to the toolbar. The clock is fixed at 09:35 for reproducible comparisons. [Authored shell](../examples/library/views/programme_schedule.html) · [Runnable example](../examples/library/examples/programme_guide.rs)
+
+The responsive HTML owns the toolbar, preview and schedule slots. In the schedule callback, `lanes::Viewport::from_slot` uses the effective clip. `lanes::Frame` projects the visible channel labels and duration-weighted cells. The sample maps each channel and programme occurrence to a stable lane and interval key. It looks up titles, gaps and playback rights by those keys. [Catalog](../examples/library/examples/programme_guide/catalog.rs) · [Native rendering](../examples/library/examples/programme_guide/render.rs)
+
+The TV host chooses a half-hour tick grid and a pointer-transparent current-time marker. While following the clock, it calls `set_start` with the clock time minus a quarter of the visible span. Browsing suspends follow. Restricted intervals remain visible and focusable. The host checks eligibility before issuing Watch. [Clock policy](../examples/library/examples/programme_guide/policy.rs) · [Input and playback policy](../examples/library/examples/programme_guide/input.rs)
+
+At a horizontal `Movement::Boundary`, the sample reports the end of its fixture. A live host can save the direction and keyed cursor, request a page, validate a replacement model, extend the range with `set_window`, and retry if the cursor and request still match. Route Back and modal input through the page's existing layer owner. The player keeps its own surface. [Interval API](interval-lanes.md) · [Responsive layers](responsive-layers.md) · [SDL regression](../examples/library/tests/programme_surface.rs)

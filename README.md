@@ -64,6 +64,8 @@ Discover composes searchable shelves from your own Rust records. The same title 
 
 For fixed-layout screens, the kit includes sliders, tabs, popovers, dialogs, and drawers. RustyUI supports a subset of HTML and CSS today. Tailwind and OS screen-reader integration are on the roadmap. [Fixed-layout controls](docs/native-screen.md#supported-fixed-screen-authoring) · [Supported CSS](docs/responsive-layout.md#current-authoring-surface) · [Roadmap](docs/frontend-roadmap.md)
 
+For a planner, calendar, or programme guide, place a native interval layout in an HTML surface. RustyUI computes the visible cells, pinned headers, and pointer targets. Your app supplies records and chooses how markers and arrow keys behave. [Interval layout with planner and TV examples](docs/interval-lanes.md)
+
 ## License
 
 [MIT](LICENSE)

@@ -106,6 +106,10 @@ Texture ownership stays with the host. `slot.bounds` is the full logical rectang
 
 Reuse the same player key and Rust playback session in the fullscreen view. Missing frames and playback errors leave the opaque fallback available for an authored caption. Texture presentation participates in SDL paint order. Decoder setup, synchronization and hardware-plane composition belong to the host. [Fullscreen view](../examples/library/views/tv_fullscreen.html) · [Frame and clipping regression](../examples/library/tests/tv_live.rs)
 
+## Project a time-based programme guide
+
+Use a bounded host slot for a schedule with variable programme durations. Its ruler, channel labels, keyboard navigation and pointer hits share one projection. [Programme guide integration](programme-guide.md)
+
 ## Run the regressions
 
 ```sh

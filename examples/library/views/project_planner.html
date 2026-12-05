@@ -1,0 +1,14 @@
+<!-- Lay out a project planner with the authored heading, interactive timeline and selection status. -->
+<main data-responsive="true" title="Release planner" data-viewport="780x360" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;gap:12px;padding:20px;background-color:#19201f;color:#f3f4e8}
+    .heading {font-size:28px;font-weight:700}
+    .help {font-size:15px;color:#c0cec5}
+    .board {flex:1;min-height:0;background-color:#222e2a}
+    .status {height:24px;color:#f4c884}
+  </style>
+  <h1 class="heading">Release planner</h1>
+  <p class="help">Arrow keys select work. Click the gold deadline to inspect the milestone.</p>
+  <surface id="work" alt="Team workload by project day" class="board"/>
+  <p class="status">{selection}</p>
+</main>

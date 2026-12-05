@@ -15,6 +15,8 @@ mod model;
 pub use edits::Edit;
 pub use media::{MediaKind, MediaPainter, MediaSlot, ObjectFit};
 mod geometry;
+/// Proportional, keyed intervals in scrolling lanes with pinned headers.
+pub mod lanes;
 pub use geometry::PageGeometry;
 mod input;
 mod layer_view;

@@ -1,0 +1,28 @@
+<!-- Keep the guide toolbar and playback preview outside the proportional programme scrollport. -->
+<main data-responsive="true" title="Programme guide" data-viewport="820x440" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;padding:16px;gap:8px;background-color:#0d1a27;color:#f3f7fa}
+    .hero {height:74px;display:flex;gap:16px;align-items:center;flex-shrink:0}
+    .preview {width:112px;height:70px;background-color:#1c3748}
+    .text {display:flex;flex-direction:column;flex:1;gap:4px}
+    .title {font-size:24px;font-weight:700}
+    .muted {font-size:14px;color:#a6bfcb}
+    .tools {height:36px;display:flex;gap:6px;flex-shrink:0}
+    .button {width:110px;height:32px;background-color:#243b4f;color:#ffffff}
+    .button:focus-visible {background-color:#36746d}
+    .schedule {flex:1;min-height:0;background-color:#142532}
+    .status {height:22px;flex-shrink:0;font-size:14px;color:#a6bfcb}
+  </style>
+  <header class="hero">
+    <surface id="preview" class="preview" alt="Channel preview"/>
+    <section class="text"><h1 class="title">Programme guide</h1><p class="muted">Select a programme or use the arrow keys to browse.</p></section>
+  </header>
+  <section class="tools">
+    <button type="button" class="button" data-action="browse" data-focus-fallback="true"><span>Browse</span></button>
+    <button type="button" class="button" data-action="earlier"><span>Earlier</span></button>
+    <button type="button" class="button" data-action="now"><span>On now</span></button>
+    <button type="button" class="button" data-action="later"><span>Later</span></button>
+  </section>
+  <surface id="schedule" class="schedule" alt="Programme timeline"/>
+  <p class="status">{status}</p>
+</main>
