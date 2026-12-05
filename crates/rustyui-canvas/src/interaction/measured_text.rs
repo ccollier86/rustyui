@@ -98,7 +98,15 @@ impl Interaction {
             .measured
             .take()
             .filter(|c| c.page == identity)
-            .and_then(|c| c.pending);
+            .and_then(|c| c.pending)
+            .map(|(y, x, mut panes)| {
+                self.panes.reconcile_offsets(&mut panes);
+                (
+                    self.scroll.retained_offset(y),
+                    self.horizontal.retained_offset(x),
+                    panes,
+                )
+            });
         self.install_geometry(geometry);
         if let Some((y, x, panes)) = pending {
             self.scroll.offset = y.clamp(self.scroll.min.into(), self.scroll.max.into());

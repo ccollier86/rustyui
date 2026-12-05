@@ -46,6 +46,17 @@ impl Panes {
             .map(|(g, y, x)| (g.identity, (y.offset, x.offset)))
             .collect()
     }
+    /// Reconcile wheel or focus movement that happened after constraint layout and before text measurement.
+    #[cfg(feature = "responsive")]
+    pub(super) fn reconcile_offsets(&self, saved: &mut PaneOffsets) {
+        for (pane, vertical, horizontal) in &self.entries {
+            if let Some((y, x)) = saved.get_mut(&pane.identity) {
+                *y = vertical.retained_offset(*y);
+                *x = horizontal.retained_offset(*x);
+            }
+        }
+    }
+
     /// Restore offsets that still fit after the host has measured text in the new viewport.
     #[cfg(feature = "responsive")]
     pub(super) fn restore_offsets(&mut self, saved: &PaneOffsets) {

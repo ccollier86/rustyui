@@ -18,6 +18,16 @@ impl ScrollAxis {
         self.offset = self.offset.clamp(self.min.into(), self.max.into());
     }
 
+    /// Keep a pre-measure offset when only range clamping displaced it, or honor intervening user movement.
+    #[cfg(feature = "responsive")]
+    pub(super) fn retained_offset(&self, saved: f64) -> f64 {
+        if self.offset == saved.clamp(self.min.into(), self.max.into()) {
+            saved
+        } else {
+            self.offset
+        }
+    }
+
     /// Round the accumulated input only when computing actual paint or input positions.
     pub(super) fn pixels(&self) -> i32 {
         self.offset.round() as i32
