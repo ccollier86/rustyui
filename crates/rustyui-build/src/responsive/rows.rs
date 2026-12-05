@@ -185,6 +185,7 @@ pub(super) fn module(
             "node.selected.unwrap_or(false)",
             "i",
             (i > 0 && nodes[n.parent].clip_children).then_some("i"),
+            paint::icon_button(nodes, n, true),
         );
         if let Some(f) = &n.model.fill {
             drawing = format!(

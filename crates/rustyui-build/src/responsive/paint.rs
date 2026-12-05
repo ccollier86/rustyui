@@ -10,6 +10,25 @@ fn fill(color: u32, radius: u16) -> String {
         format!("p.panel([x,y,w,h],{radius},0x{color:08x})?;")
     }
 }
+/// Locate the enclosing button of a raster icon in a fixed template or its mounted row occurrence.
+pub(super) fn icon_button(nodes: &[BoxDef], n: &BoxDef, mounted: bool) -> Option<String> {
+    if !matches!(n.icon, Some(super::icon::Artwork::Bitmap { .. })) {
+        return None;
+    }
+    let mut parent = n.parent;
+    let mut live = "node.parent".to_owned();
+    while parent != 0 {
+        if nodes[parent].control.is_some() {
+            return Some(if mounted { live } else { parent.to_string() });
+        }
+        parent = nodes[parent].parent;
+        if mounted {
+            live = format!("state.instances()[{live}].parent");
+        }
+    }
+    None
+}
+
 /// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
 pub(super) fn node(
     n: &BoxDef,
@@ -18,6 +37,7 @@ pub(super) fn node(
     selected: &str,
     live_node: &str,
     clip_node: Option<&str>,
+    icon_button: Option<String>,
 ) -> String {
     let mut drawing = String::new();
 
@@ -86,6 +106,9 @@ pub(super) fn node(
     }
     if n.model.region.is_some() && !drawing.is_empty() {
         return format!("        state.paint_surface_control({live_node},p,|p,[x,y,w,h]| {{\n            let _=(w,h);\n{drawing}            Ok(())\n        }})?;\n");
+    }
+    if let Some(button) = icon_button {
+        drawing=format!("        if let Some(clip)=state.visible_bounds({button}) {{p.with_clip(clip,|p| {{\n{drawing}            Ok(())\n        }})?;}}\n");
     }
     if let Some(node) = clip_node.filter(|_| !drawing.is_empty()) {
         return format!("        state.with_node_clip({node},p,|p| {{\n{drawing}            Ok(())\n        }})?;\n");

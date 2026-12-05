@@ -1,4 +1,5 @@
 //! Describe immutable build-prepared icon samples for a native painter.
+/// Format and borrowed static storage of a rasterized icon's pixels.
 #[derive(Debug, Clone, Copy)]
 pub enum IconPixels {
     /// One coverage byte per pixel, tinted with the view's resolved text color.

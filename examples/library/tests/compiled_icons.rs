@@ -120,6 +120,11 @@ fn compass_uses_scaled_static_rasters() -> Result<(), String> {
             assert_eq!(at(63, 10), [240, 64, 32]);
             assert_eq!(at(1, 1), [32, 48, 64]);
             assert_eq!(at(49, 1), [224, 228, 236]);
+            assert_eq!(at(82, 16), [32, 48, 64]);
+            assert_eq!(at(90, 9), [32, 48, 64]);
+            ui.handle_page(&compass::PAGE, Input::Down(82, 12));
+            ui.handle_page(&compass::PAGE, Input::Up(82, 12));
+            assert_eq!(ui.take_action(), None);
             Ok(())
         })?;
     }

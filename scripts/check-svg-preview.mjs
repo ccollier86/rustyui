@@ -45,6 +45,7 @@ async function verify(page){
       await preview.goto(pathToFileURL(resolve(compass)).href);
       await compare(preview,'compass-'+density,[0,0,48,48],density);
       await compare(preview,'compass-'+density,[48,0,24,24],density);
+      await compare(preview,'compass-'+density,[72,0,24,24],density);
     }finally{await preview.close();}
   }
 }
