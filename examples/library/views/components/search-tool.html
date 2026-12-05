@@ -1,0 +1,9 @@
+<!-- Keep the search action and its component-relative artwork together for use in a collection toolbar. -->
+<template props="label:text">
+  <style>
+    .tool { display:flex; align-items:center; gap:4px; height:28px; flex-shrink:0; color:#ffda82; background-color:#182432 }
+  </style>
+  <button type="button" class="tool" data-action="search">
+    <icon src="../icons/search.svg" data-scales="1 2"/><span>{label}</span>
+  </button>
+</template>

@@ -111,6 +111,14 @@ impl Theme {
             .unwrap_or(0);
         Ok(())
     }
+    /// Enumerate the finite authored foregrounds for build-time mixed-color artwork.
+    pub fn colors(&self) -> impl Iterator<Item = u32> + '_ {
+        self.choices
+            .get("color")
+            .into_iter()
+            .flatten()
+            .map(|(_, v)| style::color(v).expect("validated foreground"))
+    }
     /// Test whether a state can independently change a property at paint time.
     pub fn changes(&self, key: &str) -> bool {
         self.choices.contains_key(key)

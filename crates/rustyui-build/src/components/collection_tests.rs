@@ -143,8 +143,70 @@ fn virtual_and_icon_diagnostics_are_located() {
     let err = compile(path, source, &Sources::new(), &theme, None).unwrap_err();
     assert_eq!((err.path(), err.position().0), (path, 2));
     assert!(err.message().contains("whole-pixel"));
-    let err=build("<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><path d='M0 0'/></svg>",&[]).unwrap_err();
-    assert!(err.message().contains("SVG rect"));
+    let err = build(
+        "<svg viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><filter/></svg>",
+        &[],
+    )
+    .unwrap_err();
+    assert!(err.message().contains("unsupported SVG element <filter>"));
+}
+
+#[test]
+/// Repeated monochrome uses share authored densities while the integer rectangle icon stays geometry.
+fn svg_densities_share_masks_across_tints() {
+    let shape = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" data-scales="2 1 2"><path d="M1 1L7 2L2 7Z"/></svg>"#;
+    let (rust, preview) = build(
+        &format!(
+            "<div style='color:#884400'>{shape}</div><div style='color:#448800'>{shape}</div>"
+        ),
+        &[],
+    )
+    .unwrap();
+    assert_eq!(rust.matches("static SVG_ICON_").count(), 1);
+    assert_eq!(rust.matches("IconPixels::Alpha(").count(), 2);
+    assert!(preview.contains("<path") && preview.contains("viewBox="));
+    let rect="<svg style='width:8px;height:8px' viewBox='0 0 8 8' preserveAspectRatio='none' fill='currentColor'><rect width='4' height='4'/></svg>";
+    let (rust, _) = build(rect, &[]).unwrap();
+    assert!(rust.contains("::paint_icon(") && !rust.contains("IconRaster"));
+}
+
+#[test]
+/// Diagnose invalid artwork and ambiguous design sizes at their authored element.
+fn svg_diagnostics_identify_the_authored_feature() {
+    for (art, expected) in [
+        ("<path d='M1 1L???'/>", "invalid SVG d"),
+        (
+            "<path d='M1 1L8 8' stroke-linejoin='oops'/>",
+            "stroke-linejoin",
+        ),
+        (
+            "<g transform='rotate(no)'><circle r='1'/></g>",
+            "invalid SVG transform",
+        ),
+        ("<image href='other.svg'/>", "unsupported SVG element"),
+        (
+            "<path d='M0 0L8 8' fill='url(#paint)'/>",
+            "invalid SVG fill",
+        ),
+    ] {
+        let body = format!("<svg viewBox='0 0 8 8' width='8' height='8'>\n{art}</svg>");
+        let err = build(&body, &[]).unwrap_err();
+        assert_eq!(err.position().0, 3);
+        assert!(err.message().contains(expected), "{err}");
+    }
+    for (attrs, expected) in [
+        ("data-scales='0 2'", "data-scales"),
+        ("style='width:100%;height:8px'", "whole-pixel width"),
+        ("data-scales='4' width='256'", "512 physical"),
+    ] {
+        let dims = if attrs.contains("width=") {
+            ""
+        } else {
+            "width='8'"
+        };
+        let err=build(&format!("<svg {attrs} {dims} height='8' viewBox='0 0 8 8' preserveAspectRatio='none'><circle r='2'/></svg>"),&[]).unwrap_err();
+        assert!(err.message().contains(expected), "{err}");
+    }
 }
 
 #[test]

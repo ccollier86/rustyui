@@ -8,6 +8,8 @@ mod icon;
 mod stroke;
 pub use icon::paint_icon;
 pub use stroke::paint_stroke;
+mod icon_raster;
+pub use icon_raster::{IconPixels, IconRaster};
 mod edits;
 mod entry_line;
 mod text_entry;
@@ -78,6 +80,17 @@ pub enum Face {
 
 /// Draw in logical pixels with opaque 0xRRGGBB colors. The caller owns presentation.
 pub trait Painter {
+    /// Draw a build-prepared icon in a logical box, using its ordered densities and the current clip.
+    /// A supplied viewBox aspect ratio requests a centered fit. None stretches to the box. Ink tints alpha masks.
+    fn raster_icon(
+        &mut self,
+        _bounds: [i32; 4],
+        _variants: &'static [IconRaster],
+        _aspect: Option<f64>,
+        _ink: u32,
+    ) -> Result<(), String> {
+        Err("this painter does not implement compiled raster icons".into())
+    }
     /// Draw within a logical rectangle intersected with the host clip and restore the previous clip on return.
     /// A custom painter needs this operation for pages with nested scroll containers.
     fn with_clip(

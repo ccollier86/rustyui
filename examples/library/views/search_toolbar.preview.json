@@ -1,0 +1,4 @@
+{
+  "$comment": "Sample named collections for the standalone search toolbar preview.",
+  "sources": [{"id":7,"name":"Notes"},{"id":9,"name":"Files"},{"id":11,"name":"Mail"}]
+}

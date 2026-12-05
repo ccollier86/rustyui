@@ -10,6 +10,31 @@ fn fill(color: u32, radius: u16) -> String {
         format!("p.panel([x,y,w,h],{radius},0x{color:08x})?;")
     }
 }
+/// Locate the enclosing button of a raster icon in a fixed template or its mounted row occurrence.
+pub(super) fn icon_button(nodes: &[BoxDef], n: &BoxDef, mounted: bool) -> Option<String> {
+    if !matches!(n.icon, Some(super::icon::Artwork::Bitmap { .. })) {
+        return None;
+    }
+    let mut parent = n.parent;
+    let mut live = "node.parent".to_owned();
+    while parent != 0 {
+        if nodes[parent].control.is_some() {
+            return Some(if mounted { live } else { parent.to_string() });
+        }
+        parent = nodes[parent].parent;
+        if mounted {
+            live = format!("state.instances()[{live}].parent");
+        }
+    }
+    None
+}
+
+/// Generated expressions for scrollport clipping and optional raster artwork clipping at its enclosing button.
+pub(super) struct Clips<'a> {
+    pub pane: Option<&'a str>,
+    pub button: Option<String>,
+}
+
 /// Emit a box fill, its input-dependent colors and its single-line text using the supplied native expressions.
 pub(super) fn node(
     n: &BoxDef,
@@ -18,7 +43,7 @@ pub(super) fn node(
     value: &str,
     selected: &str,
     live_node: &str,
-    clip_node: Option<&str>,
+    clips: Clips<'_>,
 ) -> String {
     let mut drawing = String::new();
 
@@ -81,12 +106,38 @@ pub(super) fn node(
         }
     }
     if let Some(icon) = &n.icon {
-        writeln!(
-            drawing,
-            "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},{ink})?;",
-            icon.width, icon.height, icon.rects
-        )
-        .unwrap();
+        match icon {
+            super::icon::Artwork::Rects(icon) => writeln!(
+                drawing,
+                "        rustyui_canvas::paint_icon(p,[x,y,w,h],({},{}),&{:?},{ink})?;",
+                icon.width, icon.height, icon.rects
+            )
+            .unwrap(),
+            super::icon::Artwork::Bitmap {
+                index,
+                aspect,
+                variants,
+            } => {
+                if variants.is_empty() {
+                    writeln!(
+                        drawing,
+                        "        p.raster_icon([x,y,w,h],SVG_ICON_{index},{aspect:?},{ink})?;"
+                    )
+                    .unwrap();
+                } else {
+                    writeln!(drawing, "        let ink={ink};").unwrap();
+                    let mut table = format!("SVG_ICON_{index}");
+                    for (color, id) in variants {
+                        table = format!("if ink==0x{color:06x} {{SVG_ICON_{id}}}else{{{table}}}");
+                    }
+                    writeln!(
+                        drawing,
+                        "        p.raster_icon([x,y,w,h],{table},{aspect:?},ink)?;"
+                    )
+                    .unwrap();
+                }
+            }
+        }
     }
     if let Some(media) = &n.media {
         media.paint(&mut drawing, live_node, value);
@@ -113,7 +164,10 @@ pub(super) fn node(
     if n.model.region.is_some() && !drawing.is_empty() {
         return format!("        state.paint_surface_control({live_node},p,|p,[x,y,w,h]| {{\n            let _=(w,h);\n{drawing}            Ok(())\n        }})?;\n");
     }
-    if let Some(node) = clip_node.filter(|_| !drawing.is_empty()) {
+    if let Some(button) = clips.button {
+        drawing=format!("        if let Some(clip)=state.visible_bounds({button}) {{p.with_clip(clip,|p| {{\n{drawing}            Ok(())\n        }})?;}}\n");
+    }
+    if let Some(node) = clips.pane.filter(|_| !drawing.is_empty()) {
         return format!("        state.with_node_clip({node},p,|p| {{\n{drawing}            Ok(())\n        }})?;\n");
     }
     drawing

@@ -10,6 +10,7 @@ mod media;
 mod model_fields;
 mod outline;
 mod paint;
+mod raster;
 mod row_actions;
 mod row_api;
 mod rows;
@@ -34,7 +35,7 @@ struct BoxDef {
     clip_children: bool,
     visible: Option<conditions::Flag>,
     disabled: Option<conditions::Flag>,
-    icon: Option<icon::Icon>,
+    icon: Option<icon::Artwork>,
     offset: usize,
     parent: usize,
     style: String,
@@ -106,6 +107,7 @@ pub(super) fn compile(
     let virtualized = root.children().any(|c| c.has_attribute("virtual"));
     let mut root_css = style::Css::new();
     let mut boxes = Vec::<BoxDef>::new();
+    let mut rasters = raster::Bank::default();
     let mut indices = BTreeMap::new();
     let mut names = BTreeSet::new();
     let mut groups = Vec::<rows::Group>::new();
@@ -167,7 +169,11 @@ pub(super) fn compile(
                 )
                 || tag == "img" && matches!(a.name(), "src" | "alt" | "data-rui-src")
                 || tag == "surface" && a.name() == "alt"
-                || tag == "svg" && matches!(a.name(), "viewBox" | "fill" | "preserveAspectRatio")
+                || tag == "svg"
+                    && (matches!(
+                        a.name(),
+                        "viewBox" | "width" | "height" | "data-scales" | "preserveAspectRatio"
+                    ) || crate::svg_art::presentation(a.name()))
                 || tag == "button"
                     && matches!(
                         a.name(),
@@ -470,6 +476,15 @@ pub(super) fn compile(
         if n.has_attribute("data-region") {
             d.insert("display".into(), "none".into());
         }
+        let icon = if tag == "svg" {
+            let colors = ink_owner
+                .into_iter()
+                .filter_map(|i| boxes[i].control.as_ref())
+                .flat_map(|c| c.theme.colors());
+            Some(icon::prepare(n, &mut d, &mut rasters, ink, colors).map_err(|e| err(n, e))?)
+        } else {
+            None
+        };
         let native = style::native(&d).map_err(|e| err(n, e))?;
         indices.insert(n.range().start, boxes.len());
         let model = model_fields::Bindings::read(n, |raw| hierarchy::field(group, &groups, raw))
@@ -497,11 +512,7 @@ pub(super) fn compile(
                 .map_err(|s| err(n, s.into()))?,
             disabled: conditions::read(n, "data-rui-disabled", group, &groups)
                 .map_err(|s| err(n, s.into()))?,
-            icon: if tag == "svg" {
-                Some(icon::read(n).map_err(|s| err(n, s.into()))?)
-            } else {
-                None
-            },
+            icon,
             offset: n.range().start,
             parent,
             style: native,
@@ -531,10 +542,12 @@ pub(super) fn compile(
             || n.disabled.is_some()
             || n.control.as_ref().is_some_and(|c| c.toggle.is_some())
     });
-    if groups.is_empty() && !stateful {
-        Ok(emit::module(&boxes, title, size))
+    let mut output = if groups.is_empty() && !stateful {
+        emit::module(&boxes, title, size)
     } else {
         rows::module(&boxes, &groups, title, size, virtual_height, prefix_height)
-            .map_err(|(i, message)| Diagnostic::at(path, source, boxes[i].offset, message))
-    }
+            .map_err(|(i, message)| Diagnostic::at(path, source, boxes[i].offset, message))?
+    };
+    rasters.emit(&mut output);
+    Ok(output)
 }

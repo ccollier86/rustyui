@@ -65,6 +65,16 @@ impl<'a, P: Painter> MediaPainter<'a, P> {
 }
 
 impl<P: Painter> Painter for MediaPainter<'_, P> {
+    /// Forward a compiled icon under the same effective clip as other authored content.
+    fn raster_icon(
+        &mut self,
+        b: [i32; 4],
+        variants: &'static [crate::IconRaster],
+        aspect: Option<f64>,
+        ink: u32,
+    ) -> Result<(), String> {
+        self.clipped(|p| p.raster_icon(b, variants, aspect, ink))
+    }
     /// Forward rounded and translucent backgrounds through the current clip.
     fn panel(&mut self, b: [i32; 4], r: u16, c: u32) -> Result<(), String> {
         self.clipped(|p| p.panel(b, r, c))

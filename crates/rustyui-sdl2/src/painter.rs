@@ -25,6 +25,7 @@ pub struct SdlPainter<'a> {
     fonts: Typefaces,
     fitter: crate::line_fit::LineFitter,
     paragraphs: crate::paragraph::Paragraphs,
+    icons: crate::icon_texture::Icons<'a>,
     labels: HashMap<(Face, u16), HashMap<String, Label<'a>>>,
 }
 
@@ -37,6 +38,7 @@ impl<'a> SdlPainter<'a> {
             fonts: Typefaces::default(),
             fitter: Default::default(),
             paragraphs: Default::default(),
+            icons: Default::default(),
             labels: HashMap::new(),
         }
     }
@@ -48,6 +50,17 @@ fn channels(rgb: u32) -> (u8, u8, u8) {
 }
 
 impl Painter for SdlPainter<'_> {
+    /// Draw a cached density-appropriate icon into its logical box using the existing SDL renderer.
+    fn raster_icon(
+        &mut self,
+        b: [i32; 4],
+        variants: &'static [rustyui_canvas::IconRaster],
+        aspect: Option<f64>,
+        ink: u32,
+    ) -> Result<(), String> {
+        self.icons
+            .paint(&mut self.canvas, self.creator, b, variants, aspect, ink)
+    }
     /// Intersect the pane with the caller's scissor and restore it even if drawing returns an error.
     fn with_clip(
         &mut self,

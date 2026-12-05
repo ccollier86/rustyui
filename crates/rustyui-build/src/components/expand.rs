@@ -99,6 +99,15 @@ impl<'a> Expansion<'a> {
         if e.tag.contains('-') {
             return self.instance(e, scope).map(|n| vec![Child::Element(n)]);
         }
+        if self.theme.responsive && matches!(e.tag.as_str(), "icon" | "svg") {
+            if e.tag == "icon" {
+                e = super::svg_asset::load(e)?;
+            } else {
+                super::svg_asset::validate(&e)?;
+            }
+            scope.native(&mut e, self.theme)?;
+            return Ok(vec![Child::Element(e)]);
+        }
         let text_leaf = matches!(e.tag.as_str(), "p" | "h1" | "h2" | "span")
             || (self.theme.responsive && e.tag == "button");
         if text_leaf && !e.attrs.contains_key("data-text") {

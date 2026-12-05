@@ -1,0 +1,12 @@
+<!-- Use one keyed map control to exercise monochrome and mixed-color artwork under the same focus theme. -->
+<main data-responsive="true" data-viewport="96x64" title="Map tools" class="page">
+  <style>
+    .page {padding:6px;background-color:#304050}
+    .tools {height:38px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+    .tool {height:28px;display:flex;align-items:center;gap:4px;flex-shrink:0;color:#ffda82;background-color:#182432}
+    .tool:focus-visible {color:#80dcff;outline:2px solid currentColor;outline-offset:-2px}
+  </style>
+  <section class="tools"><button each="maps as map" key="map.id" type="button" data-action="inspect" class="tool">
+    <icon src="icons/search.svg"/><icon src="icons/compass.svg" style="width:24px;height:24px"/><span style="flex:1">{map.name}</span>
+  </button></section>
+</main>

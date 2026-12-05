@@ -123,7 +123,13 @@ fn read(
     if depth > 128 {
         return Err(origin.error("component markup exceeds 128 levels"));
     }
-    if n.namespaces().len() != 0 {
+    let svg_namespace = n.tag_name().namespace() == Some("http://www.w3.org/2000/svg")
+        && n.ancestors()
+            .any(|a| a.is_element() && a.tag_name().name() == "svg")
+        && n.namespaces()
+            .all(|ns| ns.uri() == "http://www.w3.org/2000/svg")
+        && n.attributes().all(|attr| attr.namespace().is_none());
+    if n.namespaces().len() != 0 && !svg_namespace {
         return Err(origin.error("namespaces are unsupported"));
     }
     let mut children = Vec::new();

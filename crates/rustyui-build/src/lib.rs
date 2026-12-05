@@ -28,6 +28,7 @@ mod screen_style;
 mod screen_viewport;
 mod screen_widgets;
 mod stylesheet;
+mod svg_art;
 mod widget;
 
 use std::{env, fs, path::Path};

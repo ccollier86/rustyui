@@ -69,7 +69,10 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
             &value,
             "false",
             &node,
-            clip,
+            super::paint::Clips {
+                pane: clip,
+                button: super::paint::icon_button(nodes, n, false),
+            },
         );
         if !drawing.is_empty() {
             let height = if n.lines.is_some()
