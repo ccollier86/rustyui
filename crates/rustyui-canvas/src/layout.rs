@@ -12,6 +12,17 @@ pub fn resolve_page(
     viewport: (u32, u32),
     nodes: Vec<(usize, Style)>,
 ) -> Result<crate::PageGeometry, String> {
+    solve(viewport, nodes, false, |_, _, _| Ok(Size::ZERO))
+}
+
+/// Lay out compiled constraints with a native content-size provider for leaf nodes.
+/// The callback receives the live node index, known content-box dimensions and available space.
+pub(crate) fn solve(
+    viewport: (u32, u32),
+    nodes: Vec<(usize, Style)>,
+    text_contexts: bool,
+    mut measure: impl FnMut(usize, Size<Option<f32>>, Size<AvailableSpace>) -> Result<Size<f32>, String>,
+) -> Result<crate::PageGeometry, String> {
     let nested = nodes
         .iter()
         .skip(1)
@@ -21,7 +32,7 @@ pub fn resolve_page(
         .skip(1)
         .any(|(_, s)| s.position == Position::Sticky);
     let mut sticky = crate::interaction::StickyLayout::default();
-    let mut tree = TaffyTree::<()>::new();
+    let mut tree = TaffyTree::<usize>::new();
     let mut ids = Vec::with_capacity(nodes.len());
     let mut parents = Vec::with_capacity(nodes.len());
     for (i, (parent, mut style)) in nodes.into_iter().enumerate() {
@@ -48,7 +59,12 @@ pub fn resolve_page(
                 height: length(viewport.1 as f32),
             };
         }
-        let id = tree.new_leaf(style).map_err(|e| e.to_string())?;
+        let id = if text_contexts {
+            tree.new_leaf_with_context(style, i)
+        } else {
+            tree.new_leaf(style)
+        }
+        .map_err(|e| e.to_string())?;
         if i > 0 {
             let parent_id = ids
                 .get(parent)
@@ -60,14 +76,37 @@ pub fn resolve_page(
         parents.push(parent);
     }
     let root = *ids.first().ok_or("layout requires a root")?;
-    tree.compute_layout(
+    let mut failure = None;
+    tree.compute_layout_with_measure(
         root,
         Size {
             width: AvailableSpace::Definite(viewport.0 as f32),
             height: AvailableSpace::Definite(viewport.1 as f32),
         },
+        |inputs, _, context, style| {
+            taffy::compute_leaf_layout(
+                inputs,
+                style,
+                |_, _| 0.,
+                |known, space| {
+                    let Some(index) = context.as_deref() else {
+                        return Size::ZERO;
+                    };
+                    if failure.is_some() {
+                        return Size::ZERO;
+                    }
+                    measure(*index, known, space).unwrap_or_else(|error| {
+                        failure = Some(error);
+                        Size::ZERO
+                    })
+                },
+            )
+        },
     )
     .map_err(|e| e.to_string())?;
+    if let Some(error) = failure {
+        return Err(error);
+    }
     let mut panes = Vec::new();
     let mut owners = Vec::new();
     let mut scroll_x = 0..=0;

@@ -76,6 +76,18 @@ fn scaled(font: &FontArc, size: u16) -> Result<ab_glyph::PxScaleFont<&FontArc>, 
     );
     Ok(font.as_scaled(scale))
 }
+/// Measure the advance of a native label without allocating glyph or cut-point storage.
+pub(super) fn advance(font: &FontArc, size: u16, text: &str) -> Result<f32, String> {
+    let scaled = scaled(font, size)?;
+    let mut previous = None;
+    let mut advance = 0.;
+    for ch in text.chars() {
+        let glyph = scaled.glyph_id(ch);
+        advance += previous.map_or(0., |p| scaled.kern(p, glyph)) + scaled.h_advance(glyph);
+        previous = Some(glyph);
+    }
+    Ok(advance)
+}
 /// Record grapheme ends and advances for clipping, caret placement, and pointer selection.
 pub(super) fn text_positions(
     font: &FontArc,

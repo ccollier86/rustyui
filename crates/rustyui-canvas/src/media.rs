@@ -99,6 +99,17 @@ impl<P: Painter> Painter for MediaPainter<'_, P> {
         self.clip = previous;
         result
     }
+    /// Use the wrapped font provider for intrinsic text layout independently of the active paint clip.
+    fn measure_text(
+        &mut self,
+        face: Face,
+        size: u16,
+        text: &str,
+        width: Option<f32>,
+        lines: u16,
+    ) -> Result<[f32; 2], String> {
+        self.painter.measure_text(face, size, text, width, lines)
+    }
     /// Forward editable glyph positions to the wrapped font provider.
     fn text_positions(
         &mut self,

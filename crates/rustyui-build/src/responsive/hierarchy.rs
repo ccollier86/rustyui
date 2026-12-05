@@ -47,21 +47,43 @@ fn indexes(groups: &[Group], refs: &[bool], ends: &[bool]) -> String {
 }
 /// Build only the row-reference and parent indexes needed by actual paint reads.
 pub(super) fn paint_rows(nodes: &[super::BoxDef], groups: &[Group]) -> String {
+    reads(
+        groups,
+        nodes.iter().flat_map(|n| {
+            [n.field.as_deref(), n.model.fill.as_deref()]
+                .into_iter()
+                .flatten()
+                .map(move |f| (n, f))
+        }),
+    )
+}
+
+/// Generate only the group indexes needed by labels participating in content measurement.
+pub(super) fn measure_rows(nodes: &[super::BoxDef], groups: &[Group]) -> String {
+    reads(
+        groups,
+        nodes
+            .iter()
+            .filter(|n| n.measures_text)
+            .filter_map(|n| Some((n, n.field.as_deref()?))),
+    )
+}
+
+/// Collect the nested owners and parent endpoints needed to access the supplied fields.
+fn reads<'a>(
+    groups: &[Group],
+    fields: impl Iterator<Item = (&'a super::BoxDef, &'a str)>,
+) -> String {
     let mut refs = vec![false; groups.len()];
     let mut ends = refs.clone();
-    for n in nodes {
-        for f in [n.field.as_deref(), n.model.fill.as_deref()]
-            .into_iter()
-            .flatten()
-        {
-            if let Some(owner) = owner(n.group, groups, f) {
-                let mut g = n.group.unwrap();
-                while g != owner {
-                    ends[g] = true;
-                    g = groups[g].parent.unwrap();
-                }
-                refs[owner] = true;
+    for (n, f) in fields {
+        if let Some(owner) = owner(n.group, groups, f) {
+            let mut g = n.group.unwrap();
+            while g != owner {
+                ends[g] = true;
+                g = groups[g].parent.unwrap();
             }
+            refs[owner] = true;
         }
     }
     for i in (0..groups.len()).rev() {

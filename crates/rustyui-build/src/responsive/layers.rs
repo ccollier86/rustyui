@@ -14,6 +14,11 @@ pub(super) fn emit(
         .iter()
         .filter_map(|b| b.control.as_ref())
         .position(|c| c.fallback);
+    let measure = if nodes.iter().any(|n| n.measures_text) {
+        "/// Reconcile the model and measure native text before focus is resolved.\nfn prepare_with_painter(&self,state:&mut rustyui_canvas::Interaction,p:&mut impl rustyui_canvas::Painter)->Result<(),String>{prepare_layout(p,state,self)}"
+    } else {
+        ""
+    };
     writeln!(out, "impl<{bounds}> rustyui_canvas::LayerView for {props} {{
     /// Identify the authored page for hit testing and retained layer state.
     fn page(&self)->&'static rustyui_canvas::Page<'static>{{&PAGE}}
@@ -21,6 +26,7 @@ pub(super) fn emit(
     fn fallback_control(&self)->Option<usize>{{{fallback:?}}}
     /// Reconcile the current model before focus transfer.
     fn prepare(&self,state:&mut rustyui_canvas::Interaction)->Result<(),String>{{{prepare}}}
+    {measure}
     /// Paint this prepared page on the existing host surface.
     fn draw(&self,state:&mut rustyui_canvas::Interaction,p:&mut impl rustyui_canvas::Painter)->Result<(),String>{{{draw}}}
 }}").unwrap();

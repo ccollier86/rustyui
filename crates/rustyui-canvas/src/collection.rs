@@ -141,6 +141,11 @@ impl Collection {
     /// Resolve mounted geometry and translate a virtual window into document coordinates.
     pub fn geometry(&self, size: (u32, u32)) -> Result<crate::PageGeometry, String> {
         let mut geometry = (self.template.reflow)(size, &self.nodes)?;
+        self.project(&mut geometry);
+        Ok(geometry)
+    }
+    /// Associate solved boxes with stable pane keys, the virtual window and projected host regions.
+    pub(crate) fn project(&self, geometry: &mut crate::PageGeometry) {
         for pane in &mut geometry.panes {
             let node = &self.nodes[pane.node];
             let groups = self.template.repeats;
@@ -160,7 +165,6 @@ impl Collection {
             geometry.scroll_y = 0..=w.limit;
         }
         self.place_regions(&mut geometry.boxes);
-        Ok(geometry)
     }
     /// Resolve the record that owns a local flag even when the reading or toggling node belongs to a child list.
     pub fn owning_key(&self, mut index: usize, group: usize) -> Option<u64> {

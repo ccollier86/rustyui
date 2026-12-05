@@ -11,6 +11,14 @@ pub trait LayerView {
     }
     /// Reconcile this frame's borrowed records, selection and availability before focus is resolved.
     fn prepare(&self, state: &mut Interaction) -> Result<(), String>;
+    /// Prepare using native text metrics before focus transfer or painting when the view contains content-sized text.
+    fn prepare_with_painter(
+        &self,
+        state: &mut Interaction,
+        _p: &mut impl Painter,
+    ) -> Result<(), String> {
+        self.prepare(state)
+    }
     /// Paint the prepared model in the current viewport using the caller's painter.
     fn draw(&self, state: &mut Interaction, painter: &mut impl Painter) -> Result<(), String>;
 }

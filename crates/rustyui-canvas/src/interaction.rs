@@ -6,6 +6,10 @@ mod directional;
 mod nested;
 pub use directional::NavigationKey;
 mod horizontal;
+#[cfg(feature = "responsive")]
+mod measured_text;
+#[cfg(feature = "responsive")]
+pub use measured_text::TextLeaf;
 mod outline;
 mod overlay;
 mod panes;
@@ -22,6 +26,8 @@ use crate::{Command, Controls, Input, Page, Tab};
 /// Per-page pointer, focus, overlay and tab selection state.
 #[derive(Default)]
 pub struct Interaction {
+    #[cfg(feature = "responsive")]
+    measured: Option<Box<measured_text::Measured>>,
     activated: Option<usize>,
     open: Option<&'static str>,
     opener: Option<usize>,

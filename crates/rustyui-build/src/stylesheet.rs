@@ -164,6 +164,11 @@ pub(crate) fn declarations<T>(
             if key == "border" {
                 properties.remove("border-color");
             }
+            let key = if key == "line-clamp" {
+                "-webkit-line-clamp"
+            } else {
+                key
+            };
             properties.insert(key.to_owned(), value);
         }
         offset += declaration.len() + 1;

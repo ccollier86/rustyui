@@ -71,7 +71,7 @@ Give the enclosing section enough height for the pane to travel. The top inset i
 
 `src` accepts a literal, a text prop or a keyed row field. RustyUI passes that string to the host when the image is visible. The background occupies the slot while the cache loads. A typed completion message can request a frame with the same row key and geometry.
 
-The native text painter measures the available width, breaks at spaces, splits long words on grapheme boundaries, and ellipsizes the final line on overflow. Without an explicit height, the compiler reserves one font-size line box per requested line. The browser preview gets the corresponding multiline CSS. This text path targets simple left-to-right labels. Complex-script shaping, bidirectional text and content-measured row heights remain open.
+The native text painter measures the available width, breaks at spaces, splits long words on grapheme boundaries, and ellipsizes the final line on overflow. With automatic height, the native font provider measures the lines used, up to the declared clamp. An explicit height reserves a stable slot. The browser preview gets the corresponding multiline CSS. This text path targets simple left-to-right labels. Complex-script shaping, bidirectional text and variable-height virtualization remain open.
 
 Responsive cards accept a uniform whole-pixel `border-radius` and `#rrggbbaa` backgrounds, including a focused button background. The radius shapes the fill. Child texture clipping and pointer hit regions remain rectangular.
 

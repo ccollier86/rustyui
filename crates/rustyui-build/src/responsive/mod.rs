@@ -16,6 +16,7 @@ mod row_api;
 mod rows;
 pub(crate) mod style;
 mod surface_regions;
+mod text_layout;
 mod values;
 mod virtual_rows;
 use crate::{binding, stylesheet, Diagnostic};
@@ -32,6 +33,8 @@ struct BoxDef {
     model: model_fields::Bindings,
     media: Option<media::Media>,
     lines: Option<u16>,
+    measures_text: bool,
+    intrinsic_button: bool,
     clip_children: bool,
     visible: Option<conditions::Flag>,
     disabled: Option<conditions::Flag>,
@@ -374,17 +377,36 @@ pub(super) fn compile(
         if lines.is_some() && (media.is_some() || label.is_empty() && field.is_none()) {
             return Err(err(n, "line clamp requires a text leaf".into()));
         }
-        if media.is_none() && (!label.is_empty() || field.is_some()) {
+        let leaf_text = media.is_none() && (!label.is_empty() || field.is_some());
+        let fit = d.get("width").is_some_and(|v| v == "fit-content");
+        if fit && tag != "button" {
+            return Err(err(
+                n,
+                "width:fit-content is supported on text buttons".into(),
+            ));
+        }
+        let intrinsic_button = if tag == "button" {
+            !n.has_attribute("data-region")
+                && (fit
+                    || d.contains_key("max-width") && d.get("width").is_none_or(|v| v == "auto"))
+        } else {
+            inherited.is_some_and(|b| b.intrinsic_button)
+        };
+        let auto_height = lines.is_some() && d.get("height").is_none_or(|v| v == "auto");
+        let measures_text = leaf_text && (intrinsic_button || auto_height);
+        if leaf_text {
             if d.contains_key("padding") {
                 return Err(err(n, "use a wrapper to pad a single-line label".into()));
             }
-            d.entry("height".into()).or_insert_with(|| {
-                format!(
-                    "{}px",
-                    u32::from(size) * u32::from(lines.unwrap_or(1))
-                        + 2 * u32::from(theme.border.map_or(0, |b| b.width))
-                )
-            });
+            if !auto_height {
+                d.entry("height".into()).or_insert_with(|| {
+                    format!(
+                        "{}px",
+                        u32::from(size) * u32::from(lines.unwrap_or(1))
+                            + 2 * u32::from(theme.border.map_or(0, |b| b.width))
+                    )
+                });
+            }
         }
         if n == root
             && ["width", "height", "margin"]
@@ -506,6 +528,8 @@ pub(super) fn compile(
             model,
             media,
             lines,
+            measures_text,
+            intrinsic_button,
             clip_children: inherited.is_some_and(|p| p.clip_children)
                 || (n != root && (d.contains_key("overflow-y") || d.contains_key("overflow-x"))),
             visible: conditions::read(n, "data-rui-if", group, &groups)

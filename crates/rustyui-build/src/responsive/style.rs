@@ -89,6 +89,7 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             "flex_grow: {}, flex_shrink: 1.0, flex_basis: percent(0.0)",
             number(v)?
         ),
+        "width" if v == "fit-content" => return Ok(None),
         "width" | "height" | "min-width" | "min-height" | "max-width" | "max-height" => {
             dim(v, true)?;
             return Ok(None);
@@ -122,7 +123,7 @@ fn field(key: &str, v: &str) -> Result<Option<String>, String> {
             return Ok(None);
         }
         "object-fit" if matches!(v, "cover" | "contain" | "fill") => return Ok(None),
-        "-webkit-line-clamp" => {
+        "line-clamp" | "-webkit-line-clamp" => {
             line_count(v)?;
             return Ok(None);
         }

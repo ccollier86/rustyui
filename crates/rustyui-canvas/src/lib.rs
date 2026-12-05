@@ -43,6 +43,9 @@ mod windowed;
 pub use collection::{Activation, CollectionReflow, CollectionTemplate, InstanceNode, RowKeys};
 pub use controls::{Button, Controls, Popover};
 pub use input::Input;
+#[cfg(feature = "responsive")]
+#[doc(hidden)]
+pub use interaction::TextLeaf;
 pub use interaction::{Interaction, NavigationKey};
 pub use page::{Behavior, Command, Page, Tab};
 pub use range::Range;
@@ -122,6 +125,18 @@ pub trait Painter {
         _label: &str,
     ) -> Result<(), String> {
         Err("this painter does not implement wrapped paragraphs".into())
+    }
+    /// Measure native text content at a constrained width. None requests its natural single-line width.
+    /// Return the used content width and height in logical pixels, respecting the supplied line limit.
+    fn measure_text(
+        &mut self,
+        _face: Face,
+        _size: u16,
+        _text: &str,
+        _width: Option<f32>,
+        _lines: u16,
+    ) -> Result<[f32; 2], String> {
+        Err("content-sized text requires native font measurement".into())
     }
     /// Append (UTF-8 byte end, pixel advance) for each grapheme in a single editable line.
     fn text_positions(

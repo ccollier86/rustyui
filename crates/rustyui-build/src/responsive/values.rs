@@ -152,7 +152,11 @@ pub(super) fn tracks(s: &str, allow_repeat: bool) -> Result<String, String> {
 pub(super) fn size(d: &BTreeMap<String, String>, x: &str, y: &str) -> Result<String, String> {
     Ok(format!(
         "Size {{ width:{}, height:{} }}",
-        dim(d.get(x).map_or("auto", String::as_str), true)?,
+        if x == "width" && d.get(x).is_some_and(|v| v == "fit-content") {
+            "Dimension::fit_content()".to_owned()
+        } else {
+            dim(d.get(x).map_or("auto", String::as_str), true)?
+        },
         dim(d.get(y).map_or("auto", String::as_str), true)?
     ))
 }

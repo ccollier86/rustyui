@@ -1,0 +1,12 @@
+<!-- Let an article heading occupy its measured lines and size its action to the current label. -->
+<main data-responsive="true" data-viewport="300x150" title="Article header" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;padding:8px;gap:4px;background-color:#18212b;color:#ffffff}
+    .headline {font-size:16px;line-clamp:2;flex-shrink:0}
+    .tools {display:flex;gap:4px;height:30px;flex-shrink:0}
+    .open {width:fit-content;max-width:88px;height:24px;border:2px solid #8899aa;background-color:#344455}
+    .open:focus-visible {outline:2px solid #ee9966}
+  </style>
+  <h1 id="headline" class="headline">{headline}</h1>
+  <section class="tools"><button id="open" type="button" data-action="open" class="open">{label}</button></section>
+</main>

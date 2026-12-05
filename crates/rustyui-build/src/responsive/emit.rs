@@ -5,11 +5,11 @@ use std::{collections::BTreeSet, fmt::Write};
 /// Generate one module whose resize function runs native CSS layout algorithms with the actual window dimensions.
 pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String {
     let mut out=format!("// Generated responsive Rust layout, hit testing and painting.\n/// Initial window dimensions in logical pixels.\npub const SIZE:(u32,u32)={size:?};\n");
-    out.push_str("/// Resolve the compiled constraints at an arbitrary window size.\npub fn reflow(viewport:(u32,u32))->Result<Vec<[i32;4]>,String>{\n    Ok(page_geometry(viewport)?.boxes)\n}\n/// Compute unscrolled rectangles and reachable offsets in a single layout pass.\nfn page_geometry(viewport:(u32,u32))->Result<rustyui_canvas::PageGeometry,String>{\n    use rustyui_canvas::layout::*;\n    resolve_page(viewport, vec![\n");
+    out.push_str("/// Resolve the compiled constraints at an arbitrary window size.\npub fn reflow(viewport:(u32,u32))->Result<Vec<[i32;4]>,String>{\n    Ok(page_geometry(viewport)?.boxes)\n}\n/// Compute unscrolled rectangles and reachable offsets in a single layout pass.\nfn page_geometry(viewport:(u32,u32))->Result<rustyui_canvas::PageGeometry,String>{\n    rustyui_canvas::layout::resolve_page(viewport,layout_styles())\n}\n/// Build the compiled constraints shared by initial and content-measured layout.\nfn layout_styles()->Vec<(usize,rustyui_canvas::layout::Style)>{\n    use rustyui_canvas::layout::*;\n    vec![\n");
     for n in nodes {
         writeln!(out, "        ({}, {}),", n.parent, n.style).unwrap();
     }
-    out.push_str("    ])\n}\n/// Named HTML regions and their shared paint and layout indexes.\npub const REGIONS:&[(&str,usize)]=&[\n");
+    out.push_str("    ]\n}\n/// Named HTML regions and their shared paint and layout indexes.\npub const REGIONS:&[(&str,usize)]=&[\n");
     for (i, n) in nodes.iter().enumerate() {
         if let Some(id) = &n.name {
             writeln!(out, "    ({id:?},{i}),").unwrap();
@@ -50,7 +50,14 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
         )
         .unwrap();
     }
-    writeln!(out,"}}\n/// Paint at the most recently resolved window size.\npub fn paint_with_props(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&Props{borrow})->Result<(),String>{{\n    let _=(props,&p,&state);").unwrap();
+    out.push_str("}\n");
+    if nodes.iter().any(|n| n.measures_text) {
+        super::text_layout::emit(&mut out, nodes, &[], "", &format!("Props{borrow}"), false);
+        writeln!(out,"/// Prepare content sizes, then paint using the geometry exposed to input.\npub fn paint_with_props(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&Props{borrow})->Result<(),String>{{prepare_layout(p,state,props)?;draw_prepared(p,state,props)}}").unwrap();
+    } else {
+        writeln!(out,"/// Paint at the most recently resolved window size.\npub fn paint_with_props(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&Props{borrow})->Result<(),String>{{draw_prepared(p,state,props)}}").unwrap();
+    }
+    writeln!(out,"/// Paint an already prepared page using its published native geometry.\nfn draw_prepared(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&Props{borrow})->Result<(),String>{{\n    let _=(props,&p,&state);").unwrap();
     for (i, n) in nodes.iter().enumerate() {
         let value = n.field.as_ref().map_or_else(
             || format!("{:?}", n.fallback()),
@@ -104,7 +111,11 @@ pub(super) fn module(nodes: &[BoxDef], title: &str, size: (i32, i32)) -> String 
         "",
         &format!("Props{borrow}"),
         "let _=state;Ok(())",
-        "paint_with_props(p,state,self)",
+        if nodes.iter().any(|n| n.measures_text) {
+            "paint_with_props(p,state,self)"
+        } else {
+            "draw_prepared(p,state,self)"
+        },
     );
     out
 }

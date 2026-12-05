@@ -21,6 +21,7 @@ pub(super) fn module(
     prefix_height: i32,
 ) -> Result<String, (usize, String)> {
     let schema = Schema::infer(nodes, groups)?;
+    let measured = nodes.iter().any(|n| n.measures_text);
     let mut out=format!("// Generated native Rust layout, keyed events and painting for {title:?}.\n/// Initial logical window dimensions.\npub const SIZE:(u32,u32)={size:?};\n");
     let parents: Vec<_> = nodes.iter().map(|n| n.parent).collect();
     let buttons: Vec<_> = nodes
@@ -50,11 +51,11 @@ pub(super) fn module(
     let empty_buttons = empty_buttons.join(", ");
 
     writeln!(out,"/// Source structure of the page's keyed components.\nstatic TEMPLATE:rustyui_canvas::CollectionTemplate=rustyui_canvas::CollectionTemplate{{parents:&{parents:?},repeats:&{ranges:?},buttons:&{buttons:?},reflow:layout_rows}};").unwrap();
-    out.push_str("/// Compute native rectangles for the current row occurrences.\nfn layout_rows(size:(u32,u32), nodes:&[rustyui_canvas::InstanceNode])->Result<rustyui_canvas::PageGeometry,String>{\n    use rustyui_canvas::layout::*;\n    let styles=[\n");
+    out.push_str("/// Compute native rectangles for the current row occurrences.\nfn layout_rows(size:(u32,u32), nodes:&[rustyui_canvas::InstanceNode])->Result<rustyui_canvas::PageGeometry,String>{\n    rustyui_canvas::layout::resolve_page(size,layout_styles(nodes))\n}\n/// Build native constraints for the currently mounted records.\nfn layout_styles(nodes:&[rustyui_canvas::InstanceNode])->Vec<(usize,rustyui_canvas::layout::Style)>{\n    use rustyui_canvas::layout::*;\n    let styles=[\n");
     for n in nodes {
         writeln!(out, "        {},", n.style).unwrap();
     }
-    out.push_str("    ];\n    resolve_page(size, nodes.iter().map(|n| {let mut style=styles[n.template].clone(); if n.hidden {style.display=Display::None;} (n.parent,style)}).collect())\n}\n");
+    out.push_str("    ];\n    nodes.iter().map(|n| {let mut style=styles[n.template].clone(); if n.hidden {style.display=Display::None;} (n.parent,style)}).collect()\n}\n");
     writeln!(out,"/// Compute geometry with the default empty collections.\npub fn reflow(size:(u32,u32))->Result<Vec<[i32;4]>,String>{{\n    Ok(TEMPLATE.empty_layout(size)?.boxes)\n}}\n/// Resolve a newly opened page before its model supplies rows.\nfn page_geometry(size:(u32,u32))->Result<rustyui_canvas::PageGeometry,String>{{\n    TEMPLATE.empty_layout(size)\n}}\n/// Button definitions before row expansion.\npub static CONTROLS:rustyui_canvas::Controls=rustyui_canvas::Controls{{buttons:&[").unwrap();
     for _ in &buttons {
         out.push_str("    rustyui_canvas::Button {bounds:[0;4], target:None},\n");
@@ -119,6 +120,12 @@ pub(super) fn module(
         schema.props(&mut out);
         format!("Props<'_,{types}>")
     };
+    let measure = if measured {
+        super::text_layout::emit(&mut out, nodes, groups, &bounds, &props, true);
+        "measure_layout(p,state,props)?;"
+    } else {
+        ""
+    };
     writeln!(out,"/// Synchronize using the current borrowed key sequence.\npub fn layout_with_props<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{layout_version(state,props,None)}}").unwrap();
     writeln!(out,"/// Synchronize native layout and input with the current ordered row identities.\nfn layout_version<{bounds}>(state:&mut rustyui_canvas::Interaction,props:&{props},{version_name}:Option<rustyui_canvas::RowVersion<'_>>)->Result<(),String>{{\n    let _=props;\n{prepare}\n    state.{method}(&PAGE,&TEMPLATE,&[").unwrap();
     for (i, g) in groups.iter().enumerate() {
@@ -163,9 +170,9 @@ pub(super) fn module(
     } else {
         format!("Some(&|node:&rustyui_canvas::InstanceNode| match node.template {{{model} _=>(false,false)}})")
     };
-    writeln!(out, "    ],&RULES,{version_args}{reader}{segments})?;\n{selection}\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; {prepare_input} draw_mounted(p,state,props)\n}}").unwrap();
+    writeln!(out, "    ],&RULES,{version_args}{reader}{segments})?;\n{selection}\n{sync}\nOk(())\n}}\n/// Draw the current model with native hit regions and geometry in sync.\npub fn paint_with_props<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{\n    layout_version(state,props,None)?; {measure} {prepare_input} draw_mounted(p,state,props)\n}}").unwrap();
     if !groups.is_empty() && !nested {
-        writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {prepare_input} draw_mounted(p,state,props)}}").unwrap();
+        writeln!(out,"/// Draw using an application-owned key revision and optional backing-model membership.\npub fn paint_versioned<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&mut rustyui_canvas::Interaction,props:&{props},version:rustyui_canvas::RowVersion<'_>)->Result<(),String>{{layout_version(state,props,Some(version))?; {measure} {prepare_input} draw_mounted(p,state,props)}}").unwrap();
     }
     writeln!(out,"/// Paint already reconciled mounted controls.\nfn draw_mounted<{bounds}>(p:&mut impl rustyui_canvas::Painter,state:&rustyui_canvas::Interaction,props:&{props})->Result<(),String>{{ let _=props;").unwrap();
     out.push_str(&super::hierarchy::paint_rows(nodes, groups));
@@ -214,7 +221,7 @@ pub(super) fn module(
         &bounds,
         &props,
         "layout_with_props(state,self)",
-        &format!("let props=self; {sync}{prepare_input} draw_mounted(p,state,props)"),
+        &format!("let props=self; {measure}{sync}{prepare_input} draw_mounted(p,state,props)"),
     );
     Ok(out)
 }

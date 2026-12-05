@@ -40,7 +40,7 @@ impl Interaction {
                     ..Default::default()
                 };
                 state.resize(view.page(), viewport)?;
-                view.prepare(&mut state)?;
+                view.prepare_with_painter(&mut state, painter)?;
                 let opener = match self.top.take() {
                     Some(previous) => previous.opener,
                     None => self.focus.map(|i| {
@@ -59,12 +59,12 @@ impl Interaction {
                     opener,
                 }));
             }
-            base.prepare(self)?;
+            base.prepare_with_painter(self, painter)?;
             base.draw(self, painter)?;
             let top = self.top.as_mut().expect("mounted modal");
             if !entering {
                 top.state.resize(top.page, viewport)?;
-                view.prepare(&mut top.state)?;
+                view.prepare_with_painter(&mut top.state, painter)?;
             }
             if top.state.focus.is_none() {
                 top.state.choose_layer_focus(top.page, None, None);
@@ -72,7 +72,7 @@ impl Interaction {
             }
             view.draw(&mut top.state, painter)
         } else {
-            base.prepare(self)?;
+            base.prepare_with_painter(self, painter)?;
             if let Some(top) = self.top.take() {
                 self.choose_layer_focus(page, top.opener, base.fallback_control());
             }

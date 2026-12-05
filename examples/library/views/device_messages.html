@@ -1,0 +1,12 @@
+<!-- Present variable-length device messages with stable actions as their readings change. -->
+<main data-responsive="true" data-viewport="200x160" title="Device messages" style="display:flex;flex-direction:column">
+  <style>
+    .message {display:flex;flex-direction:column;flex-shrink:0}
+    .text {font-size:14px;-webkit-line-clamp:2}
+    .ack {display:flex;width:fit-content;max-width:80px;height:22px;padding:2px;background-color:#304058}
+  </style>
+  <article each="messages as message" key="message.id" class="message">
+    <p class="text">{message.text}</p>
+    <button class="ack" type="button" data-action="acknowledge"><span>{message.label}</span></button>
+  </article>
+</main>
