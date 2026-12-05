@@ -4,7 +4,7 @@ use super::{axis::Axis, Cursor, Decorations, Lanes, MarkerInput, State, Ticks, V
 /// Visual role of a projected rectangle. Markers may capture pointer input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Item {
-    /// Time bucket beginning at the supplied absolute timestamp.
+    /// Ruler bin beginning at the supplied absolute coordinate.
     Tick(i64),
     /// Pinned label for the supplied lane.
     Lane(u64),
@@ -31,11 +31,11 @@ pub struct Region {
 pub enum Hit {
     /// An overlay marker configured to capture input.
     Marker(u64),
-    /// Row label pinned to the left of the time axis.
+    /// Row label pinned to the left of the horizontal axis.
     Lane(u64),
-    /// A record at the time under the pointer.
+    /// A record at the coordinate under the pointer.
     Interval {
-        /// Stable row and exact timestamp for subsequent vertical navigation.
+        /// Stable row and exact coordinate for subsequent vertical navigation.
         cursor: Cursor,
         /// Source interval key.
         interval: u64,
@@ -54,11 +54,11 @@ impl Hit {
         }
     }
 }
-/// Reusable, viewport-sized geometry buffer. Reproject after data, time, input or layout changes.
+/// Reusable, viewport-sized geometry buffer. Reproject after model, decoration, input or layout changes.
 #[derive(Default)]
 pub struct Frame {
     regions: Vec<Region>,
-    marker_hits: Vec<Region>,
+    marker_hits: Vec<usize>,
     axis: Axis,
     interactive: std::ops::Range<usize>,
 }
@@ -75,7 +75,8 @@ impl Frame {
     }
     /// Hit-test half-open painted boxes using the configured overlay input order.
     pub fn hit(&self, x: i32, y: i32) -> Option<Hit> {
-        for r in self.marker_hits.iter().rev() {
+        for &index in self.marker_hits.iter().rev() {
+            let r = &self.regions[index];
             let [l, t, w, h] = r.rect;
             if (l..l + w).contains(&x) && (t..t + h).contains(&y) {
                 if let Item::Marker(id) = r.item {
@@ -113,7 +114,7 @@ impl Frame {
             });
         }
     }
-    /// Project only the clipped rows and visible time interval. Use the supplied tick grid and overlay markers.
+    /// Project only the clipped rows and visible coordinate range. Use the supplied tick grid and overlay markers.
     pub fn project(
         &mut self,
         data: &Lanes,
@@ -133,7 +134,7 @@ impl Frame {
             left: state.left,
             span: state.visible_span(),
             x: v.x(),
-            width: v.timeline_width(),
+            width: v.axis_width(),
         };
         if right > left && cy < v.y() {
             if let Some(grid) = decorations.ticks {
@@ -170,10 +171,10 @@ impl Frame {
                 let l = x.max(left);
                 let r = (x + i128::from(marker.width)).min(right);
                 if r > l {
+                    let index = self.regions.len();
                     self.push(Item::Marker(marker.id), l, r, cy, bottom);
                     if marker.input == MarkerInput::Capture {
-                        self.marker_hits
-                            .push(*self.regions.last().expect("nonempty marker"));
+                        self.marker_hits.push(index);
                     }
                 }
             }

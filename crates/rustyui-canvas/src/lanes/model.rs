@@ -17,7 +17,7 @@ pub struct Interval {
 pub struct Lane {
     /// Unique row identity across filtering, reordering and paging.
     pub id: u64,
-    /// Occurrences sorted by start time. Empty lanes are supported.
+    /// Intervals sorted by starting coordinate. Empty lanes are supported.
     pub intervals: Vec<Interval>,
 }
 

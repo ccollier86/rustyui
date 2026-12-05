@@ -16,9 +16,9 @@ pub enum Direction {
     Left,
     /// Next interval on this lane.
     Right,
-    /// Previous lane at the retained time.
+    /// Previous lane at the retained coordinate.
     Up,
-    /// Next lane at the retained time.
+    /// Next lane at the retained coordinate.
     Down,
 }
 /// Result of navigation for the host's update loop.
@@ -50,9 +50,9 @@ impl State {
         self.top = i128::from(self.top)
             .clamp(min_top.min(row_top), row_top)
             .min(i128::from(v.max_y(data.rows.len()))) as i64;
-        let time = i128::from(cursor.position);
+        let position = i128::from(cursor.position);
         self.left = self.clamp_left(
-            i128::from(self.left).clamp(time - i128::from(self.visible_span()) + 1, time),
+            i128::from(self.left).clamp(position - i128::from(self.visible_span()) + 1, position),
         );
         true
     }

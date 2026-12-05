@@ -6,7 +6,7 @@ type Rect = [i32; 4];
 pub struct Metrics {
     /// Width reserved on the left for lane labels.
     pub label_width: u32,
-    /// Height reserved at the top for the time ruler.
+    /// Height reserved at the top for the axis ruler.
     pub ruler_height: u32,
     /// Uniform lane row height, in logical pixels.
     pub row_height: u32,
@@ -50,14 +50,14 @@ impl Viewport {
         Self::new(slot.bounds, slot.clip, metrics)
     }
     /// Return the logical width shared by all cells, ticks and the clock marker.
-    pub fn timeline_width(self) -> i32 {
+    pub fn axis_width(self) -> i32 {
         self.slot[2] - self.label
     }
     /// Number of pixels available for lane rows below the pinned ruler.
     pub fn body_height(self) -> i32 {
         self.slot[3] - self.ruler
     }
-    /// Leftmost coordinate of the time axis.
+    /// Leftmost coordinate of the horizontal axis.
     pub(super) fn x(self) -> i32 {
         self.slot[0] + self.label
     }

@@ -1,8 +1,8 @@
-//! Retain the absolute horizontal time origin, vertical scroll and keyed remote cursor across frames.
+//! Retain the horizontal axis origin, vertical scroll and keyed focus across frames.
 use super::{Cursor, Lanes, Viewport};
 use std::ops::Range;
 
-/// Application-owned viewport and focus for a lane viewport.
+/// Application-owned scroll offsets and focus for one lane layout.
 #[derive(Clone, Debug)]
 pub struct State {
     pub(super) window: Range<i64>,
@@ -14,10 +14,10 @@ pub struct State {
     pan_width: i32,
 }
 impl State {
-    /// Open a half-open loaded time window with a desired visible duration in application units.
+    /// Open a half-open axis range with a desired visible span in application units.
     pub fn new(window: Range<i64>, visible_span: i64) -> Result<Self, String> {
         if window.is_empty() || visible_span <= 0 {
-            return Err("axis range and visible duration must be positive".into());
+            return Err("axis range and visible span must be positive".into());
         }
         Ok(Self {
             left: window.start,
@@ -29,7 +29,7 @@ impl State {
             pan_width: 0,
         })
     }
-    /// Replace the loaded time range atomically, preserving absolute focus and scroll wherever possible.
+    /// Replace the axis range atomically, preserving absolute focus and scroll wherever possible.
     pub fn set_window(&mut self, window: Range<i64>) -> Result<(), String> {
         if window.is_empty() {
             return Err("axis range must be positive".into());
@@ -46,7 +46,7 @@ impl State {
     pub fn window(&self) -> Range<i64> {
         self.window.clone()
     }
-    /// Return the actual visible duration, including the case where the loaded range is shorter.
+    /// Return the visible span, including the case where the loaded range is shorter.
     pub fn visible_span(&self) -> i64 {
         i128::from(self.span).min(i128::from(self.window.end) - i128::from(self.window.start))
             as i64
@@ -55,7 +55,7 @@ impl State {
     pub fn start(&self) -> i64 {
         self.left
     }
-    /// Clamp an absolute timeline origin to loaded data without overflowing near epoch limits.
+    /// Clamp an axis origin to the range using widened arithmetic.
     pub(super) fn clamp_left(&self, left: i128) -> i64 {
         left.clamp(
             self.window.start.into(),
@@ -67,9 +67,9 @@ impl State {
         self.left = self.clamp_left(position.into());
         self.pan_remainder = 0;
     }
-    /// Scroll all schedule rows and the ruler together horizontally, or only the body vertically.
+    /// Scroll all lanes and the ruler together horizontally, or only the body vertically.
     pub fn pan_pixels(&mut self, data: &Lanes, view: Viewport, dx: i32, dy: i32) {
-        let width = view.timeline_width();
+        let width = view.axis_width();
         if dx != 0 && width > 0 {
             if self.pan_width != width {
                 self.pan_remainder = 0;
