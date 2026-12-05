@@ -20,22 +20,10 @@ pub(super) fn fill(
     let [red, green, blue, alpha] = rgba.to_be_bytes();
     canvas.set_draw_color(Color::RGBA(red, green, blue, alpha));
     canvas.set_blend_mode(BlendMode::Blend);
-    let r = i32::from(radius).min(w / 2).min(h / 2);
-    let result = (|| {
-        for i in 0..r {
-            let d = (r - i) as f64 - 0.5;
-            let inset = (f64::from(r) - (f64::from(r).powi(2) - d * d).sqrt()).round() as i32;
-            let span = (w - 2 * inset) as u32;
-            if span > 0 {
-                canvas.fill_rect(Rect::new(x + inset, y + i, span, 1))?;
-                canvas.fill_rect(Rect::new(x + inset, y + h - 1 - i, span, 1))?;
-            }
-        }
-        if h > 2 * r {
-            canvas.fill_rect(Rect::new(x, y + r, w as u32, (h - 2 * r) as u32))?;
-        }
-        Ok(())
-    })();
+    let bounds = [x, y, w, h];
+    let result = rustyui_canvas::rounded::visit_bands(bounds, radius, bounds, |[x, y, w, h]| {
+        canvas.fill_rect(Rect::new(x, y, w as u32, h as u32))
+    });
     canvas.set_draw_color(old_color);
     canvas.set_blend_mode(old_blend);
     result

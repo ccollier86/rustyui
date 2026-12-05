@@ -159,7 +159,7 @@ pub(super) fn node(
         }
     }
     if let Some(media) = &n.media {
-        media.paint(&mut drawing, live_node, value);
+        media.paint(&mut drawing, live_node, value, n.radius);
     } else if !n.label.is_empty() || n.field.is_some() {
         if let Some(b) = border {
             let width = b.width;

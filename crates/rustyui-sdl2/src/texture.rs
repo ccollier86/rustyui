@@ -21,7 +21,12 @@ impl SdlPainter<'_> {
             Rect::new(x, y, w as u32, h as u32),
             slot.fit,
         );
-        self.with_clip(slot.clip, |p| p.canvas.copy(texture, src, dst))
+        if slot.radius == 0 {
+            return self.with_clip(slot.clip, |p| p.canvas.copy(texture, src, dst));
+        }
+        rustyui_canvas::rounded::visit_bands(slot.bounds, slot.radius, slot.clip, |band| {
+            self.with_clip(band, |p| p.canvas.copy(texture, src, dst))
+        })
     }
 }
 

@@ -18,6 +18,7 @@ pub use text_entry::TextCommand;
 pub use text_width::TextWidth;
 mod media;
 mod model;
+pub mod rounded;
 pub use edits::Edit;
 pub use media::{MediaKind, MediaPainter, MediaSlot, ObjectFit};
 mod surface_regions;

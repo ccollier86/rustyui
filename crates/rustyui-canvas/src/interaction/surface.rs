@@ -90,6 +90,7 @@ impl Interaction {
             source: id,
             alt,
             kind: MediaKind::Surface,
+            radius: 0,
             fit,
             bounds: self.bounds(node).ok()?,
             clip: self.visible_bounds(node)?,

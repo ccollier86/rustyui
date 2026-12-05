@@ -37,6 +37,10 @@ For these views, pass mutable interaction state to `paint_with_props`; it measur
 
 Private boolean conditions now reflow responsive subtrees. Use fixed-height virtual rows for large collections. [Track Browser](track-browser.md) Dialogs, drawers and tabs currently have tests on fixed-layout pages. The native backend coverage is tracked in the [delivery plan](frontend-roadmap.md).
 
+## Clip artwork inside a responsive view
+
+A responsive `img` accepts a uniform pixel `border-radius`. The host can reuse the same cached texture at different sizes and scroll offsets. [Rounded images and pointer behavior](rounded-images.md)
+
 ## Scroll a column independently
 
 Give the column a bounded height and `overflow-y:auto`. In a flex column, use `flex-shrink:0` on rows that should keep their height. The SDL host keeps wheel motion in the pane at either edge. The HTML preview uses the browser’s wheel chaining at a boundary. Sibling columns keep their positions. Scrolling the outer page moves the whole pane with it. Nested panes clip text, backgrounds, icons and pointer hits to the same rectangle. A custom painter that draws these pages implements `Painter::with_clip`; the SDL host supplies it. Virtual row mounting still uses the root scrollport. Custom reflow functions that previously used a `PageGeometry` struct literal can return `PageGeometry::new(boxes, scroll_y)`.

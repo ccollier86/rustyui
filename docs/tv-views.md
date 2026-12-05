@@ -73,7 +73,7 @@ Give the enclosing section enough height for the pane to travel. The top inset i
 
 The native text painter measures the available width, breaks at spaces, splits long words on grapheme boundaries, and ellipsizes the final line on overflow. With automatic height, the native font provider measures the lines used, up to the declared clamp. An explicit height reserves a stable slot. The browser preview gets the corresponding multiline CSS. This text path targets simple left-to-right labels. Complex-script shaping, bidirectional text and variable-height virtualization remain open.
 
-Responsive cards accept a uniform whole-pixel `border-radius` and `#rrggbbaa` backgrounds, including a focused button background. The radius shapes the fill. Child texture clipping and pointer hit regions remain rectangular.
+Responsive cards accept a uniform whole-pixel `border-radius` and `#rrggbbaa` backgrounds, including a focused button background. Set a radius on an image to clip its texture and fallback. Buttons keep their own hit bounds. [Rounded images](rounded-images.md)
 
 ## Present an existing player in the page
 

@@ -34,8 +34,17 @@ pub struct MediaSlot<'a> {
     pub bounds: [i32; 4],
     /// Visible intersection with all scrollports and the window.
     pub clip: [i32; 4],
+    /// Uniform image corner radius in logical pixels, applied before ancestor clipping.
+    pub radius: u16,
     /// Source fitting rule for this slot.
     pub fit: ObjectFit,
+}
+
+impl MediaSlot<'_> {
+    /// Test a logical point against the visible image shape, including its scrollport and rounded corners.
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        crate::rounded::contains(self.bounds, self.radius, self.clip, x, y)
+    }
 }
 
 type Present<'a, P> = dyn FnMut(&mut P, MediaSlot<'_>) -> Result<(), String> + 'a;

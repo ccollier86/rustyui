@@ -1,0 +1,14 @@
+<!-- Browse contacts in a horizontally scrolled strip with round cached portraits inside ordinary buttons. -->
+<main data-responsive="true" data-viewport="112x64" title="Contact strip" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; padding:8px; background-color:#152536 }
+    .strip { display:flex; width:80px; height:40px; overflow-x:auto; background-color:#243444 }
+    .contact { display:flex; width:40px; height:40px; flex-shrink:0; background-color:#345678 }
+    .portrait { width:40px; height:40px; border-radius:20px; object-fit:cover; background-color:#486078 }
+  </style>
+  <section class="strip">
+    <button class="contact" each="contacts as contact" key="contact.id" type="button" data-action="choose" aria-label="Choose contact">
+      <img class="portrait" src="{contact.photo}" alt="Contact portrait"/>
+    </button>
+  </section>
+</main>

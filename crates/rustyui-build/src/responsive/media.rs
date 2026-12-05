@@ -55,7 +55,7 @@ impl Media {
         }))
     }
     /// Emit the slot only when its destination is visible and preserve the uncropped box for fitting.
-    pub fn paint(&self, out: &mut String, node: &str, value: &str) {
-        writeln!(out,"        if let Some(clip)=state.visible_bounds({node}) {{p.media(rustyui_canvas::MediaSlot{{source:{value},alt:{:?},kind:rustyui_canvas::MediaKind::{},fit:rustyui_canvas::ObjectFit::{},bounds:[x,y,w,h],clip}})?;}}",self.alt,self.kind,self.fit).unwrap();
+    pub fn paint(&self, out: &mut String, node: &str, value: &str, radius: u16) {
+        writeln!(out,"        if let Some(clip)=state.visible_bounds({node}) {{p.media(rustyui_canvas::MediaSlot{{source:{value},alt:{:?},kind:rustyui_canvas::MediaKind::{},fit:rustyui_canvas::ObjectFit::{},bounds:[x,y,w,h],clip,radius:{radius}}})?;}}",self.alt,self.kind,self.fit).unwrap();
     }
 }

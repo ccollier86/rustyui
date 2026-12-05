@@ -489,10 +489,10 @@ pub(super) fn compile(
             .transpose()
             .map_err(|e| err(n, e))?
             .unwrap_or_default();
-        if media.is_some() && radius > 0 {
+        if tag == "surface" && radius > 0 {
             return Err(err(
                 n,
-                "border-radius on a media texture is unsupported".into(),
+                "border-radius on a host surface is unsupported".into(),
             ));
         }
         if n.has_attribute("data-region") {
