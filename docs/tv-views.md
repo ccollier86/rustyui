@@ -40,6 +40,10 @@ details::paint_with_props(painter, state, &props)
 
 The guide claims Back from a programme to its toolbar, then to Categories, then to Home. The app handles those destinations using the same typed action enum. [Guide markup](../examples/library/views/tv_live.html) · [Remote interaction test](../examples/library/examples/tv_browser/remote_test.rs)
 
+## Draw a responsive modal over the guide
+
+Activate Categories to open an authored drawer above the running preview. The app keeps the same guide route and player, and Back restores the invoking control. [Responsive layers](responsive-layers.md)
+
 ## Pin a scrollable column
 
 ```css
@@ -105,7 +109,7 @@ Reuse the same player key and Rust playback session in the fullscreen view. Miss
 ## Run the regressions
 
 ```sh
-cargo test --locked -p cue-library --test tv_details --test tv_live -- --test-threads=1
+cargo test --locked -p cue-library --test tv_details --test tv_live --test top_layers -- --test-threads=1
 cargo test --locked -p cue-library --example tv_browser -- --test-threads=1
 cargo test --locked -p rustyui-canvas --test tv_guide
 ```

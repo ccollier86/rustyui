@@ -87,6 +87,8 @@ where
         let mut hand_active = false;
         let mut controllers = None;
         let mut controllers_enabled = false;
+        let mut queued = None;
+        let mut reported_to: Option<(&Page<'_>, bool)> = None;
         loop {
             let (next, next_key) = select(&model);
             if !std::ptr::eq(next, page) || next_key != key {
@@ -115,6 +117,7 @@ where
             view.canvas.set_draw_color(Color::RGB(20, 22, 19));
             view.canvas.clear();
             draw(&model, &mut state, view)?;
+            let modal = state.has_top_layer();
             let (input_page, state) = state.input_layer(page);
             if controllers_enabled != state.directional_navigation() {
                 controllers_enabled = state.directional_navigation();
@@ -139,16 +142,22 @@ where
             view.canvas.present();
             loop {
                 let mut dirty = false;
-                let event = if let Some(at) = deadline(&model) {
+                let event = if let Some(event) = queued.take() {
+                    event
+                } else if let Some(at) = deadline(&model) {
                     let now = std::time::Instant::now();
                     if now >= at {
                         dirty = update(&mut model, AppEvent::Tick(now));
                         if changed(&model, page, &key) {
                             break;
                         }
+                        if dirty {
+                            // Reconcile a model-driven layer change before translating the next input.
+                            queued = pump.poll_event();
+                            break;
+                        }
                         match pump.poll_event() {
                             Some(e) => e,
-                            None if dirty => break,
                             None => continue,
                         }
                     } else {
@@ -161,10 +170,16 @@ where
                 } else {
                     pump.wait_event()
                 };
-                if let Some(controllers) = &mut controllers {
-                    controllers.handle(&event);
+                if let Some((owner, was_modal)) = reported_to.take() {
+                    if !std::ptr::eq(owner, input_page) || was_modal != modal {
+                        continue;
+                    }
+                } else {
+                    if let Some(controllers) = &mut controllers {
+                        controllers.handle(&event);
+                    }
+                    dirty = update(&mut model, AppEvent::Platform(&event));
                 }
-                dirty |= update(&mut model, AppEvent::Platform(&event));
                 match event {
                     Event::Quit { .. }
                     | Event::Window {
@@ -197,6 +212,15 @@ where
                         }
                         _ => (),
                     }
+                }
+                if dirty
+                    && (translate(&event).is_some()
+                        || matches!(event, Event::TextEditing { .. } | Event::TextInput { .. }))
+                {
+                    // Deliver the raw event once. Replay its native input only if the same layer survives.
+                    reported_to = Some((input_page, modal));
+                    queued = Some(event);
+                    break;
                 }
                 if keyboard_active
                     && state.editing_text(input_page)

@@ -58,7 +58,7 @@ Pass the page `&set.cues`. Click a card and the app receives `queue::Action::Sel
 
 Responsive pages support flexbox, grid, scrolling, keyboard focus, and virtual lists. The Track Browser example loads 5,000 tracks on a Rust worker. Expand a track, filter the list, open its album, and go Back. The app remembers the expanded track and your scroll position. [Track Browser walkthrough](docs/track-browser.md)
 
-TV-style pages can keep focus on a keyed item, pin a scrolling season picker, and paint textures from your own artwork cache or player. Run `cargo run -p cue-library --example tv_browser` to try the episode browser and guide with arrow keys. [TV views walkthrough](docs/tv-views.md)
+TV-style pages can keep focus on a keyed item, pin a scrolling season picker, and paint textures from your own artwork cache or player. Run `cargo run -p cue-library --example tv_browser` to try the episode browser and guide with arrow keys. [TV views walkthrough](docs/tv-views.md) · [Open a responsive drawer over a running page](docs/responsive-layers.md)
 
 Discover composes searchable shelves from your own Rust records. The same title can appear in two shelves, keep its own focus in each, and share watch progress through the app model. Try `cargo run -p cue-library --example discover`. [Search, shelves, and playback controls](docs/discover.md)
 

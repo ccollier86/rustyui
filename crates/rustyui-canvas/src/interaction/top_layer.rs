@@ -8,6 +8,13 @@ pub(super) struct Modal {
     opener: Option<(Activation, Vec<u64>)>,
 }
 
+impl Modal {
+    /// Cancel capture and IME composition when the containing window loses focus or changes routes.
+    pub(super) fn blur(&mut self) -> bool {
+        self.state.handle_page(self.page, Input::Blur)
+    }
+}
+
 impl Interaction {
     /// Paint the base and then the optional full-viewport dialog or drawer. Resize the base first.
     /// Passing None restores focus. A change of modal page preserves the original base opener.
@@ -73,7 +80,7 @@ impl Interaction {
         }
     }
 
-    /// Resolve the exact opener, then the first eligible selected control, then the first enabled control.
+    /// Prefer the exact opener, a selected control, an authored fallback, then the first enabled control.
     /// Keep the existing page scroll position when restoring focus after dismissal.
     fn choose_layer_focus(
         &mut self,

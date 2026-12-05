@@ -239,6 +239,9 @@ impl Interaction {
     }
     /// Resolve modal, popover and tab-panel visibility before handling any button.
     fn eligible(&self, page: &Page<'_>, i: usize) -> bool {
+        if self.top.is_some() {
+            return false;
+        }
         let b = page.behavior(self.source_button(i));
         let visible = self.button_node(page, i).is_none_or(|node| {
             self.rectangles
@@ -365,6 +368,10 @@ impl Interaction {
     }
     /// Apply an event to the generated page and report whether it needs a repaint.
     pub fn handle_page(&mut self, page: &Page<'_>, input: Input) -> bool {
+        if let Some(layer) = self.top.as_mut() {
+            // A host retaining the covered page may still forward a window-wide blur.
+            return matches!(input, Input::Blur) && layer.blur();
+        }
         if !matches!(input, Input::Vertical(_)) {
             self.focus_anchor = None;
         }

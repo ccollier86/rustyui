@@ -117,6 +117,9 @@ fn retained_player_and_keyed_return() -> Result<(), String> {
         assert!(retained_y > 0 && retained_y < 80);
         paint(&mut state, &groups, false, p)?;
         let first_frame = paint(&mut state, &groups, true, p)?;
+        assert!(!state.focus_action(&guide::PAGE, guide::action, guide::Action::Toolbar));
+        assert!(!state.handle_page(&guide::PAGE, Input::Scroll(80.0)));
+        assert_eq!(state.scroll_y(), retained_y);
         let (page, active) = state.input_layer(&guide::PAGE);
         assert!(std::ptr::eq(page, &drawer::PAGE));
         assert_eq!(
