@@ -1,0 +1,18 @@
+<!-- Project dispatch jobs into a retained surface beneath a live clock and conditional duty summary. -->
+<main data-responsive="true" data-viewport="512x280" title="Dispatch board" class="page">
+  <style>
+    .page { display:flex; flex-direction:column; gap:8px; padding:8px; background-color:#101820; color:#ffffff }
+    .heading { display:flex; justify-content:space-between; align-items:center; height:32px }
+    .clock { display:flex; align-items:center; gap:14px; flex-shrink:0 }
+    .time { font-size:20px; font-weight:700; flex-shrink:0 }
+    .day { font-size:13px; flex-shrink:0 }
+    .summary { display:flex; align-items:center; gap:6px; height:24px }
+    .count { font-size:15px; font-weight:700; flex-shrink:0 }
+    .name { max-width:120px; font-weight:700; font-size:11px }
+    .board { flex:1; background-color:#263640 }
+    .job { background-color:#31564f }
+  </style>
+  <header class="heading"><h1>Dispatch</h1><div class="clock"><span class="time">{time}</span><span class="day">Today</span></div></header>
+  <section class="summary"><span class="count" data-if="{show_count}">{count}</span><span class="name">{desk}</span><span data-if="{show_badge}">On call</span></section>
+  <surface id="board" class="board"><button each="jobs as job" key="job.id" data-region="{job.rect}" class="job" type="button" data-action="inspect">{job.label}</button></surface>
+</main>
