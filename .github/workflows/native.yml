@@ -67,7 +67,9 @@ jobs:
           trap 'if [[ -f "$bundle/.rustyui-owner" && "$(cat "$bundle/.rustyui-owner")" == "$owner" ]]; then rm -rf -- "$bundle"; fi' EXIT
           # Stage one double-clickable demo with its matching preview and compiler output.
           archive_demo() {
-            local name="$1" exe="$2" view="$3" slug="$4" app="$bundle/$1.app"
+            local name="$1" exe="$2" slug="$3" app="$bundle/$1.app" view
+            shift 3
+            local files=("$name.app")
             mkdir -p "$app/Contents/MacOS"
             cp "target/release/examples/$exe" "$app/Contents/MacOS/$exe"
             plutil -create xml1 "$app/Contents/Info.plist"
@@ -77,11 +79,14 @@ jobs:
             plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
             codesign --force --sign - "$app"
             codesign --verify --strict "$app"
-            cp "$(python3 scripts/view-output preview "$view" -p cue-library)" "$bundle/$view.html"
-            cp "$(python3 scripts/view-output source "$view" -p cue-library)" "$bundle/$view.rs"
-            tar -czf "$RUNNER_TEMP/$slug-macos-arm64.tar.gz" -C "$bundle" "$name.app" "$view.html" "$view.rs"
+            for view in "$@"; do
+              cp "$(python3 scripts/view-output preview "$view" -p cue-library)" "$bundle/$view.html"
+              cp "$(python3 scripts/view-output source "$view" -p cue-library)" "$bundle/$view.rs"
+              files+=("$view.html" "$view.rs")
+            done
+            tar -czf "$RUNNER_TEMP/$slug-macos-arm64.tar.gz" -C "$bundle" "${files[@]}"
           }
-          archive_demo "TV Browser" tv_browser tv_details tv-browser
+          archive_demo "TV Browser" tv_browser tv-browser tv_details tv_live tv_categories
           archive_demo Discover discover discover discover
       - uses: actions/upload-artifact@v4
         with:

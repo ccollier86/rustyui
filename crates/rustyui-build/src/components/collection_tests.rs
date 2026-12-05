@@ -59,6 +59,9 @@ fn malformed_declarations_identify_the_source() {
         ("<p id='dup' each='items as item' key='item.id'>One</p>","duplicated"),
         ("<p each='items as item' key='item.id'>A</p><p>{items}</p>","collection and text"),
         ("<p each='items as item' key='item.id'>A</p><p each='items as i' key='i.uuid'>B</p>","same key field"),
+        ("<button type='button' data-action='bar' data-focus-fallback='false'>X</button>","one non-repeated button"),
+        ("<button each='items as i' key='i.id' type='button' data-action='bar' data-focus-fallback='true'>X</button>","one non-repeated button"),
+        ("<button type='button' data-action='bar' data-focus-fallback='true'>X</button><button type='button' data-action='next' data-focus-fallback='true'>Y</button>","one non-repeated button"),
         ("<button type='button' data-action='open'>A</button><button each='items as i' key='i.id' type='button' data-action='open'>B</button>","distinct names"),
     ]{
         let err=build(body,&[]).unwrap_err();

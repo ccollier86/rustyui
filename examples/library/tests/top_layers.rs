@@ -91,7 +91,7 @@ fn retained_player_and_keyed_return() -> Result<(), String> {
             )?;
             if open {
                 assert_eq!(
-                    pixel(host, 395, 10)?,
+                    pixel(host, s.bounds(0)?[2] - 5, 10)?,
                     [36, 54, 74],
                     "opaque drawer covers the live frame"
                 );
@@ -183,8 +183,25 @@ fn retained_player_and_keyed_return() -> Result<(), String> {
             Some(guide::Action::Toolbar)
         );
         assert_eq!(state.scroll_y(), retained_y);
-        assert_eq!(slots.len(), 9);
-        assert!(slots[1..].iter().all(|s| *s == slots[1]));
+        paint(&mut state, &groups, true, p)?;
+        state.resize(&guide::PAGE, (320, 180))?;
+        paint(&mut state, &groups, true, p)?;
+        let (_, active) = state.input_layer(&guide::PAGE);
+        let mut chosen_bounds = None;
+        drawer::visit_controls(active, |c| {
+            if c.selected == Some(true) {
+                chosen_bounds = Some(c.bounds)
+            }
+        });
+        let [x, _, width, _] = chosen_bounds.expect("selected choice remains mounted");
+        assert_eq!(
+            (x, width),
+            (200, 112),
+            "40% drawer in a 320px viewport with 8px padding"
+        );
+        assert_eq!(slots.len(), 11);
+        assert!(slots[1..10].iter().all(|s| *s == slots[1]));
+        assert_eq!(slots[10].0[2], 320);
         Ok(())
     })
 }

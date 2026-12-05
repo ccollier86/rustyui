@@ -1,0 +1,8 @@
+{
+  "$comment": "Show the TV example's opening category choices in the standalone drawer preview.",
+  "categories": [
+    {"id": 0, "name": "All channels", "selected": true, "locked": false},
+    {"id": 1, "name": "Sports", "selected": false, "locked": false},
+    {"id": 2, "name": "Unavailable", "selected": false, "locked": true}
+  ]
+}
