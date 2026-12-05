@@ -79,12 +79,12 @@ pub enum Face {
 /// Draw in logical pixels with opaque 0xRRGGBB colors. The caller owns presentation.
 pub trait Painter {
     /// Draw a build-prepared icon in a logical box, using its ordered densities and the current clip.
-    /// Contain preserves the artwork's aspect ratio. Ink applies to alpha masks.
+    /// A supplied viewBox aspect ratio requests a centered fit. None stretches to the box. Ink tints alpha masks.
     fn raster_icon(
         &mut self,
         _bounds: [i32; 4],
         _variants: &'static [IconRaster],
-        _contain: bool,
+        _aspect: Option<f64>,
         _ink: u32,
     ) -> Result<(), String> {
         Err("this painter does not implement compiled raster icons".into())

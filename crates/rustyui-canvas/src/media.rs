@@ -70,10 +70,10 @@ impl<P: Painter> Painter for MediaPainter<'_, P> {
         &mut self,
         b: [i32; 4],
         variants: &'static [crate::IconRaster],
-        contain: bool,
+        aspect: Option<f64>,
         ink: u32,
     ) -> Result<(), String> {
-        self.clipped(|p| p.raster_icon(b, variants, contain, ink))
+        self.clipped(|p| p.raster_icon(b, variants, aspect, ink))
     }
     /// Forward rounded and translucent backgrounds through the current clip.
     fn panel(&mut self, b: [i32; 4], r: u16, c: u32) -> Result<(), String> {

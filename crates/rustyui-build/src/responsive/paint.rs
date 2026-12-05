@@ -86,9 +86,9 @@ pub(super) fn node(
                 icon.width, icon.height, icon.rects, n.ink
             )
             .unwrap(),
-            super::icon::Artwork::Bitmap { index, contain } => writeln!(
+            super::icon::Artwork::Bitmap { index, aspect } => writeln!(
                 drawing,
-                "        p.raster_icon([x,y,w,h],SVG_ICON_{index},{contain},0x{:06x})?;",
+                "        p.raster_icon([x,y,w,h],SVG_ICON_{index},{aspect:?},0x{:06x})?;",
                 n.ink
             )
             .unwrap(),

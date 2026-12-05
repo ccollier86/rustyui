@@ -41,9 +41,8 @@ fn tintable(root: Node<'_, '_>) -> bool {
                 .all(|&(attr, default)| {
                     let paint = n
                         .ancestors()
-                        .take_while(|a| a.is_element() && a.parent() != root.parent())
+                        .take_while(|a| Some(*a) != root.parent())
                         .find_map(|a| a.attribute(attr))
-                        .or_else(|| root.attribute(attr))
                         .unwrap_or(default);
                     paint == "none" || paint.eq_ignore_ascii_case("currentColor")
                 })
@@ -118,7 +117,7 @@ impl Bank {
         node: Node<'_, '_>,
         css: &mut Css,
         ink: u32,
-    ) -> Result<(usize, bool), String> {
+    ) -> Result<(usize, Option<f64>), String> {
         let w = dimension(node, css, "width")?;
         let h = dimension(node, css, "height")?;
         let vb = node
@@ -134,6 +133,7 @@ impl Bank {
             "none" => false,
             _ => return Err("icon preserveAspectRatio supports xMidYMid meet or none".into()),
         };
+        let aspect = contain.then_some(vb.w / vb.h);
         let size = if contain {
             let ratio = (f64::from(w) / vb.w).min(f64::from(h) / vb.h);
             [
@@ -144,13 +144,19 @@ impl Bank {
             [w, h]
         };
         let mask = tintable(node);
+        let themed = node.descendants().any(|n| {
+            n.attributes().any(|a| {
+                matches!(a.name(), "fill" | "stroke")
+                    && a.value().eq_ignore_ascii_case("currentColor")
+            })
+        });
         let key = (
-            document(node, size, if mask { 0xffffff } else { ink }),
+            document(node, size, if themed && !mask { ink } else { 0xffffff }),
             scales(node)?,
             mask,
         );
         if let Some(&index) = self.entries.get(&key) {
-            return Ok((index, contain));
+            return Ok((index, aspect));
         }
         let tree = usvg::Tree::from_str(&key.0, &usvg::Options::default())
             .map_err(|e| format!("invalid SVG: {e}"))?;
@@ -179,7 +185,7 @@ impl Bank {
         }
         self.definitions.push_str("];\n");
         self.entries.insert(key, index);
-        Ok((index, contain))
+        Ok((index, aspect))
     }
     /// Append static texture tables to the generated module once per unique reachable icon.
     pub fn emit(self, out: &mut String) {

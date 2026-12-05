@@ -1,5 +1,5 @@
 //! Upload compiled icons once per renderer and density, then blit them using the active SDL clip.
-use rustyui_canvas::{IconPixels, IconRaster, ObjectFit};
+use rustyui_canvas::{IconPixels, IconRaster};
 use sdl2::{
     pixels::PixelFormatEnum,
     rect::Rect,
@@ -10,6 +10,20 @@ use std::collections::{hash_map::Entry, HashMap};
 
 #[derive(Default)]
 pub(crate) struct Icons<'a>(HashMap<usize, Texture<'a>>);
+
+/// Center the original viewBox ratio before snapping the logical destination to pixels.
+fn contained(bounds: Rect, aspect: f64) -> Rect {
+    let w = bounds.width();
+    let h = bounds.height();
+    let width = (f64::from(h) * aspect).round().clamp(1.0, f64::from(w)) as u32;
+    let height = (f64::from(w) / aspect).round().clamp(1.0, f64::from(h)) as u32;
+    Rect::new(
+        bounds.x().saturating_add(((w - width) / 2) as i32),
+        bounds.y().saturating_add(((h - height) / 2) as i32),
+        width,
+        height,
+    )
+}
 
 /// Select the smallest bitmap that covers both physical destination dimensions.
 fn select(
@@ -64,29 +78,21 @@ impl<'a> Icons<'a> {
         creator: &'a TextureCreator<WindowContext>,
         [x, y, w, h]: [i32; 4],
         variants: &'static [IconRaster],
-        contain: bool,
+        aspect: Option<f64>,
         ink: u32,
     ) -> Result<(), String> {
         if w <= 0 || h <= 0 {
             return Ok(());
         }
-        let first = variants.first().ok_or("empty compiled icon table")?;
-        if first.width == 0 || first.height == 0 {
+        let bounds = Rect::new(x, y, w as u32, h as u32);
+        if aspect.is_some_and(|r| !r.is_finite() || r <= 0.0) {
+            return Err("invalid icon aspect ratio".into());
+        }
+        let dst = aspect.map_or(bounds, |ratio| contained(bounds, ratio));
+        let raster = select(variants, dst, canvas.scale()).ok_or("empty compiled icon table")?;
+        if raster.width == 0 || raster.height == 0 {
             return Err("invalid compiled icon dimensions".into());
         }
-        let bounds = Rect::new(x, y, w as u32, h as u32);
-        let dst = if contain {
-            super::texture::fit_rects(
-                first.width.into(),
-                first.height.into(),
-                bounds,
-                ObjectFit::Contain,
-            )
-            .1
-        } else {
-            bounds
-        };
-        let raster = select(variants, dst, canvas.scale()).ok_or("empty compiled icon table")?;
         let key = std::ptr::from_ref(raster) as usize;
         let texture = match self.0.entry(key) {
             Entry::Occupied(entry) => entry.into_mut(),
@@ -97,5 +103,42 @@ impl<'a> Icons<'a> {
             texture.set_color_mod(r, g, b);
         }
         canvas.copy(texture, None, dst)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    /// Keep the source ratio on resize and select a density from physical demand on both axes.
+    fn icon_resolution_follows_destination_and_renderer_scale() {
+        static LEVELS: [IconRaster; 2] = [
+            IconRaster {
+                width: 24,
+                height: 12,
+                pixels: IconPixels::Alpha(&[]),
+            },
+            IconRaster {
+                width: 48,
+                height: 24,
+                pixels: IconPixels::Alpha(&[]),
+            },
+        ];
+        let dst = contained(Rect::new(10, 4, 24, 24), 2.0);
+        assert_eq!(dst, Rect::new(10, 10, 24, 12));
+        for (scale, expected) in [
+            ((1.0, 1.0), 24),
+            ((1.0, 1.5), 48),
+            ((2.0, 2.0), 48),
+            ((3.0, 3.0), 48),
+        ] {
+            assert_eq!(select(&LEVELS, dst, scale).unwrap().width, expected);
+        }
+        // A larger box uses the unrounded viewBox ratio, even when neither raster can cover it.
+        assert_eq!(
+            contained(Rect::new(0, 0, 101, 101), 2.5),
+            Rect::new(0, 30, 101, 40)
+        );
     }
 }

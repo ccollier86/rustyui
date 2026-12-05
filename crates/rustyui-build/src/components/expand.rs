@@ -102,8 +102,9 @@ impl<'a> Expansion<'a> {
         if self.theme.responsive && matches!(e.tag.as_str(), "icon" | "svg") {
             if e.tag == "icon" {
                 e = super::svg_asset::load(e)?;
+            } else {
+                super::svg_asset::validate(&e)?;
             }
-            super::svg_asset::validate(&e)?;
             scope.native(&mut e, self.theme)?;
             return Ok(vec![Child::Element(e)]);
         }

@@ -37,15 +37,9 @@ pub(crate) fn attribute(tag: &str, name: &str, v: &str) -> Result<(), String> {
         "transform" => !v.trim().is_empty() && v.parse::<Transform>().is_ok(),
         "d" if tag == "path" => !v.trim().is_empty() && PathParser::from(v).all(|p| p.is_ok()),
         "points" if matches!(tag, "polyline" | "polygon") => {
-            let mut coords = svgtypes::NumberListParser::from(v);
-            let mut pairs = 0;
-            while let Some(Ok(_)) = coords.next() {
-                if !matches!(coords.next(), Some(Ok(_))) {
-                    return Err(format!("invalid SVG {name}='{v}'"));
-                }
-                pairs += 1;
-            }
-            pairs >= 2 && svgtypes::NumberListParser::from(v).all(|x| x.is_ok())
+            let count = svgtypes::NumberListParser::from(v)
+                .try_fold(0usize, |count, n| n.map(|_| count + 1));
+            count.is_ok_and(|n| n >= 4 && n % 2 == 0)
         }
         "x" | "y" if tag == "rect" => number.is_some(),
         "width" | "height" if tag == "rect" => number.is_some_and(|n| n >= 0.0),

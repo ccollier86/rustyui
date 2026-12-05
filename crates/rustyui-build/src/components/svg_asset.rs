@@ -48,6 +48,8 @@ pub(super) fn load(mut usage: Element) -> Result<Element, Diagnostic> {
                 .error(format!("unsupported SVG asset attribute '{key}'")));
         }
     }
+    validate(&svg)?;
+    svg.origin = usage.origin.clone();
     for (key, value) in usage.attrs {
         if !matches!(
             key.as_str(),
@@ -64,6 +66,25 @@ pub(super) fn load(mut usage: Element) -> Result<Element, Diagnostic> {
 
 /// Check drawable elements at their original source locations, before serializing the standalone preview.
 pub(super) fn validate(node: &Element) -> Result<(), Diagnostic> {
+    if node.tag == "svg" {
+        let valid = node
+            .attrs
+            .get("viewBox")
+            .and_then(|s| s.parse::<svgtypes::ViewBox>().ok())
+            .is_some_and(|vb| {
+                vb.w > 0.0 && vb.h > 0.0 && (vb.w / vb.h).is_finite() && vb.w / vb.h > 0.0
+            });
+        if !valid {
+            return Err(node
+                .origin
+                .error("SVG requires a viewBox with a finite positive aspect ratio"));
+        }
+        if node.attrs.contains_key("transform") {
+            return Err(node
+                .origin
+                .error("put SVG transforms on a child group or shape"));
+        }
+    }
     for (name, value) in &node.attrs {
         if node.tag != "svg" || crate::svg_art::presentation(name) {
             crate::svg_art::attribute(&node.tag, name, value).map_err(|e| node.origin.error(e))?;

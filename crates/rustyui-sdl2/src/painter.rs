@@ -55,11 +55,11 @@ impl Painter for SdlPainter<'_> {
         &mut self,
         b: [i32; 4],
         variants: &'static [rustyui_canvas::IconRaster],
-        contain: bool,
+        aspect: Option<f64>,
         ink: u32,
     ) -> Result<(), String> {
         self.icons
-            .paint(&mut self.canvas, self.creator, b, variants, contain, ink)
+            .paint(&mut self.canvas, self.creator, b, variants, aspect, ink)
     }
     /// Intersect the pane with the caller's scissor and restore it even if drawing returns an error.
     fn with_clip(

@@ -4,7 +4,7 @@ use roxmltree::Node;
 
 pub(super) enum Artwork {
     Rects(Icon),
-    Bitmap { index: usize, contain: bool },
+    Bitmap { index: usize, aspect: Option<f64> },
 }
 
 /// Keep the original rect-only lowering when every presentation attribute fits that fast path.
@@ -15,7 +15,7 @@ pub(super) fn prepare(
     ink: u32,
 ) -> Result<Artwork, String> {
     let legacy = n.attributes().all(|a| {
-        !(crate::svg_art::presentation(a.name()) && a.name() != "fill")
+        (!crate::svg_art::presentation(a.name()) || a.name() == "fill")
             && !matches!(a.name(), "width" | "height" | "data-scales")
     });
     if legacy {
@@ -23,8 +23,8 @@ pub(super) fn prepare(
             return Ok(Artwork::Rects(icon));
         }
     }
-    let (index, contain) = bank.prepare(n, css, ink)?;
-    Ok(Artwork::Bitmap { index, contain })
+    let (index, aspect) = bank.prepare(n, css, ink)?;
+    Ok(Artwork::Bitmap { index, aspect })
 }
 
 pub(super) struct Icon {
