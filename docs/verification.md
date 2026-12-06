@@ -16,6 +16,8 @@ The [SDL2 proof](native-screen.md) has measured release sizes, frame times and f
 | GPU/presentation time and idle redraws | pending | pending | Instrumented host or device trace |
 | Rendered output and click | passed | passed | Tessellated geometry and an action on actual pointer release |
 
+The ARM64 view-bank benchmark builds and runs the same standalone app with one and ninety compiled routes. It reports stripped executable size, machine-code bytes and the time to rebuild an HTML edit. [Measurements and reproduction](../benchmarks/many-views/README.md)
+
 ## Reproduce the poster comparison
 
 1. Record commit (or source snapshot), OS, machine, architecture, Rust version, lockfile, CPU/power mode, viewport, DPI and backend. Keep other load low. Write reports outside the source tree.

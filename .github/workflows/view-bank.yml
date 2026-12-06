@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        views: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,90]' || '[8]') }}
+        views: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,90]' || '[90]') }}
     env:
       RUSTUP_TOOLCHAIN: 1.90.0
       PYTHONDONTWRITEBYTECODE: 1
