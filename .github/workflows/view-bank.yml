@@ -1,9 +1,20 @@
-# Compare stripped and incremental cost for one and ninety reachable native routes on an ARM64 Linux runner.
+# Guard shared native layout code on pushes and offer a historical build-time and ELF comparison.
 name: ARM64 view bank
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - crates/**
+      - benchmarks/many-views/**
+      - Cargo.lock
+      - .github/workflows/view-bank.yml
   push:
-    branches: [candidate/shared-layout]
+    branches: [main, candidate/shared-layout]
+    paths:
+      - crates/**
+      - benchmarks/many-views/**
+      - Cargo.lock
+      - .github/workflows/view-bank.yml
 permissions:
   contents: read
 jobs:
@@ -13,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        views: [1, 90]
+        views: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,90]' || '[8]') }}
     env:
       RUSTUP_TOOLCHAIN: 1.90.0
       PYTHONDONTWRITEBYTECODE: 1
@@ -27,5 +38,9 @@ jobs:
           sudo apt-get install -y libsdl2-dev fonts-dejavu-core binutils
           rustup toolchain install 1.90.0 --profile minimal
           test "$(uname -m)" = aarch64
+      - name: Check that reachable views link one flex and grid implementation
+        if: github.event_name != 'workflow_dispatch'
+        run: python3 benchmarks/many-views/run.py --scratch "$RUNNER_TEMP" --views ${{ matrix.views }} --footprint-only --require-shared-solver HEAD
       - name: Compare the same independent application across revisions
-        run: python3 benchmarks/many-views/run.py --scratch "$RUNNER_TEMP" --views ${{ matrix.views }} 0da07a8389afa0a065846b5a51e29282f085aafb 45daf0245b958358e28cc58688397c041a375337 HEAD
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 benchmarks/many-views/run.py --scratch "$RUNNER_TEMP" --views ${{ matrix.views }} --require-shared-solver 0da07a8389afa0a065846b5a51e29282f085aafb 45daf0245b958358e28cc58688397c041a375337 HEAD

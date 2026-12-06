@@ -3,6 +3,12 @@
 from collections import defaultdict
 import subprocess
 
+# These non-inlined routines identify each linked copy of the pinned flex and grid implementations.
+SOLVER_SYMBOLS = (
+    "taffy::compute::flexbox::compute_flexbox_layout",
+    "taffy::compute::grid::track_sizing::resolve_intrinsic_track_sizes",
+)
+
 
 def sections(binary):
     """Read the linked ELF sections in bytes using GNU size."""
@@ -36,4 +42,10 @@ def footprint(binary, scratch):
     stripped = scratch / "view-bank.stripped"
     subprocess.run(["strip", "--strip-all", "-o", stripped, binary], check=True)
     groups = symbol_groups(binary)
-    return {"stripped_bytes": stripped.stat().st_size, **sections(stripped), "symbols": groups[:15]}
+    copies = {group["name"]: group["copies"] for group in groups}
+    return {
+        "stripped_bytes": stripped.stat().st_size,
+        **sections(stripped),
+        "solver_copies": {name: copies.get(name, 0) for name in SOLVER_SYMBOLS},
+        "symbols": groups[:15],
+    }

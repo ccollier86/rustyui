@@ -54,7 +54,7 @@ def prepare(run, sha, count):
     return app
 
 
-def measure(scratch, rev, count, triple):
+def measure(scratch, rev, count, triple, footprint_only):
     """Build and run one clean revision, cleaning its source, targets and incremental state on exit."""
     sha = output(["git", "rev-parse", "--verify", rev + "^{commit}"])
     with tempfile.TemporaryDirectory(prefix="many-views-", dir=scratch) as tmp:
@@ -71,6 +71,8 @@ def measure(scratch, rev, count, triple):
         binary = target / triple / "release/view-bank"
         subprocess.run([binary, "7", "North depot"], env=env, check=True)
         record = {"revision": sha, "views": count, "cold_s": cold, **footprint(binary, run)}
+        if footprint_only:
+            return record
         edit(app, 1)
         record["release_edit_s"] = timed(build, app, env)
         incremental = ["cargo", "rustc", *options, "--", "-C", f"incremental={run / 'incremental'}"]
@@ -89,6 +91,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--views", type=int, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
+    parser.add_argument("--footprint-only", action="store_true", help="skip edit rebuild timings")
+    parser.add_argument("--require-shared-solver", action="store_true",
+                        help="require exactly one flex and grid implementation in the final revision")
     parser.add_argument("revisions", nargs="+")
     args = parser.parse_args()
     if not 1 <= args.views <= 999:
@@ -98,12 +103,17 @@ def main():
         parser.error("run on Linux with GNU size, nm and strip")
     report = {"rustc": output(["rustc", "-V"]), "target": triple, "views": args.views, "results": []}
     for revision in args.revisions:
-        record = measure(args.scratch, revision, args.views, triple)
+        record = measure(args.scratch, revision, args.views, triple, args.footprint_only)
         report["results"].append(record)
         print("MANY_VIEWS", json.dumps(record), flush=True)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a") as out:
             out.write("### Native view-bank measurement\n\n```json\n" + json.dumps(report, indent=2) + "\n```\n")
+
+    if args.require_shared_solver:
+        for symbol, copies in report["results"][-1]["solver_copies"].items():
+            if copies != 1:
+                raise SystemExit(f"{symbol}: expected one implementation, found {copies}")
 
 
 if __name__ == "__main__":
