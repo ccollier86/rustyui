@@ -68,7 +68,7 @@ impl Interaction {
     fn label_values<'text: 's, 's>(
         &'s self,
         read: &'s ReadText<'text, '_>,
-    ) -> impl Iterator<Item = (usize, &'text str)> + 's {
+    ) -> impl Iterator<Item = (usize, &'s str)> + 's {
         let mounted = self.instances();
         (0..self.rectangles.len()).filter_map(move |i| Some((i, read(i, mounted.get(i))?.text)))
     }
