@@ -3,7 +3,7 @@
 
 RustyUI lets you build a native Rust app’s interface with HTML and CSS. Lay out a page with flexbox or grid, style a button on hover, and turn a card you use twice into a component. Your Rust structs supply the data and your Rust code handles the clicks.
 
-`cargo build` compiles those views into Rust code. The finished app draws directly into a native window without shipping a webview or parsing HTML and CSS at runtime.
+`cargo build` compiles those views into Rust code. The finished app draws directly into a native window without shipping a webview or parsing HTML and CSS at runtime. Our 90-view SDL test app builds to a 2.10 MB stripped executable on ARM64 Linux with SDL linked dynamically. [Size and build-time measurements](benchmarks/many-views/README.md)
 
 ![Signal Desk with playback controls, stereo meters, and a loudness history graph](docs/images/signal-desk.png)
 
