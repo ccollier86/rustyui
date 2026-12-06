@@ -1,0 +1,45 @@
+//! Exercise each selected route through native SDL paint, keyed focus and typed activation.
+use rustyui_sdl2::{
+    canvas::{Input, Interaction, MediaPainter},
+    SdlPainter,
+};
+rustyui_sdl2::views!();
+
+/// Dispatch one runtime-selected route and verify its authored action against a stable record key.
+fn exercise(index: usize, painter: &mut SdlPainter<'_>, value: &str) -> Result<(), String> {
+    let mut ui = Interaction::default();
+    macro_rules! show {
+        ($view:ident) => {{
+            use views::$view as view;
+            let rows = [view::ItemsItem { id: 42, label: value }];
+            let props = view::Props { status: Some(value), summary: Some(value), items: &rows };
+            ui.resize(&view::PAGE, view::SIZE)?;
+            ui.paint_layers(&mut MediaPainter::new(painter, &mut |_, _| Ok(())), &props, None::<&view::Props>)?;
+            let expected = view::Action::Inspect { key: 42 };
+            if !ui.focus_action(&view::PAGE, view::action, expected) {
+                return Err("focus failed".into());
+            }
+            ui.handle_page(&view::PAGE, Input::Enter);
+            if ui.take_action().and_then(view::action) != Some(expected) {
+                return Err("action failed".into());
+            }
+            Ok(())
+        }};
+    }
+    match index {
+@ROUTES@
+        _ => Err("unknown route".into()),
+    }
+}
+
+/// Draw every route from a runtime-selected index so all authored pages stay reachable in release builds.
+fn main() -> Result<(), String> {
+    let offset = std::env::args().nth(1).unwrap_or_default().parse::<usize>().unwrap_or(0);
+    let value = std::env::args().nth(2).unwrap_or_else(|| "Dispatch ready".into());
+    rustyui_sdl2::with_canvas("View bank", (480, 240), |_, painter| {
+        for i in 0..@COUNT@ {
+            exercise((offset + i) % @COUNT@, painter, &value)?;
+        }
+        Ok(())
+    })
+}

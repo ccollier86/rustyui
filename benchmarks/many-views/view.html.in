@@ -1,0 +1,14 @@
+<!-- Exercise authored native text, keyed controls and a wrapping summary on one reachable application route. -->
+<main data-responsive="true" data-viewport="480x240" title="@TITLE@" class="page">
+  <style>
+    .page {display:flex;flex-direction:column;padding:@PAD@px;gap:3px;background-color:#19212b;color:#ffffff}
+    .bar {display:flex;gap:3px;height:24px}
+    .tag {font-size:@FONT@px;font-weight:700;flex-shrink:0}
+    .body {font-size:14px;-webkit-line-clamp:2}
+    .item {display:flex;align-items:center;gap:4px;height:@HEIGHT@px;background-color:@COLOR@}
+    .item:focus-visible {background-color:#456a70}
+  </style>
+  <header class="bar"><span class="tag">@TITLE@</span><span>{status}</span></header>
+  <p class="body">{summary}</p>
+  @ROWS@
+</main>

@@ -1,0 +1,31 @@
+# Compare stripped and incremental cost for one and ninety reachable native routes on an ARM64 Linux runner.
+name: ARM64 view bank
+on:
+  workflow_dispatch:
+  push:
+    branches: [candidate/shared-layout]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        views: [1, 90]
+    env:
+      RUSTUP_TOOLCHAIN: 1.90.0
+      PYTHONDONTWRITEBYTECODE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the ARM64 native host and pinned compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libsdl2-dev fonts-dejavu-core binutils
+          rustup toolchain install 1.90.0 --profile minimal
+          test "$(uname -m)" = aarch64
+      - name: Compare the same independent application across revisions
+        run: python3 benchmarks/many-views/run.py --scratch "$RUNNER_TEMP" --views ${{ matrix.views }} 0da07a8389afa0a065846b5a51e29282f085aafb 45daf0245b958358e28cc58688397c041a375337 HEAD

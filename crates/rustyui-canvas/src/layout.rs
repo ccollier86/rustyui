@@ -12,16 +12,21 @@ pub fn resolve_page(
     viewport: (u32, u32),
     nodes: Vec<(usize, Style)>,
 ) -> Result<crate::PageGeometry, String> {
-    solve(viewport, nodes, false, |_, _, _| Ok(Size::ZERO))
+    solve(viewport, nodes, false, &mut |_, _, _| Ok(Size::ZERO))
 }
+
+/// Per-leaf metrics supplied by a host. This erased boundary keeps Taffy's layout algorithms shared across views.
+type MeasureLeaf<'a> =
+    dyn FnMut(usize, Size<Option<f32>>, Size<AvailableSpace>) -> Result<Size<f32>, String> + 'a;
 
 /// Lay out compiled constraints with a native content-size provider for leaf nodes.
 /// The callback receives the live node index, known content-box dimensions and available space.
+#[inline(never)]
 pub(crate) fn solve(
     viewport: (u32, u32),
     nodes: Vec<(usize, Style)>,
     text_contexts: bool,
-    mut measure: impl FnMut(usize, Size<Option<f32>>, Size<AvailableSpace>) -> Result<Size<f32>, String>,
+    measure: &mut MeasureLeaf<'_>,
 ) -> Result<crate::PageGeometry, String> {
     let nested = nodes
         .iter()
